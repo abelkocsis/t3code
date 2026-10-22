@@ -28,7 +28,8 @@ it.layer(layer)("ForkThreadStateStore", (it) => {
     Effect.gen(function* () {
       const sql = yield* SqlClient.SqlClient;
       const upstream = yield* sql<{ readonly name: string }>`
-        SELECT name FROM effect_sql_migrations WHERE name LIKE 'Fork%'
+        SELECT name FROM effect_sql_migrations
+        WHERE name IN (SELECT name FROM fork_sql_migrations)
       `;
       assert.deepStrictEqual(upstream, []);
       const fork = yield* sql<{ readonly migration_id: number }>`
