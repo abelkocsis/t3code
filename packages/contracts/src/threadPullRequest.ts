@@ -54,7 +54,7 @@ export const ThreadPullRequestSnapshot = Schema.Struct({
   checksState: Schema.optional(Schema.NullOr(PullRequestChecksState)),
   mergeability: Schema.optional(PullRequestMergeability),
   rebaseRequired: Schema.optional(Schema.Boolean),
-  // The Shipping page sorts linked pull requests by these without reading each one again.
+  // Review queues sort linked pull requests by these without reading each one again.
   mergeState: Schema.optional(PullRequestMergeState),
   lastReviewer: Schema.optional(Schema.NullOr(PullRequestActor)),
   unresolvedReviewThreads: Schema.optional(NonNegativeInt),
