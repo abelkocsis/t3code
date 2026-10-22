@@ -1,4 +1,6 @@
 import { ArrowLeftIcon, ArrowRightIcon, ChartNoAxesColumnIcon, SettingsIcon } from "lucide-react";
+  };
+import { ArrowLeftIcon, ChartNoAxesColumnIcon, RocketIcon, SettingsIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import { T, useGT } from "gt-react";
 import { memo } from "react";
@@ -267,6 +269,11 @@ const SidebarUtilityMenu = memo(function SidebarUtilityMenu() {
   const handleIssuesClick = () => {
     closeMobileSidebar();
     void navigate({ to: "/issues", search: readIssueListPreferences() });
+            />
+          ) : null}
+  const handleShippingClick = () => {
+    closeMobileSidebar();
+    void navigate({ to: "/shipping" });
   };
   const handleSettingsClick = () => {
     closeMobileSidebar();
@@ -319,6 +326,13 @@ const SidebarUtilityMenu = memo(function SidebarUtilityMenu() {
               icon={<IssueGlyph.issue />}
               label={gt("Issues", { $context: "sidebar link to the list of issues" })}
               onClick={handleIssuesClick}
+            />
+          ) : null}
+          {pullRequestsSupported ? (
+            <SidebarUtilityItem
+              icon={<RocketIcon />}
+              label={gt("Shipping")}
+              onClick={handleShippingClick}
             />
           ) : null}
           <SidebarUtilityItem

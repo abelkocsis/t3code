@@ -77,6 +77,7 @@ import {
   LinkIcon,
   MessageSquareIcon,
   PaletteIcon,
+  RocketIcon,
   RotateCcwIcon,
   SettingsIcon,
   MonitorIcon,
@@ -1815,6 +1816,16 @@ function OpenCommandPaletteDialog(props: {
       icon: <WorkflowIcon className={ITEM_ICON_CLASS} />,
       run: async () => {
         await navigate({ to: "/workflows" });
+      },
+    });
+    actionItems.push({
+      kind: "action",
+      value: "action:shipping",
+      searchTerms: ["shipping", "ship", "review", "re-review", "merge", "ready", "prs", "pr"],
+      title: "Open shipping",
+      icon: <RocketIcon className={ITEM_ICON_CLASS} />,
+      run: async () => {
+        await navigate({ to: "/shipping" });
       },
     });
   }

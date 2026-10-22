@@ -1224,16 +1224,24 @@ layer("GitHubPullRequestApi.layer", (it) => {
         state: "OPEN",
         isDraft: false,
         mergeable: "MERGEABLE",
+        mergeStateStatus: "CLEAN",
         reviewDecision: null,
         latestReviews: {
           nodes: [
             {
               state: "APPROVED",
               isMinimized: false,
-              author: { __typename: "User", login: "reviewer" },
+              submittedAt: "2026-08-24T12:00:00.000Z",
+              author: {
+                __typename: "User",
+                login: "reviewer",
+                name: null,
+                avatarUrl: "https://avatars.githubusercontent.com/u/2",
+              },
             },
           ],
         },
+        reviewThreads: { nodes: [] },
         additions: 12,
         deletions: 3,
         changedFiles: 2,
@@ -1328,8 +1336,10 @@ layer("GitHubPullRequestApi.layer", (it) => {
                       state: "OPEN",
                       isDraft: false,
                       mergeable: "MERGEABLE",
+                      mergeStateStatus: "UNKNOWN",
                       reviewDecision: null,
                       latestReviews: { nodes: [] },
+                      reviewThreads: { nodes: [] },
                       additions: 1,
                       deletions: 1,
                       changedFiles: 1,
@@ -4247,7 +4257,7 @@ layer("GitHubPullRequestApi.layer", (it) => {
   );
 
   const unresolvedCore = {
-    ...coreResponse({ baseRef: { compare: null } }),
+    ...coreResponse({ baseRef: { compare: null, rules: null } }),
     errors: [unresolvedPullRef],
   };
   it.effect.each([

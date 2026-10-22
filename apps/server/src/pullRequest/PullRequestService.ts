@@ -1870,6 +1870,13 @@ export const make = Effect.gen(function* () {
     ...(changeRequest.rebaseRequired === undefined
       ? {}
       : { rebaseRequired: changeRequest.rebaseRequired }),
+    ...(changeRequest.mergeState === undefined ? {} : { mergeState: changeRequest.mergeState }),
+    ...(changeRequest.lastReviewer === undefined
+      ? {}
+      : { lastReviewer: changeRequest.lastReviewer }),
+    ...(changeRequest.unresolvedReviewThreads === undefined
+      ? {}
+      : { unresolvedReviewThreads: changeRequest.unresolvedReviewThreads }),
     ...(changeRequest.stack === undefined ? {} : { stack: changeRequest.stack }),
     ...(changeRequest.headSha?.trim() ? { headSha: changeRequest.headSha.trim() } : {}),
     ...(changeRequest.autoMergeEnabled === undefined

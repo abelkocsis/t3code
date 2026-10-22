@@ -7,6 +7,7 @@ import {
   buildReviewerRequest,
   pullRequestLookup,
   referenceSearchQuery,
+  toPullRequestSummary,
   toRepositoryReferences,
   toPullRequestWatchFingerprint,
   decodePullRequestFilesJson,
@@ -24,7 +25,7 @@ import {
   toReviewThreadPage,
   toViewerPermissions,
 } from "./gitHubPullRequestJson.ts";
-import { PullRequestWatchFingerprint } from "./pullRequestBatches.graphql.ts";
+import { PullRequestSummary, PullRequestWatchFingerprint } from "./pullRequestBatches.graphql.ts";
 import {
   LabelCandidates,
   PullRequestActivity,
@@ -1955,6 +1956,10 @@ describe("host-native stack decoding", () => {
   });
 });
 
+/** A pull request as the generated batch operations decode it from GitHub's answer. */
+const decodeSummaryResult = Schema.decodeUnknownSync(PullRequestSummary.result);
+const decodeSummary = (pullRequest: object) =>
+  decodeSummaryResult({ repository: { pullRequest } }).repository!.pullRequest!;
 const decodeWatchedResult = Schema.decodeUnknownSync(PullRequestWatchFingerprint.result);
 const decodeWatched = (pullRequest: object) =>
   decodeWatchedResult({ repository: { pullRequest } }).repository!.pullRequest!;
@@ -2004,6 +2009,101 @@ describe("pull request lookups", () => {
     expect(pullRequestLookup({ repository: "acme/web", number: 0 })).toBeNull();
     expect(pullRequestLookup({ repository: "acme/web", number: 1.5 })).toBeNull();
     expect(pullRequestLookup({ repository: "acme/web", number: 2 ** 31 })).toBeNull();
+  });
+});
+
+describe("batched pull request summaries", () => {
+  const summary = (fields: Record<string, unknown>) => ({
+    number: 7,
+    title: "Merged",
+    url: "https://github.com/acme/web/pull/7",
+    state: "MERGED",
+    isDraft: false,
+    mergeable: "UNKNOWN",
+    reviewDecision: null,
+    additions: 0,
+    deletions: 0,
+    changedFiles: 0,
+    updatedAt: "2026-08-24T00:00:00Z",
+    mergedAt: "2026-08-24T00:00:00Z",
+    closedAt: "2026-08-24T00:00:00Z",
+    headRefName: "feat/seven",
+    baseRefName: "main",
+    author: { __typename: "Bot", login: "renovate", avatarUrl: "https://a/r.png" },
+    mergeStateStatus: "UNKNOWN",
+    latestReviews: { nodes: [] },
+    reviewThreads: { nodes: [] },
+    commits: { nodes: [{ commit: { statusCheckRollup: { state: "FAILURE" } } }] },
+    ...fields,
+  });
+
+  it("maps GitHub's fields to the summary a linked thread keeps", () => {
+    const mapped = toPullRequestSummary(decodeSummary(summary({})));
+    expect(mapped).toMatchObject({
+      number: 7,
+      state: "merged",
+      mergedAt: "2026-08-24T00:00:00Z",
+      author: { login: "renovate", isBot: true },
+      checksState: "failing",
+      mergeability: "unknown",
+      additions: 0,
+    });
+    // The read did not ask about stacks, so the summary does not claim an answer.
+    expect(mapped).not.toHaveProperty("stack");
+  });
+
+  it("names the last human reviewer and counts unresolved review threads", () => {
+    const review = (login: string, submittedAt: string, typename = "User") => ({
+      state: "COMMENTED",
+      isMinimized: false,
+      submittedAt,
+      author: { __typename: typename, login, avatarUrl: "https://a/u.png", name: null },
+    });
+    const mapped = toPullRequestSummary(
+      decodeSummary(
+        summary({
+          author: {
+            __typename: "User",
+            login: "abel",
+            avatarUrl: "https://a/abel.png",
+            name: null,
+          },
+          mergeStateStatus: "BLOCKED",
+          latestReviews: {
+            nodes: [
+              review("ana", "2026-08-20T00:00:00Z"),
+              review("bo", "2026-08-21T00:00:00Z"),
+              // The author's own replies and a bot's review are newer, and still not asked.
+              review("abel", "2026-08-22T00:00:00Z"),
+              review("copilot-pull-request-reviewer", "2026-08-23T00:00:00Z", "Bot"),
+            ],
+          },
+          reviewThreads: { nodes: [{ isResolved: true }, { isResolved: false }, null] },
+        }),
+      ),
+    );
+    expect(mapped).toMatchObject({
+      mergeState: "blocked",
+      lastReviewer: { login: "bo" },
+      unresolvedReviewThreads: 1,
+    });
+    expect(toPullRequestSummary(decodeSummary(summary({}))).lastReviewer).toBeNull();
+  });
+
+  it("reads stack membership only where the read asked for it", () => {
+    expect(
+      toPullRequestSummary(decodeSummary(summary({ stack: null, stackEntry: null }))).stack,
+    ).toBeNull();
+    expect(
+      toPullRequestSummary(
+        decodeSummary(
+          summary({
+            stack: { number: 3, size: 2, baseRefName: "main" },
+            stackEntry: { position: 2 },
+          }),
+        ),
+      ).stack,
+    ).toEqual({ number: 3, size: 2, base: "main", position: 2 });
   });
 });
 

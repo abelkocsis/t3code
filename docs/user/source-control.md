@@ -69,6 +69,27 @@ Threads can link multiple PRs (even across repos on the same host). Creating a P
   - Watched threads stay in the **Working** section while checks run (or until merge/close if the agent is waiting to act) and never auto-settle.
   - Watching stops automatically on merge/close, Stop, settle/archive, 10 comment-only wakes in a row, or 8 consecutive read failures. Subagents cannot watch PRs—the parent thread watches instead.
 
+## Shipping
+
+**Shipping** lists every open pull request linked to a thread that is not archived, sorted by what
+each one waits on. Open it from the rocket in the sidebar's utility row, or with **Open shipping**
+in the command palette. Drafts, merged, and closed pull requests stay out. A row opens its thread.
+
+- **Ready to merge** holds approved pull requests the host would take now. **Merge** merges with
+  the project's merge method; **Merge & settle thread** also settles the thread afterwards.
+- **Ready for review** holds green pull requests that still need a person. Pull requests someone
+  has already reviewed are grouped by that reviewer and marked **Re-review**; pull requests nobody
+  has reviewed share one group. **Copy request** copies a review request listing the group's
+  pull request URLs.
+- **Waiting on checks** holds pull requests whose checks are still running.
+- **Action needed** holds pull requests with conflicts, failing checks, requested changes,
+  unresolved review comments, or a branch behind its base, and names each reason.
+
+The page reads from the server's linked pull request snapshots. Opening it re-reads each pull
+request from the host, at most once every ten seconds; **Refresh** reads them all again. The
+merge state, last reviewer, and unresolved comment count come from GitHub; on other hosts a
+pull request sorts by its review decision, checks, and conflicts alone.
+
 ## GitHub stacks
 
 The Pull requests page displays stack layer positions and navigation:
