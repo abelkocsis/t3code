@@ -90,6 +90,7 @@ import * as ProjectSetupScriptRunner from "../project/ProjectSetupScriptRunner.t
 import * as PullRequestService from "../pullRequest/PullRequestService.ts";
 import { createdPullRequestKey } from "./linkCreatedPullRequest.ts";
 import * as ProviderRegistry from "../provider/ProviderRegistry.ts";
+import * as ProviderWorkspaceStateService from "../provider/ProviderWorkspaceStateService.ts";
 import { extractBranchNameFromRemoteRef } from "./remoteRefs.ts";
 import { detachStackFrame } from "./detachStackFrame.ts";
 import * as ServerSettings from "../serverSettings.ts";
@@ -854,6 +855,7 @@ export const make = Effect.gen(function* () {
   });
   const serverSettingsService = yield* ServerSettings.ServerSettingsService;
   const pullRequests = yield* PullRequestService.PullRequestService;
+  const providerWorkspaceState = yield* ProviderWorkspaceStateService.ProviderWorkspaceStateService;
   const threads = yield* ProjectionStore.ProjectionStoreV2;
   const projects = yield* ProjectStore.ProjectStoreV2;
   const projectSettingsFor = Effect.fnUntraced(function* (input: {
@@ -1044,7 +1046,7 @@ export const make = Effect.gen(function* () {
             Effect.map(({ settings }) => settings.worktreeSubmodules),
             Effect.orElseSucceed(() => null),
           );
-    const result = yield* gitCore.createWorktree(input, {
+    const created = yield* gitCore.createWorktree(input, {
       ...(yield* readWorktreeCreationSettings),
       ...options,
       submodules,
@@ -1052,7 +1054,13 @@ export const make = Effect.gen(function* () {
     if (input.newRefName && input.baseRefName) {
       yield* shareBranchBase(input.cwd, input.newRefName);
     }
-    return result;
+    // Before the agent runs: a provider that files project state under the
+    // path would otherwise start this workspace with no memory of the project.
+    yield* providerWorkspaceState.linkForWorktree({
+      projectPath: input.cwd,
+      worktreePath: created.worktree.path,
+    });
+    return created;
   });
 
   const readRepositoryInstructions = Effect.fn("GitManager.readRepositoryInstructions")(
@@ -4129,6 +4137,12 @@ export const make = Effect.gen(function* () {
 
       const worktree = yield* createPullRequestWorktree();
       yield* ensureExistingWorktreeUpstream(worktree.worktree.path);
+      // A pull-request worktree is a new path too, so it carries provider
+      // state the same way a thread worktree does.
+      yield* providerWorkspaceState.linkForWorktree({
+        projectPath: input.cwd,
+        worktreePath: worktree.worktree.path,
+      });
       yield* maybeRunSetupScript(worktree.worktree.path);
 
       return {
