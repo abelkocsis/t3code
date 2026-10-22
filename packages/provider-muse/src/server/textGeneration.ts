@@ -31,11 +31,13 @@ import {
 import {
   buildBranchNamePrompt,
   buildCommitMessagePrompt,
+  buildDailySummaryPrompt,
   buildPrContentPrompt,
   buildThreadTitlePrompt,
 } from "@t3tools/provider-core/server/textGenerationPrompts";
 import {
   sanitizeCommitSubject,
+  sanitizeDailySummaryItems,
   sanitizePrTitle,
   toJsonSchemaObject,
 } from "@t3tools/provider-core/server/textGenerationUtils";
@@ -394,6 +396,16 @@ export const makeMuseTextGeneration = Effect.fn("makeMuseTextGeneration")(functi
     });
   const generateReviewGuide: ProviderTextGeneration["generateReviewGuide"] = () =>
     Effect.fail(investigationUnsupported("generateReviewGuide", "Muse Code"));
+  const generateDailySummary: ProviderTextGeneration["generateDailySummary"] = Effect.fn(
+    "MuseTextGeneration.generateDailySummary",
+  )(function* (input) {
+    const generated = yield* runMuseJson({
+      operation: "generateDailySummary",
+      ...buildDailySummaryPrompt(input),
+      modelSelection: input.modelSelection,
+    });
+    return { items: sanitizeDailySummaryItems(generated.items) };
+  });
   return {
     generateCommitMessage,
     generatePrContent,
@@ -401,5 +413,6 @@ export const makeMuseTextGeneration = Effect.fn("makeMuseTextGeneration")(functi
     generateThreadTitle,
     generateReviewGuide,
     generateTranscriptionPostProcessing,
+    generateDailySummary,
   } satisfies ProviderTextGeneration;
 });

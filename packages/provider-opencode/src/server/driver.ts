@@ -240,6 +240,11 @@ function selectOpenCodeRuntimeTextGeneration(
         v1: v1.generateTranscriptionPostProcessing(input),
         v2: v2.generateTranscriptionPostProcessing(input),
       }),
+    generateDailySummary: (input) =>
+      byOpenCodeRuntime(resolve, {
+        v1: v1.generateDailySummary(input),
+        v2: v2.generateDailySummary(input),
+      }),
   };
 }
 
