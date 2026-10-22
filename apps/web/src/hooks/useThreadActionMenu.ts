@@ -1,7 +1,8 @@
 import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
-import { scopeProjectRef } from "@t3tools/client-runtime/environment";
+import { scopedThreadKey, scopeProjectRef } from "@t3tools/client-runtime/environment";
 import { requestCustomSnooze } from "../components/CustomSnoozeDialog";
 import { openGuestShareDialog } from "../components/chat/guestShareDialogState";
+import { openSlackThreadDialog } from "../components/slack/SlackThreadDialog";
 import {
   type AtomCommandResult,
   isAtomCommandInterrupted,
@@ -36,6 +37,7 @@ import { readEnvironmentScope } from "../state/session";
 import {
   readEnvironmentServerConfigLoaded,
   readEnvironmentSupportsAutoSettleOptOut,
+  readEnvironmentSupportsSlackThreads,
   readThreadShell,
   useProjects,
 } from "../state/entities";
@@ -57,6 +59,7 @@ import { openThreadInWindow } from "../lib/threadWindowActions";
 import { canOpenThreadWindows, isThreadWindow, popBackThreadWindow } from "../threadWindows";
 import { useFactoryMembership } from "../components/factory/useFactoryMembership";
 import { factoryOf } from "../components/factory/factory.logic";
+import { useForkThreadStates } from "../state/fork";
 
 function failureToast(title: string, error: unknown) {
   toastManager.add(
@@ -103,6 +106,7 @@ export function useThreadActionMenu(input: {
     reportFailure: false,
   });
   const handleNewThread = useNewThreadHandler();
+  const forkThreadStates = useForkThreadStates();
   const { addToFactory, removeFromFactory } = useFactoryMembership();
   const confirmThreadDelete = useClientSettings((s) => s.confirmThreadDelete);
   const confirmThreadArchive = useClientSettings((s) => s.confirmThreadArchive);
@@ -134,6 +138,7 @@ export function useThreadActionMenu(input: {
       autoSettleOptOut: readEnvironmentSupportsAutoSettleOptOut(threadRef.environmentId),
       snooze: configLoaded,
       pinning: configLoaded,
+      slackThreads: readEnvironmentSupportsSlackThreads(threadRef.environmentId),
       titleRegeneration: configLoaded,
     };
     const isRegeneratingTitle = thread.titleRegeneration != null;
@@ -156,6 +161,8 @@ export function useThreadActionMenu(input: {
       isRunning: !threadRuntimeCanArchive(thread.runtime),
       hasCompletedRun: thread.latestRun?.completedAt != null,
       isFactoryTask: factory !== null,
+      slackThreadLinked:
+        (forkThreadStates.get(scopedThreadKey(threadRef))?.slackThread ?? null) !== null,
       supports,
       snoozePresets,
       canShareWithGuest,
@@ -251,6 +258,9 @@ export function useThreadActionMenu(input: {
           return;
         case "unsnooze":
           await reportFailure(m(msg("Failed to wake thread")), () => unsnoozeThread(threadRef));
+          return;
+        case "slack-thread":
+          openSlackThreadDialog([threadRef]);
           return;
         case "pin":
           await reportFailure(m(msg("Failed to pin thread")), () => pinThread(threadRef));

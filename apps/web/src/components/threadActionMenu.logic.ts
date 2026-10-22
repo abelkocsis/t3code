@@ -33,6 +33,7 @@ export type ThreadActionMenuId =
   | "copy-thread-id"
   | "factory:add"
   | "factory:remove"
+  | "slack-thread"
   | "archive"
   | "delete";
 
@@ -126,11 +127,15 @@ export interface ThreadActionMenuState {
   readonly hasCompletedRun: boolean;
   /** Whether the thread runs as a code-factory task, which picks between add and remove. */
   readonly isFactoryTask: boolean;
+  /** Whether a Slack thread is linked, which only changes the item's wording. */
+  readonly slackThreadLinked: boolean;
   readonly supports: {
     readonly settlement: boolean;
     readonly autoSettleOptOut: boolean;
     readonly snooze: boolean;
     readonly pinning: boolean;
+    /** The server stores a Slack thread link per thread. */
+    readonly slackThreads: boolean;
     readonly titleRegeneration: boolean;
   };
   readonly snoozePresets: ReadonlyArray<SnoozePreset>;
@@ -196,6 +201,17 @@ export function buildThreadActionMenuItems(
           state.isPinned
             ? { id: "unpin" as const, label: resolve(msg("Unpin thread")), icon: "pin-off" }
             : { id: "pin" as const, label: resolve(msg("Pin thread")), icon: "pin" },
+        ]
+      : []),
+    ...(state.supports.slackThreads
+      ? [
+          {
+            id: "slack-thread" as const,
+            label: state.slackThreadLinked
+              ? resolve(msg("Change Slack thread…"))
+              : resolve(msg("Link Slack thread…")),
+            icon: "hash",
+          },
         ]
       : []),
     ...(state.supports.settlement

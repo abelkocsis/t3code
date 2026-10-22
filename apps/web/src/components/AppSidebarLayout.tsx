@@ -43,6 +43,7 @@ import { BackgroundThreadAnnouncer } from "./BackgroundThreadAnnouncer";
 import { HistorySwipeNavigation } from "./HistorySwipeNavigation";
 import ThreadSidebar from "./Sidebar";
 import { SidebarBrandWidthProbe } from "./sidebar/SidebarChrome";
+import { SlackThreadDialogHost } from "./slack/SlackThreadDialog";
 import { isAppModalPage } from "./sidebar/mainAppLocation";
 import type { SidebarRouteReveal } from "./sidebar/routeReveal";
 import { useSidebarStageBackdropVariant } from "./SidebarStageBackdrop";
@@ -532,6 +533,7 @@ export function AppSidebarLayout({
           </>
         ) : null}
         {children}
+        <SlackThreadDialogHost />
         {isThreadWindow ? <PopBackControl /> : null}
         <BackgroundThreadAnnouncer />
         <SidebarControl showSidebar={showSidebar && !isThreadWindow} />

@@ -16,11 +16,13 @@ const baseState: ThreadActionMenuState = {
   isRunning: false,
   hasCompletedRun: true,
   isFactoryTask: false,
+  slackThreadLinked: false,
   supports: {
     settlement: true,
     autoSettleOptOut: true,
     snooze: true,
     pinning: true,
+    slackThreads: true,
     titleRegeneration: true,
   },
   snoozePresets: [
@@ -58,6 +60,7 @@ describe("buildThreadActionMenuItems", () => {
       const expected = reversed
         ? [
             "unpin",
+            "slack-thread",
             "unsettle",
             "unsnooze",
             "rename",
@@ -69,6 +72,7 @@ describe("buildThreadActionMenuItems", () => {
           ]
         : [
             "pin",
+            "slack-thread",
             "settle",
             "snooze",
             "rename",

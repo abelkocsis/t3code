@@ -14,6 +14,7 @@ import { requestCustomSnooze } from "./CustomSnoozeDialog";
 import { factoryOf } from "./factory/factory.logic";
 import { useFactoryMembership } from "./factory/useFactoryMembership";
 import { useForkThreadStates } from "../state/fork";
+import { openSlackThreadDialog } from "./slack/SlackThreadDialog";
 import { useAtomValue } from "@effect/atom-react";
 import * as Option from "effect/Option";
 import { Atom } from "effect/reactivity";
@@ -65,6 +66,7 @@ import {
   ProjectId,
   type ScopedThreadRef,
   type ThreadId,
+  type SlackThreadRef,
 } from "@t3tools/contracts";
 import {
   resolveListedAncestorThreadRef,
@@ -2456,6 +2458,19 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                   },
                 ]
               : []),
+            ...(selectedThreads.every(
+              (thread) =>
+                serverConfigs.get(thread.environmentId)?.environment.capabilities
+                  .threadSlackThreads === true,
+            )
+              ? [
+                  {
+                    id: "slack-thread",
+                    label: gt("Link Slack thread… ({count})", { count }),
+                    disabled: !canOperateThreads(selectedThreads),
+                  },
+                ]
+              : []),
             { id: "mark-unread", label: gt("Mark unread ({count})", { count }) },
             {
               id: "delete",
@@ -2561,6 +2576,13 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
           actionTargets.map((thread) =>
             scopedThreadKey(scopeThreadRef(thread.environmentId, thread.id)),
           ),
+        );
+        clearSelection();
+        return;
+      }
+      if (clicked.value === "slack-thread") {
+        openSlackThreadDialog(
+          selectedThreads.map((thread) => scopeThreadRef(thread.environmentId, thread.id)),
         );
         clearSelection();
         return;
@@ -2714,6 +2736,9 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
             .threadAutoSettleOptOut === true;
         const isRegeneratingTitle = thread.titleRegeneration != null;
         const factory = factoryOf(thread, forkThreadStates);
+        const supportsSlackThreads =
+          serverConfigs.get(thread.environmentId)?.environment.capabilities.threadSlackThreads ===
+          true;
         const isSettled = settledThreadKeysRef.current.has(threadKey);
         const isSnoozed = snoozedThreadKeysRef.current.has(threadKey);
         const isPinned = thread.pinnedAt != null;
@@ -2762,11 +2787,14 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
               canTurnIntoProject: canTurnThreadIntoProject(threadRef),
               canRename: !fromSearch,
               isFactoryTask: factory !== null,
+              slackThreadLinked:
+                (forkThreadStates.get(threadKey)?.slackThread ?? null) !== null,
               supports: {
                 settlement: configLoaded,
                 autoSettleOptOut: supportsAutoSettleOptOut,
                 snooze: configLoaded,
                 pinning: configLoaded,
+                slackThreads: supportsSlackThreads,
                 titleRegeneration: configLoaded,
               },
               snoozePresets,
@@ -2910,6 +2938,9 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
           }
           case "mark-unread":
             markThreadUnread(threadRef);
+            return;
+          case "slack-thread":
+            openSlackThreadDialog([threadRef]);
             return;
           case "factory:add":
             await addToFactory(thread);

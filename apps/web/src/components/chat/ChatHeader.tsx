@@ -12,7 +12,7 @@ import {
   squashAtomCommandFailure,
 } from "@t3tools/client-runtime/state/runtime";
 import { T, useGT, Var } from "gt-react";
-import { ChevronDownIcon } from "lucide-react";
+import { ChevronDownIcon, HashIcon } from "lucide-react";
 import {
   memo,
   useEffect,
@@ -28,6 +28,7 @@ import { Badge } from "../ui/badge";
 import { MiddleTruncate } from "../ui/middle-truncate";
 import { toastManager } from "../ui/toast";
 import { useThreadActionMenu } from "~/hooks/useThreadActionMenu";
+import { useForkThreadState } from "~/state/fork";
 import { readLocalApi } from "~/localApi";
 import { threadEnvironment } from "../../state/threads";
 import { canShareWithGuestAtom } from "./guestShareAvailability";
@@ -94,6 +95,7 @@ export const ChatHeader = memo(function ChatHeader({
   const breadcrumbContainerRef = useRef<HTMLDivElement>(null);
   const [collapseParentTitle, setCollapseParentTitle] = useState(false);
   const activeThreadRef = scopeThreadRef(activeThreadEnvironmentId, activeThreadId);
+  const slackThread = useForkThreadState(isServerThread ? activeThreadRef : null)?.slackThread;
   const canOperateThread = useEnvironmentScope(
     activeThreadEnvironmentId,
     AuthOrchestrationOperateScope,
@@ -418,6 +420,23 @@ export const ChatHeader = memo(function ChatHeader({
               <T>
                 From <Var>{activeThreadLinkOrigin}</Var>
               </T>
+            </SharedTooltipTrigger>
+          ) : null}
+          {slackThread && renamingTitle === null ? (
+            <SharedTooltipTrigger
+              render={
+                <a
+                  href={slackThread.url}
+                  target="_blank"
+                  rel="noreferrer"
+                  aria-label={gt("Open the linked Slack thread")}
+                  className="inline-flex shrink-0 items-center rounded-sm text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+                />
+              }
+              label={gt("Linked Slack thread")}
+              side="top"
+            >
+              <HashIcon aria-hidden className="size-3.5" />
             </SharedTooltipTrigger>
           ) : null}
         </WorkspaceBreadcrumbItem>

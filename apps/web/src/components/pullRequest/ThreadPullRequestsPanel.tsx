@@ -17,6 +17,7 @@ import {
   LinkIcon,
   MoreHorizontalIcon,
   PlusIcon,
+  HashIcon,
 } from "lucide-react";
 import { LegendList } from "@legendapp/list/react";
 import { msg, T, useGT, useMessages, Var } from "gt-react";
@@ -45,6 +46,8 @@ import { Button } from "../ui/button";
 import { Menu, MenuItem, MenuPopup, MenuTrigger } from "../ui/menu";
 import { MiddleTruncate } from "../ui/middle-truncate";
 import { openLinkPullRequestDialog } from "./LinkPullRequestDialog";
+import { openSlackThreadDialog } from "../slack/SlackThreadDialog";
+import { useForkThreadState } from "~/state/fork";
 import {
   PULL_REQUEST_ROW_CLASS,
   PULL_REQUEST_ROW_NUMBER_CLASS,
@@ -476,6 +479,8 @@ function EnabledThreadPullRequestsPanel({ threadRef }: { threadRef: ScopedThread
     );
   };
   const supportsWatch = capabilities?.threadPullRequestWatch === true;
+  const supportsSlackThreads = capabilities?.threadSlackThreads === true;
+  const slackThread = useForkThreadState(threadRef)?.slackThread ?? null;
   const canStartWatch = thread !== null && canStartThreadPullRequestWatch(thread);
   const handleUnlink = (link: ThreadPullRequestLink) => {
     void unlink({
@@ -606,10 +611,23 @@ function EnabledThreadPullRequestsPanel({ threadRef }: { threadRef: ScopedThread
               </>
             ) : null}
           </span>
-          <Button size="xs" variant="ghost" onClick={openLinkDialog}>
-            <PlusIcon className="size-3.5" />
-            <T context="verb, button">Link pull request</T>
-          </Button>
+          <span className="flex items-center gap-1">
+            {supportsSlackThreads ? (
+              <Button
+                size="xs"
+                variant="ghost"
+                onClick={() => openSlackThreadDialog([threadRef])}
+                title={slackThread?.url}
+              >
+                <HashIcon className="size-3.5" />
+                {slackThread ? <T>Slack thread</T> : <T>Link Slack</T>}
+              </Button>
+            ) : null}
+            <Button size="xs" variant="ghost" onClick={openLinkDialog}>
+              <PlusIcon className="size-3.5" />
+              <T context="verb, button">Link pull request</T>
+            </Button>
+          </span>
         </footer>
       </div>
     </PullRequestSpeedModeContext>
