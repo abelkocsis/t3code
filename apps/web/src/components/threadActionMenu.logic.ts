@@ -7,6 +7,8 @@ import { m, type MessageResolver } from "../i18n/messages";
 export type ThreadActionMenuId =
   | "find"
   | "new-thread-on-branch"
+  | "open-in-window"
+  | "pop-back"
   | "filter-by-project"
   | "turn-into-project"
   | "project-settings"
@@ -105,6 +107,11 @@ export interface ThreadActionMenuState {
     readonly label: string;
     readonly isActive: boolean;
   } | null;
+  /**
+   * The desktop thread window action: "open" in the main window, "pop-back"
+   * in a thread window, and null where the client has no thread windows.
+   */
+  readonly threadWindowAction?: "open" | "pop-back" | null;
   readonly isPinned: boolean;
   readonly isSettled: boolean;
   readonly autoSettleEnabled: boolean;
@@ -134,6 +141,8 @@ export function threadActionRequiresOperate(action: ThreadActionMenuId): boolean
   return ![
     "find",
     "new-thread-on-branch",
+    "open-in-window",
+    "pop-back",
     "project-settings",
     "mark-unread",
     "share-guest",
@@ -163,7 +172,8 @@ export function buildThreadActionMenuItems(
     ...(state.canFind
       ? [{ id: "find" as const, label: resolve(msg("Find in thread")), icon: "text-search" }]
       : []),
-    ...(state.branch
+    // A thread window shows one thread, so it starts no new ones.
+    ...(state.branch && state.threadWindowAction !== "pop-back"
       ? [
           {
             id: "new-thread-on-branch" as const,
@@ -172,6 +182,11 @@ export function buildThreadActionMenuItems(
           },
         ]
       : []),
+    ...(state.threadWindowAction === "open"
+      ? [{ id: "open-in-window" as const, label: "Open in new window", icon: "external-link" }]
+      : state.threadWindowAction === "pop-back"
+        ? [{ id: "pop-back" as const, label: "Pop back to main window", icon: "app-window" }]
+        : []),
     ...(state.supports.pinning
       ? [
           state.isPinned

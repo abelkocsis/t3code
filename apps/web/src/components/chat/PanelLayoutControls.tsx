@@ -1,5 +1,6 @@
 import {
   CoffeeIcon,
+  ExternalLinkIcon,
   PanelBottomIcon,
   PanelRightIcon,
   SquareMenuIcon,
@@ -40,6 +41,8 @@ export interface PanelLayoutControlsProps {
   rightPanelOpen: boolean;
   rightPanelShortcutLabel: string | null;
   rightPanelUnavailableLabel?: string;
+  /** Opens the thread in its own window. Absent where a thread cannot have one. */
+  onOpenInWindow?: (() => void) | undefined;
   onToggleTerminal: () => void;
   onToggleThreadPanel: () => void;
   onToggleRightPanel: () => void;
@@ -60,6 +63,7 @@ export const PanelLayoutControls = memo(function PanelLayoutControls({
   rightPanelOpen,
   rightPanelShortcutLabel,
   rightPanelUnavailableLabel,
+  onOpenInWindow,
   onToggleTerminal,
   onToggleThreadPanel,
   onToggleRightPanel,
@@ -102,6 +106,7 @@ export const PanelLayoutControls = memo(function PanelLayoutControls({
     >
       <StepAwayToggle />
       {showThreadPanelControl ? threadPanelControl : null}
+      {onOpenInWindow ? <OpenInWindowControl onOpen={onOpenInWindow} /> : null}
       {showTerminalControl ? (
         <SharedTooltipTrigger
           render={<span className="flex shrink-0" />}
@@ -187,6 +192,31 @@ function StepAwayToggle() {
           size="sm"
         >
           <CoffeeIcon className="size-4" />
+        </Toggle>
+    </SharedTooltipTrigger>
+  );
+}
+
+/**
+ * Opens the thread in its own window, beside the main one. It is an action, but
+ * it uses the row's toggle so that it looks like its neighbours.
+ */
+function OpenInWindowControl({ onOpen }: { onOpen: () => void }) {
+  return (
+    <SharedTooltipTrigger
+      render={<span className="flex shrink-0" />}
+      label="Open in new window"
+      side="bottom"
+    >
+        <Toggle
+          className="shrink-0 [-webkit-app-region:no-drag]"
+          pressed={false}
+          onPressedChange={onOpen}
+          aria-label="Open in new window"
+          variant="ghost"
+          size="sm"
+        >
+          <ExternalLinkIcon className="size-4" />
         </Toggle>
     </SharedTooltipTrigger>
   );

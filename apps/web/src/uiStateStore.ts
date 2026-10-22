@@ -1,4 +1,5 @@
 import { Debouncer } from "@tanstack/react-pacer";
+import { isThreadWindow } from "./threadWindows";
 import { PullRequestMergeMethod } from "@t3tools/contracts";
 import * as Schema from "effect/Schema";
 import { create } from "zustand";
@@ -430,7 +431,15 @@ export const useUiStateStore = create<UiStateStore>((set) => ({
     ),
 }));
 
-useUiStateStore.subscribe((state) => debouncedPersistState.maybeExecute(state));
+// Only the main window saves UI state. A thread window reads it at start; its
+// thread visits reach the main window through the server.
+if (!isThreadWindow) {
+  // Only the main window saves UI state. A thread window reads it at start; its
+// thread visits reach the main window through the server.
+if (!isThreadWindow) {
+  useUiStateStore.subscribe((state) => debouncedPersistState.maybeExecute(state));
+}
+}
 
 if (typeof window !== "undefined" && typeof window.addEventListener === "function") {
   window.addEventListener("beforeunload", () => {

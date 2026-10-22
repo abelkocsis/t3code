@@ -67,6 +67,10 @@ import { appAtomRegistry } from "../rpc/atomRegistry";
 import { registerCommands, registerMenuAction } from "../shortcuts/dispatcher";
 import { resolveThreadRouteRef } from "../threadRoutes";
 import { SharedTooltipTrigger } from "./ui/shared-tooltip";
+import { Button } from "./ui/button";
+import { SquareArrowDownLeftIcon } from "lucide-react";
+import { isThreadWindow, popBackThreadWindow } from "../threadWindows";
+import { ThreadWindowRouting } from "./ThreadWindowRouting";
 
 const MACOS_TRAFFIC_LIGHTS_LEFT_INSET = "var(--desktop-window-controls-inset, 90px)";
 
@@ -416,6 +420,32 @@ function SidebarControl({ showSidebar }: { readonly showSidebar: boolean }) {
   );
 }
 
+// A thread window has no sidebar. Its titlebar control sits where the sidebar
+// toggle would be, and puts the thread back in the main window.
+function PopBackControl() {
+  return (
+    <div
+      className="fixed left-[var(--workspace-controls-left)] top-[var(--workspace-controls-top)] z-50 ml-px flex h-[var(--workspace-topbar-height)] items-center [-webkit-app-region:no-drag]"
+      data-sidebar-control=""
+    >
+      <SharedTooltipTrigger
+        render={
+          <Button
+            size="icon-sm"
+            variant="ghost"
+            aria-label="Pop back to main window"
+            onClick={popBackThreadWindow}
+          />
+        }
+        label="Pop back to main window"
+        side="bottom"
+      >
+        <SquareArrowDownLeftIcon className="size-4" />
+      </SharedTooltipTrigger>
+    </div>
+  );
+}
+
 export function AppSidebarLayout({
   children,
   showSidebar = true,
@@ -470,9 +500,11 @@ export function AppSidebarLayout({
         className="h-dvh! min-h-0!"
         data-panel-animations={routePanelAnimationsActive ? "true" : "false"}
         storageKey="chat_thread_sidebar_open"
+        defaultOpen={!isThreadWindow}
         style={sidebarProviderStyle}
       >
-        {showSidebar ? (
+        <ThreadWindowRouting />
+        {showSidebar && !isThreadWindow ? (
           <>
             <SidebarBrandWidthProbe isElectron={isElectron} onWidthChange={setBrandWidth} />
             <Sidebar
@@ -500,8 +532,9 @@ export function AppSidebarLayout({
           </>
         ) : null}
         {children}
+        {isThreadWindow ? <PopBackControl /> : null}
         <BackgroundThreadAnnouncer />
-        <SidebarControl showSidebar={showSidebar} />
+        <SidebarControl showSidebar={showSidebar && !isThreadWindow} />
         {isElectron ? <HistorySwipeNavigation /> : null}
       </SidebarProvider>
     </PanelAnimationSuppressionProvider>

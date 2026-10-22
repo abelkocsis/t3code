@@ -94,3 +94,16 @@ Ask a quick side question about a thread without polluting its history. A side c
 - **Find later**: Listed under **Side chats** in thread details (web/desktop) or above the composer (mobile); hidden from the main sidebar.
 - **Bring results back**: Click **Add to chat** in the side chat, or `@`-mention its title in the parent composer (not readable by external OpenCode servers).
 - **Lifecycle**: Closing an unused side chat deletes it. Deleting or archiving the parent thread deletes or archives its side chats.
+
+## Open a thread in its own window
+
+In the desktop app, you can put threads side by side. Right-click a thread in the
+sidebar and choose **Open in new window**. You can also click the window button
+at the top right of the chat, or use the thread title menu or the command palette.
+The new window shows the chat and the right panel, without the sidebar and
+without the browser preview.
+
+A thread shows in one window at a time. When you click it in the sidebar, T3 Code
+brings its window forward. To move it back, click the button at the top left of
+its window, or choose **Pop back to main window** from the thread title menu.
+Thread windows do not reopen after a restart.
