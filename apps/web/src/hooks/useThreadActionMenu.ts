@@ -57,7 +57,6 @@ import { openThreadInWindow } from "../lib/threadWindowActions";
 import { canOpenThreadWindows, isThreadWindow, popBackThreadWindow } from "../threadWindows";
 import { useFactoryMembership } from "../components/factory/useFactoryMembership";
 import { factoryOf } from "../components/factory/factory.logic";
-import { useForkThreadStates } from "../state/fork";
 
 function failureToast(title: string, error: unknown) {
   toastManager.add(
@@ -104,7 +103,6 @@ export function useThreadActionMenu(input: {
     reportFailure: false,
   });
   const handleNewThread = useNewThreadHandler();
-  const forkThreadStates = useForkThreadStates();
   const { addToFactory, removeFromFactory } = useFactoryMembership();
   const confirmThreadDelete = useClientSettings((s) => s.confirmThreadDelete);
   const confirmThreadArchive = useClientSettings((s) => s.confirmThreadArchive);
