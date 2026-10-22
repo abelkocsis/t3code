@@ -785,6 +785,12 @@ export const SETTINGS_SEARCH_ITEMS = [
     ],
   },
   {
+    id: "quick-replies",
+    title: "Quick replies",
+    to: "/settings/general",
+    searchTerms: ["quick reply chip composer shortcut go continue commit phrase"],
+  },
+  {
     id: "time-format",
     title: msg("Time format"),
     to: "/settings/general",

@@ -228,6 +228,8 @@ import {
 import { CollapsedComposerStopAction, ComposerPrimaryActions } from "./ComposerPrimaryActions";
 import { ComposerFooterPrimaryActions } from "./ComposerFooterControls";
 import { ComposerPendingUserInputPanel } from "./ComposerPendingUserInputPanel";
+import { ComposerQuickReplies } from "./ComposerQuickReplies";
+import { offeredQuickReplies, shouldShowQuickReplies } from "./quickReplyVisibility";
 import { resolveComposerMenuActiveItemId } from "./composerMenuHighlight";
 import { buildPullRequestReferenceContext } from "../pullRequest/pullRequestDetail.logic";
 import { getComposerPromptInjectionState, getComposerReasoningStep } from "./composerProviderState";
@@ -1292,6 +1294,15 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
     activePendingProgress?.activeQuestion?.allowCustomAnswer === false;
   const showComposerTopDrawer = pendingUserInputs.length > 0;
   const showCollapsedMobilePromptRow = isComposerCollapsedMobile;
+  const quickReplies = offeredQuickReplies(settings.quickReplies, routeKind === "draft");
+  const showQuickReplies = shouldShowQuickReplies({
+    replyCount: quickReplies.length,
+    hasSendableContent: composerSendState.hasSendableContent,
+    hasPendingApproval: isComposerApprovalState,
+    pendingUserInputCount: pendingUserInputs.length,
+    isSendDisabled,
+    isComposerCollapsedMobile,
+  });
   const showComposerAttachAction =
     fileStagingLimit !== null &&
     (!activePendingProgress ||
@@ -2449,6 +2460,20 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
     return true;
   };
   const submitComposerStable = useStableCallback(submitComposer);
+
+  const applyQuickReply = (reply: QuickReply, insertOnly: boolean) => {
+    promptRef.current = reply.text;
+    setPrompt(reply.text);
+    // Filling the composer is an edit like any other, so it ends browsing.
+    promptHistoryPositionRef.current = null;
+    if (insertOnly) {
+      scheduleComposerFocus();
+      return;
+    }
+    // `submitComposer` reads the prompt from the ref the line above wrote,
+    // so the send carries the reply without waiting for a render.
+    submitComposer(undefined, "auto");
+  };
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- publishes the committed submission handler to the asynchronous dictation completion
   useLayoutEffect(() => {
     submitComposerRef.current = (mode, intent, options) =>
@@ -3711,6 +3736,9 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
       <ComposerBanner.Dock>
         <ComposerBanner.Column>
           <ComposerBannerStack items={shelfItems} />
+          {showQuickReplies ? (
+            <ComposerQuickReplies replies={quickReplies} onSelect={applyQuickReply} />
+          ) : null}
           {showComposerTopDrawer ? (
             <ComposerBanner.Attachment>
               <ComposerBanner.Root data-chat-composer-top-drawer="true" variant="info">

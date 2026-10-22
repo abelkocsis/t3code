@@ -3,6 +3,7 @@ import { m as resolveMessage } from "~/i18n/messages";
 import { useAtomValue } from "@effect/atom-react";
 import { NotificationSettings } from "./NotificationSettings";
 import { UpstreamReleaseSection } from "./UpstreamReleaseSection";
+import { QuickRepliesSettings } from "./QuickRepliesSettings";
 import { PRIVACY_POLICY_URL } from "../../legalLinks";
 import { CheckIcon } from "lucide-react";
 import { msg, T, useGT, useMessages } from "gt-react";
@@ -1181,6 +1182,7 @@ export function GeneralSettingsPanel() {
             </Select>
           }
         />
+        <QuickRepliesSettings />
         <SettingsRow
           {...setting("time-format")}
           description={<T>System default follows your browser or OS clock preference.</T>}

@@ -1407,7 +1407,41 @@ export const CloudSpeechCredentials = Schema.Struct({
   openrouter: CloudSpeechCredential,
 });
 
+/**
+ * One saved reply the composer offers as a chip while the draft is empty.
+ *
+ * `label` is what the chip shows and `text` is what the agent receives, so a
+ * long instruction can sit behind a two-word chip. `showInNewThread` also
+ * offers the chip on a thread that has not run yet; absent means it does not.
+ */
+export const QuickReply = Schema.Struct({
+  id: TrimmedNonEmptyString,
+  label: TrimmedNonEmptyString,
+  text: TrimmedNonEmptyString,
+  showInNewThread: Schema.optionalKey(Schema.Boolean),
+});
+export type QuickReply = typeof QuickReply.Type;
+
+/**
+ * The replies a fresh environment starts with: the four answers that get typed
+ * over and over once an agent stops and waits.
+ */
+export const DEFAULT_QUICK_REPLIES: ReadonlyArray<QuickReply> = [
+  { id: "go", label: "Go", text: "go" },
+  { id: "try-again", label: "Try again", text: "try again" },
+  { id: "continue", label: "Continue", text: "continue from where you left off" },
+  { id: "commit-push", label: "Commit, push", text: "commit, push" },
+];
+
 export const ServerSettings = Schema.Struct({
+  /**
+   * Chips the composer offers while the draft is empty. Server-owned rather
+   * than client-local, so a phone attached to this environment offers the same
+   * replies as the desktop window.
+   */
+  quickReplies: Schema.Array(QuickReply).pipe(
+    Schema.withDecodingDefault(Effect.succeed(DEFAULT_QUICK_REPLIES)),
+  ),
   // Null means unmigrated; empty is authoritative and must not resurrect cleared preferences.
   favorites: Schema.NullOr(ModelFavorites).pipe(Schema.withDecodingDefault(Effect.succeed(null))),
   providerModelPreferences: Schema.NullOr(ProviderModelPreferences).pipe(
@@ -1857,6 +1891,8 @@ const ModelSelectionPatch = Schema.Struct({
 });
 
 export const ServerSettingsPatch = Schema.Struct({
+  /** The whole list, in chip order. An empty array turns the chips off. */
+  quickReplies: Schema.optionalKey(Schema.Array(QuickReply)),
   setModelFavorites: Schema.optionalKey(
     Schema.Array(Schema.Struct({ ...ModelFavorite.fields, favorite: Schema.Boolean })),
   ),
