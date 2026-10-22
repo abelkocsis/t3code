@@ -8,7 +8,12 @@ import {
 import { isShownUnderParent } from "@t3tools/client-runtime/state/threads";
 import type { AnyRouter } from "@tanstack/react-router";
 import { parseThreadKey, threadKey } from "@t3tools/client-runtime/state/entities";
-import type { EnvironmentId, OrchestrationV2ThreadShell, ThreadId } from "@t3tools/contracts";
+import type {
+  EnvironmentId,
+  OrchestrationV2ThreadShell,
+  ThreadFactory,
+  ThreadId,
+} from "@t3tools/contracts";
 import { monitorHoldsWakeCompletion } from "@t3tools/shared/orchestrationV2PendingBackgroundWork";
 import type { ClientSettings } from "@t3tools/contracts/settings";
 import * as Option from "effect/Option";
@@ -34,6 +39,8 @@ import {
   unlockNotificationAudio,
 } from "../threadNotifications";
 import { resolveBackgroundThreadRequest } from "./backgroundThreadAnnouncement";
+import { factoryAttention } from "./factory/factory.logic";
+import { forkEnvironment } from "../state/fork";
 import { resolveSidebarThreadStatus, type SidebarThreadStatus } from "./Sidebar.logic";
 import {
   createThreadNotificationGate,
@@ -48,6 +55,8 @@ interface NotificationState extends ThreadNotificationObservation {
   readonly subagentRequest: PendingSubagentRequest | null;
   readonly thread: EnvironmentThreadShell;
   readonly status: SidebarThreadStatus;
+  /** Fork: the factory row the reading was made from, so a stage change is a new reading. */
+  readonly factory: ThreadFactory | null;
 }
 
 type ToastId = ReturnType<typeof toastManager.add>;
@@ -146,7 +155,9 @@ export function startThreadNotifications(
     const active = activeThread();
     const title =
       kind === "completion"
-        ? m(msg("Thread completed"))
+        ? state.factory
+          ? m(msg("Factory task waiting on you"))
+          : m(msg("Thread completed"))
         : status === "approval"
           ? m(msg("Approval needed"))
           : status === "limited"
@@ -244,6 +255,8 @@ export function startThreadNotifications(
       environmentThreadShells.pendingSubagentRequestsAtom(environmentId),
     );
     const delegatedUnderParent = registry.get(environmentThreadShells.delegatedUnderParentAtom);
+    const forkStates = registry.get(forkEnvironment.threadStates({ environmentId, input: {} }));
+    const forkRows = forkStates._tag === "Success" ? forkStates.value : null;
     const changed: Array<[NotificationState | undefined, NotificationState]> = [];
     for (const rawThread of threads) {
       if (
@@ -257,16 +270,21 @@ export function startThreadNotifications(
       }
       const prior = previous.get(rawThread.id);
       const subagentRequest = subagentRequests.get(rawThread.id) ?? null;
+      const factory = forkRows?.get(rawThread.id)?.factory ?? null;
       if (
         !entry.reconnecting &&
         prior?.raw === rawThread &&
-        prior.subagentRequest === subagentRequest
+        prior.subagentRequest === subagentRequest &&
+        prior.factory === factory
       ) {
         next.set(rawThread.id, prior);
         continue;
       }
       const thread = presentThreadShell(environmentId, rawThread, subagentRequest);
-      let status = resolveSidebarThreadStatus(thread);
+      // Fork: a factory task's agent finishes turns all the time, so the task's own reading
+      // replaces the thread's. Only a gate counts as a completion, stamped by the gate.
+      const fromFactory = factory ? factoryAttention(thread, factory) : null;
+      let status = fromFactory?.status ?? resolveSidebarThreadStatus(thread);
       if (status === "ready" && thread.latestRun?.status === "failed") status = "failed";
       const needsAttention =
         status === "input" ||
@@ -282,15 +300,22 @@ export function startThreadNotifications(
         : requestId !== null
           ? `${status}:${requestId}`
           : `${thread.latestRun?.runId ?? ""}:${status}`;
-      const completed = status === "ready" && thread.latestRun?.status === "completed";
+      const completed =
+        status === "ready" &&
+        (fromFactory !== null
+          ? fromFactory.gateAt !== null
+          : thread.latestRun?.status === "completed");
       const settled = completed && !monitorHoldsWakeCompletion(rawThread);
-      const parsedCompletedAt = Date.parse(thread.latestRun?.completedAt ?? "");
+      const parsedCompletedAt = Date.parse(
+        fromFactory !== null ? (fromFactory.gateAt ?? "") : (thread.latestRun?.completedAt ?? ""),
+      );
       const completedAt = Number.isFinite(parsedCompletedAt) ? parsedCompletedAt : null;
       const state = {
         raw: rawThread,
         subagentRequest,
         thread,
         status,
+        factory,
         attention,
         requestId,
         settled,
@@ -351,10 +376,15 @@ export function startThreadNotifications(
       environmentThreadShells.delegatedUnderParentAtom,
       reobserve,
     );
+    const unsubscribeFork = registry.subscribe(
+      forkEnvironment.threadStates({ environmentId, input: {} }),
+      reobserve,
+    );
     entry.unsubscribe = () => {
       unsubscribeShell();
       unsubscribeRequests();
       unsubscribeDelegated();
+      unsubscribeFork();
       entry.gate.clear();
     };
     return entry;

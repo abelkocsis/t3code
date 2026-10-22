@@ -10,6 +10,8 @@ import type {
 import { useAtomValue } from "@effect/atom-react";
 import { createForkEnvironmentAtoms } from "@t3tools/client-runtime/state/fork";
 import { scopedThreadKey, scopeThreadRef } from "@t3tools/client-runtime/environment";
+import { parseThreadKey } from "@t3tools/client-runtime/state/entities";
+import { Atom } from "effect/reactivity";
 
 import { connectionAtomRuntime } from "../connection/runtime";
 import { environmentAtomList, environmentIdsKey } from "./environmentAtomList";
@@ -23,6 +25,17 @@ const forkThreadStatesAtom = environmentAtomList("web-fork-thread-states", (envi
 );
 
 const EMPTY: ReadonlyMap<string, ForkThreadState> = new Map();
+
+/** The fork's row for one thread, for code that runs outside React. */
+export const forkThreadStateAtom = Atom.family((key: string) => {
+  const ref = parseThreadKey(key);
+  return Atom.make((get) => {
+    const result = get(
+      forkEnvironment.threadStates({ environmentId: ref.environmentId, input: {} }),
+    );
+    return result._tag === "Success" ? (result.value.get(ref.threadId) ?? null) : null;
+  }).pipe(Atom.withLabel(`fork-thread-state:${key}`));
+});
 
 /**
  * The fork's row for every thread on every connected environment, keyed by
