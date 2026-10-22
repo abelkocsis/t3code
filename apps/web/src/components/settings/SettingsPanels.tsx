@@ -2,6 +2,7 @@ import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
 import { m as resolveMessage } from "~/i18n/messages";
 import { useAtomValue } from "@effect/atom-react";
 import { NotificationSettings } from "./NotificationSettings";
+import { UpstreamReleaseSection } from "./UpstreamReleaseSection";
 import { PRIVACY_POLICY_URL } from "../../legalLinks";
 import { CheckIcon } from "lucide-react";
 import { msg, T, useGT, useMessages } from "gt-react";
@@ -2459,6 +2460,7 @@ export function MaintenanceSettingsPanel() {
             />
           }
         />
+        <UpstreamReleaseSection />
       </SettingsSection>
 
       <SettingsSection id="background" title={gt("Background activity")}>

@@ -6,6 +6,7 @@ import { Link, useLocation, useNavigate } from "@tanstack/react-router";
 
 import { useAtomValue } from "@effect/atom-react";
 import { useEnvironmentIdentificationMode } from "../../hooks/useSettings";
+import { useUpstreamRelease } from "../../hooks/useUpstreamRelease";
 import { shortcutLabelForCommand } from "../../keybindings";
 import {
   navigateHistory,
@@ -205,20 +206,36 @@ function SidebarUtilityItem({
   icon,
   label,
   onClick,
+  badge = false,
+  badgeLabel,
 }: {
   icon: ReactNode;
   label: string;
   onClick: () => void;
+  /** A dot on the icon, for something waiting behind this entry. */
+  badge?: boolean;
+  badgeLabel?: string;
 }) {
   return (
     <SidebarMenuItem className="shrink-0">
       <SharedTooltipTrigger
         render={
-          <SidebarMenuButton aria-label={label} onClick={onClick} size="icon">
+          <SidebarMenuButton
+            aria-label={badge && badgeLabel ? `${label}. ${badgeLabel}` : label}
+            onClick={onClick}
+            size="icon"
+            className="relative"
+          >
+            {badge ? (
+              <span
+                aria-hidden
+                className="absolute end-1.5 top-1.5 size-1.5 rounded-full bg-warning"
+              />
+            ) : null}
             {icon}
           </SidebarMenuButton>
         }
-        label={label}
+        label={badge && badgeLabel ? badgeLabel : label}
       />
     </SidebarMenuItem>
   );
@@ -234,6 +251,7 @@ const SidebarUtilityMenu = memo(function SidebarUtilityMenu() {
   });
   const pullRequestsSupported = usePullRequestsSupported();
   const issuesSupported = useIssuesSupported();
+  const upstreamRelease = useUpstreamRelease();
   const closeMobileSidebar = () => {
     if (isMobile) {
       setOpenMobile(false);
@@ -284,6 +302,10 @@ const SidebarUtilityMenu = memo(function SidebarUtilityMenu() {
             icon={<SettingsIcon />}
             label={gt("Settings")}
             onClick={handleSettingsClick}
+            badge={upstreamRelease?.isBehind === true}
+            {...(upstreamRelease?.isBehind === true
+              ? { badgeLabel: `Settings. Upstream ${upstreamRelease.latest.tag} is out` }
+              : {})}
           />
           {pullRequestsSupported ? (
             <SidebarUtilityItem
