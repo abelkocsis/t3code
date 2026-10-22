@@ -2749,8 +2749,6 @@ export const UpstreamWsRpcGroup = RpcGroup.make(
   WsPullRequestsSetLabelsRpc,
   WsSourceControlLookupRepositoryRpc,
   WsSourceControlCloneRepositoryRpc,
-  WsSourceControlSearchIssuesRpc,
-  WsSourceControlIssueDetailsRpc,
   WsSourceControlPublishRepositoryRpc,
   WsSourceControlSignInStartRpc,
   WsSourceControlSignInWaitRpc,
@@ -2881,6 +2879,8 @@ export const UpstreamWsRpcGroup = RpcGroup.make(
  * stays where upstream left it.
  */
 export const ForkWsRpcGroup = RpcGroup.make(
+  WsSourceControlSearchIssuesRpc,
+  WsSourceControlIssueDetailsRpc,
   WsForkThreadStateSubscribeRpc,
   WsForkThreadSetFolderRpc,
   WsServerGetStandupStateRpc,
