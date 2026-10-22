@@ -144,32 +144,45 @@ describe("previewWindowOpenAction", () => {
 
 const {
   browserWindowConstructor,
+  buildFromTemplate,
   clipboardItemConstructor,
   createFromPath,
   fromId,
   getFocusedWebContents,
+  menuPopup,
   mkdir,
   previewSession,
   showItemInFolder,
   webviewSend,
   writeFile,
   writeClipboard,
-} = vi.hoisted(() => ({
-  browserWindowConstructor: vi.fn(),
-  clipboardItemConstructor: vi.fn(),
-  createFromPath: vi.fn((): { readonly isEmpty: () => boolean; readonly toPNG: () => Buffer } => ({
-    isEmpty: () => false,
-    toPNG: () => Buffer.from("png"),
-  })),
-  fromId: vi.fn<(_id?: number) => Electron.WebContents | null>((_id?: number) => null),
-  getFocusedWebContents: vi.fn(() => null),
-  mkdir: vi.fn((_path: string) => undefined),
-  previewSession: { on: vi.fn() },
-  showItemInFolder: vi.fn(),
-  webviewSend: vi.fn(),
-  writeFile: vi.fn((_path: string, _data: Uint8Array) => undefined),
-  writeClipboard: vi.fn(async () => undefined),
-}));
+  writeClipboardText,
+} = vi.hoisted(() => {
+  const menuPopup = vi.fn();
+  return {
+    browserWindowConstructor: vi.fn(),
+    buildFromTemplate: vi.fn((_template: ReadonlyArray<Electron.MenuItemConstructorOptions>) => ({
+      popup: menuPopup,
+    })),
+    clipboardItemConstructor: vi.fn(),
+    menuPopup,
+    createFromPath: vi.fn(
+      (): { readonly isEmpty: () => boolean; readonly toPNG: () => Buffer } => ({
+        isEmpty: () => false,
+        toPNG: () => Buffer.from("png"),
+      }),
+    ),
+    fromId: vi.fn<(_id?: number) => Electron.WebContents | null>((_id?: number) => null),
+    getFocusedWebContents: vi.fn(() => null),
+    mkdir: vi.fn((_path: string) => undefined),
+    previewSession: { on: vi.fn() },
+    showItemInFolder: vi.fn(),
+    webviewSend: vi.fn(),
+    writeFile: vi.fn((_path: string, _data: Uint8Array) => undefined),
+    writeClipboard: vi.fn(async () => undefined),
+    writeClipboardText: vi.fn((_text: string) => undefined),
+  };
+});
 
 vi.mock("electron", () => ({
   app: { getPath: vi.fn() },
@@ -182,6 +195,10 @@ vi.mock("electron", () => ({
   },
   clipboard: {
     write: writeClipboard,
+    writeText: writeClipboardText,
+  },
+  Menu: {
+    buildFromTemplate,
   },
   nativeImage: {
     createFromPath,
@@ -474,6 +491,7 @@ const makeFaviconWebContents = (options?: {
   });
   const off = vi.fn();
   const debuggerOff = vi.fn();
+  const copy = vi.fn();
   const webContents = {
     id: options?.id ?? 42,
     isDestroyed: () => destroyed,
@@ -501,6 +519,11 @@ const makeFaviconWebContents = (options?: {
     focusedFrame: {} as object | null,
     setIgnoreMenuShortcuts: vi.fn(),
     setWindowOpenHandler: vi.fn(),
+    copy,
+    cut: vi.fn(),
+    paste: vi.fn(),
+    selectAll: vi.fn(),
+    copyImageAt: vi.fn(),
     executeJavaScriptInIsolatedWorld,
     debugger: {
       isAttached: () => false,
@@ -511,6 +534,7 @@ const makeFaviconWebContents = (options?: {
     },
   };
   return {
+    copy,
     executeJavaScriptInIsolatedWorld,
     fetch,
     debuggerOff,
@@ -607,6 +631,9 @@ describe("PreviewManager", () => {
     fromId.mockClear();
     getFocusedWebContents.mockReset();
     getFocusedWebContents.mockReturnValue(null);
+    buildFromTemplate.mockClear();
+    menuPopup.mockClear();
+    writeClipboardText.mockClear();
     mkdir.mockClear();
     previewSession.on.mockClear();
     writeFile.mockClear();
@@ -620,6 +647,7 @@ describe("PreviewManager", () => {
   effectIt.effect("preserves recording artifacts saved in the same millisecond", () =>
     withManager((manager) =>
       Effect.gen(function* () {
+<<<<<<< HEAD
         const stored = new Map<string, Uint8Array>();
         const save = (path: string, bytes: Uint8Array) => {
           stored.set(path, Uint8Array.from(bytes));
@@ -634,6 +662,142 @@ describe("PreviewManager", () => {
             manager.saveRecording("tab_second", "video/webm", secondBytes),
           ],
           { concurrency: "unbounded" },
+=======
+        const preview = makeFaviconWebContents();
+        fromId.mockReturnValue(preview.webContents);
+        const opened: Array<{ tabId: string; url: string; background: boolean }> = [];
+        yield* manager.subscribeOpenLinks((event) => Effect.sync(() => void opened.push(event)));
+        yield* manager.createTab("tab_links");
+        yield* manager.registerWebview("tab_links", 42);
+        const openHandler = (preview.webContents as Electron.WebContents).setWindowOpenHandler as
+          | ReturnType<typeof vi.fn>
+          | undefined;
+        const handler = openHandler?.mock.lastCall?.[0] as (
+          details: Partial<Electron.HandlerDetails>,
+        ) => { action: string };
+
+        expect(
+          handler({ url: "https://github.com/issues/1", disposition: "foreground-tab" }),
+        ).toEqual({ action: "deny" });
+        expect(handler({ url: "about:blank", disposition: "new-window" })).toEqual({
+          action: "deny",
+        });
+        handler({ url: "https://github.com/issues/2", disposition: "background-tab" });
+        yield* settle(() => opened.length === 2);
+
+        expect(preview.loadURL).not.toHaveBeenCalled();
+        expect(opened).toEqual([
+          { tabId: "tab_links", url: "https://github.com/issues/1", background: false },
+          { tabId: "tab_links", url: "https://github.com/issues/2", background: true },
+        ]);
+      }),
+    ),
+  );
+
+  effectIt.effect("gives the preview guest a context menu that reaches the clipboard", () =>
+    withManager((manager) =>
+      Effect.gen(function* () {
+        const preview = makeFaviconWebContents();
+        const hostWebContents = { sendInputEvent: vi.fn(), isDestroyed: () => false };
+        const mainWindow = {
+          isDestroyed: () => false,
+          once: vi.fn(),
+          webContents: hostWebContents,
+        };
+        Object.assign(preview.webContents, { hostWebContents });
+        fromId.mockReturnValue(preview.webContents);
+        yield* manager.setMainWindow(mainWindow as never);
+        yield* manager.createTab("tab_clipboard");
+        yield* manager.registerWebview("tab_clipboard", 42);
+
+        preview.listeners.get("context-menu")!(
+          {} as never,
+          {
+            linkURL: "https://example.com/docs",
+            mediaType: "none",
+            x: 0,
+            y: 0,
+            editFlags: { canCut: false, canCopy: true, canPaste: false, canSelectAll: true },
+          } as never,
+        );
+        yield* Effect.yieldNow;
+        const template = buildFromTemplate.mock.calls[0]![0];
+        expect(template.map((item) => item.label ?? item.type)).toEqual([
+          "Copy Link",
+          "separator",
+          "Cut",
+          "Copy",
+          "Paste",
+          "Select All",
+        ]);
+        expect(template.map((item) => item.enabled)).toEqual([
+          undefined,
+          undefined,
+          false,
+          true,
+          false,
+          true,
+        ]);
+        expect(menuPopup).toHaveBeenCalledWith({ window: mainWindow });
+
+        (template[0] as { click: () => void }).click();
+        expect(writeClipboardText).toHaveBeenCalledExactlyOnceWith("https://example.com/docs");
+        (template[3] as { click: () => void }).click();
+        expect(preview.copy).toHaveBeenCalledOnce();
+      }),
+    ),
+  );
+
+  effectIt.effect("keeps preview shortcuts out of the host window", () =>
+    withManager((manager) =>
+      Effect.gen(function* () {
+        const preview = makeFaviconWebContents();
+        const sendInputEvent = vi.fn();
+        const hostWebContents = { sendInputEvent, isDestroyed: () => false };
+        Object.assign(preview.webContents, { hostWebContents });
+        fromId.mockReturnValue(preview.webContents);
+        yield* manager.setMainWindow({
+          isDestroyed: () => false,
+          once: vi.fn(),
+          webContents: hostWebContents,
+        } as never);
+        yield* manager.createTab("tab_keys");
+        yield* manager.registerWebview("tab_keys", 42);
+
+        expect(
+          (preview.webContents as Electron.WebContents).setIgnoreMenuShortcuts,
+        ).toHaveBeenCalledWith(true);
+        const beforeInput = preview.listeners.get("before-input-event")!;
+        for (const control of [false, true]) {
+          for (const key of ["k", ",", "w", "j", "q", "+"]) {
+            for (const type of ["keyDown", "keyUp"]) {
+              const preventDefault = vi.fn();
+              beforeInput(
+                { preventDefault } as never,
+                { type, key, meta: !control, control, shift: key === "j", alt: false } as never,
+              );
+              yield* Effect.yieldNow;
+              expect(preventDefault).not.toHaveBeenCalled();
+              expect(
+                (preview.webContents as Electron.WebContents).setIgnoreMenuShortcuts,
+              ).toHaveBeenLastCalledWith(true);
+            }
+          }
+        }
+        expect(sendInputEvent).not.toHaveBeenCalled();
+
+        const preventDefault = vi.fn();
+        beforeInput(
+          { preventDefault } as never,
+          {
+            type: "keyDown",
+            key: "r",
+            meta: true,
+            control: false,
+            shift: false,
+            alt: false,
+          } as never,
+>>>>>>> 68398e634e (fix(desktop): add a context menu to the in-app browser)
         );
 
         expect(first.path).not.toBe(second.path);
