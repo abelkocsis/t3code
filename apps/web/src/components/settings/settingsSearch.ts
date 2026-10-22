@@ -736,6 +736,12 @@ export const SETTINGS_SEARCH_ITEMS = [
     searchTerms: [msg("test voice speech model transcription recognition")],
   },
   {
+    id: "compact-thread-rows",
+    title: msg("Compact thread rows"),
+    to: "/settings/general",
+    searchTerms: [msg("sidebar density slim one line card thread rows compact")],
+  },
+  {
     id: "auto-settle-inactive-threads",
     title: msg("Auto-settle inactive threads"),
     to: "/settings/threads",
