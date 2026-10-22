@@ -848,6 +848,26 @@ export const SETTINGS_SEARCH_ITEMS = [
     searchTerms: [msg("stacked split side by side unified inline view")],
   },
   {
+    id: "factory-prompt-template",
+    title: msg("Factory prompt template"),
+    to: "/settings/general",
+    scope: "environment-defaults",
+    searchTerms: [msg("code factory task first message prompt template input")],
+  },
+  {
+    id: "factory-token-saving",
+    title: msg("Factory token saving"),
+    to: "/settings/general",
+    scope: "environment-defaults",
+    searchTerms: [msg("code factory token saving hold review work start ci rebase")],
+  },
+  {
+    id: "factory-pull-request-opens-in-browser",
+    title: msg("Factory pull requests open in the browser"),
+    to: "/settings/general",
+    searchTerms: [msg("code factory pull request browser panel open")],
+  },
+  {
     id: "proactive-panels",
     title: msg("Open pull requests and changes panels proactively"),
     to: "/settings/diffs",

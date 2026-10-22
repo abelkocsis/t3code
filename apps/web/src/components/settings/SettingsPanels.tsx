@@ -96,6 +96,7 @@ import { Input } from "../ui/input";
 import { Select, SelectItem, SelectPopup, SelectTrigger, SelectValue } from "../ui/select";
 import { Switch } from "../ui/switch";
 import { ScopedSwitch } from "./ScopedSwitch";
+import { Textarea } from "../ui/textarea";
 import { stackedThreadToast, toastManager } from "../ui/toast";
 import { Tooltip, TooltipPopup, TooltipTrigger } from "../ui/tooltip";
 import {
@@ -855,6 +856,35 @@ function AutoSettleDaysInput({
   );
 }
 
+/**
+ * The prompt template is long, so it edits in a draft and commits on blur: a server round
+ * trip per keystroke would make the field lag.
+ */
+function FactoryPromptTemplateField({
+  value,
+  onCommit,
+}: {
+  value: string;
+  onCommit: (next: string) => void;
+}) {
+  const gt = useGT();
+  const [draft, setDraft] = useState<string | null>(null);
+  return (
+    <Textarea
+      className="w-full sm:w-96"
+      rows={8}
+      value={draft ?? value}
+      spellCheck={false}
+      aria-label={gt("Factory prompt template")}
+      onChange={(event) => setDraft(event.target.value)}
+      onBlur={() => {
+        if (draft !== null && draft !== value) onCommit(draft);
+        setDraft(null);
+      }}
+    />
+  );
+}
+
 export function GeneralSettingsPanel() {
   const gt = useGT();
   const m = useMessages();
@@ -1252,6 +1282,93 @@ export function GeneralSettingsPanel() {
                 </SelectItem>
               </SelectPopup>
             </Select>
+          }
+        />
+      </SettingsSection>
+      <SettingsSection id="factory" title={gt("Code factory")}>
+        <SettingsRow
+          serverScoped
+          settingKeys={["factoryPromptTemplate"]}
+          {...setting("factory-prompt-template")}
+          description={gt(
+            "The first message of a factory task. {{input}} stands for the task input.",
+          )}
+          resetAction={
+            settings.factoryPromptTemplate !== DEFAULT_UNIFIED_SETTINGS.factoryPromptTemplate ? (
+              <SettingResetButton
+                ariaLabel={gt("Reset factory prompt template to default")}
+                onClick={() =>
+                  updateSettings({
+                    factoryPromptTemplate: DEFAULT_UNIFIED_SETTINGS.factoryPromptTemplate,
+                  })
+                }
+              />
+            ) : null
+          }
+          control={
+            <FactoryPromptTemplateField
+              value={settings.factoryPromptTemplate}
+              onCommit={(next) => updateSettings({ factoryPromptTemplate: next })}
+            />
+          }
+        />
+        <SettingsRow
+          serverScoped
+          settingKeys={["factoryTokenSaving"]}
+          {...setting("factory-token-saving")}
+          description={gt(
+            "Keep watching pull requests and CI, but hold CI fixes, review replies, and rebases until you start them from the Factory page.",
+          )}
+          resetAction={
+            settings.factoryTokenSaving !== DEFAULT_UNIFIED_SETTINGS.factoryTokenSaving ? (
+              <SettingResetButton
+                ariaLabel={gt("Reset factory token saving to default")}
+                onClick={() =>
+                  updateSettings({
+                    factoryTokenSaving: DEFAULT_UNIFIED_SETTINGS.factoryTokenSaving,
+                  })
+                }
+              />
+            ) : null
+          }
+          control={
+            <ScopedSwitch
+              settingKeys={["factoryTokenSaving"]}
+              checked={settings.factoryTokenSaving}
+              onCheckedChange={(checked) =>
+                updateSettings({ factoryTokenSaving: Boolean(checked) })
+              }
+              aria-label={gt("Factory token saving")}
+            />
+          }
+        />
+        <SettingsRow
+          {...setting("factory-pull-request-opens-in-browser")}
+          description={gt(
+            "Open a factory task's pull request in the browser instead of the thread's panel.",
+          )}
+          resetAction={
+            settings.factoryPullRequestOpensInBrowser !==
+            DEFAULT_UNIFIED_SETTINGS.factoryPullRequestOpensInBrowser ? (
+              <SettingResetButton
+                ariaLabel={gt("Reset factory pull request target to default")}
+                onClick={() =>
+                  updateSettings({
+                    factoryPullRequestOpensInBrowser:
+                      DEFAULT_UNIFIED_SETTINGS.factoryPullRequestOpensInBrowser,
+                  })
+                }
+              />
+            ) : null
+          }
+          control={
+            <Switch
+              checked={settings.factoryPullRequestOpensInBrowser}
+              onCheckedChange={(checked) =>
+                updateSettings({ factoryPullRequestOpensInBrowser: Boolean(checked) })
+              }
+              aria-label={gt("Open factory pull requests in the browser")}
+            />
           }
         />
       </SettingsSection>
