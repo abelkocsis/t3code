@@ -507,6 +507,12 @@ export const SETTINGS_SEARCH_ITEMS = [
     searchTerms: [msg("usage quota rate limit reset recover continue")],
   },
   {
+    id: "usage-pace-weekends",
+    title: "Count weekends in usage pace",
+    to: "/settings/general",
+    searchTerms: ["limits weekly window marker pace weekday weekend saturday sunday quota"],
+  },
+  {
     id: "working-shelf",
     title: msg("Working section"),
     to: "/settings/general",

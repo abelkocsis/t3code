@@ -40,6 +40,7 @@ Usage aggregates history across Codex, Claude Code, Grok Build, OpenCode, Antigr
   - **Muse Code**: Reports session/weekly limits after running in a thread (not persisted across restarts).
   - Pure API-key accounts generally do not report subscription limits.
 - **Mobile widget**: Add the **Subscription usage** widget on iOS or Android to monitor Codex and Claude quotas from your home screen.
+- **Pace**: A line across each bar marks where even spending would be, and the pace icon compares your spend against it. By default the line crosses a weekly window over all seven days. If you do not work weekends, turn off **Count weekends in usage pace** in **Settings → General**. The line then advances only from Monday to Friday, so it holds still over the weekend.
 
 ## Connect a CLIProxyAPI hub
 
