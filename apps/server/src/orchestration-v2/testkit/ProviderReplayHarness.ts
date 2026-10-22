@@ -58,6 +58,7 @@ import * as CommandOutputRecorder from "./CommandOutputRecorder.ts";
 import * as ProviderSwitchService from "../ProviderSwitchService.ts";
 import * as ProviderTurnControlService from "../ProviderTurnControlService.ts";
 import * as ProviderTurnStartService from "../ProviderTurnStartService.ts";
+import * as ForkThreadStateStore from "../../fork/ForkThreadStateStore.ts";
 import * as ProviderTurnStartServiceTestkit from "../ProviderTurnStartService.testkit.ts";
 import * as McpAppModelContext from "../../mcpApps/McpAppModelContext.ts";
 import * as PreviewAgentActivity from "../../preview/PreviewAgentActivity.ts";
@@ -494,6 +495,9 @@ export function layerWithRegistry<Error>(
         layerServerConfig,
         layerServerSettings,
         Layer.mock(ThreadWorktreeRestore)({ takeRecreated: () => Effect.undefined }),
+        Layer.mock(ForkThreadStateStore.ForkThreadStateStore)({
+          get: () => Effect.succeed(null),
+        }),
       ),
     ),
   );

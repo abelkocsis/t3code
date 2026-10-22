@@ -86,6 +86,28 @@ const ImportLegacyThreadFactory = Effect.gen(function* () {
   `;
 });
 
+const ForkThreadStateSlackThread = Effect.gen(function* () {
+  const sql = yield* SqlClient.SqlClient;
+  yield* sql`ALTER TABLE fork_thread_state ADD COLUMN slack_thread_json TEXT`;
+});
+
+const ImportLegacySlackThread = Effect.gen(function* () {
+  const sql = yield* SqlClient.SqlClient;
+  const tables = yield* sql<{ readonly name: string }>`
+    SELECT name FROM sqlite_schema WHERE type = 'table' AND name = 'projection_threads'
+  `;
+  if (tables.length === 0) return;
+  const columns = yield* sql<{ readonly name: string }>`PRAGMA table_info(projection_threads)`;
+  if (!columns.some((column) => column.name === "slack_thread_json")) return;
+  yield* sql`
+    INSERT INTO fork_thread_state (thread_id, folder_id, slack_thread_json, updated_at)
+    SELECT thread_id, NULL, slack_thread_json, updated_at
+    FROM projection_threads
+    WHERE slack_thread_json IS NOT NULL
+    ON CONFLICT (thread_id) DO UPDATE SET slack_thread_json = excluded.slack_thread_json
+  `;
+});
+
 export const forkMigrationEntries: ReadonlyArray<
   readonly [
     id: number,
@@ -97,6 +119,8 @@ export const forkMigrationEntries: ReadonlyArray<
   [2, "ImportLegacyThreadState", ImportLegacyThreadState],
   [3, "ForkThreadFactory", ForkThreadFactory],
   [4, "ImportLegacyThreadFactory", ImportLegacyThreadFactory],
+  [5, "ForkThreadStateSlackThread", ForkThreadStateSlackThread],
+  [6, "ImportLegacySlackThread", ImportLegacySlackThread],
 ];
 
 const run = Migrator.make({});

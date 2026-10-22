@@ -208,6 +208,7 @@ import { invalidateSettingsSecrets } from "./sourceControl/sourceControlHostSecr
 import * as DatabaseStorage from "./persistence/DatabaseStorage.ts";
 import * as StorageCleanup from "./storageCleanup.ts";
 import * as ForkThreadStateStore from "./fork/ForkThreadStateStore.ts";
+import * as SlackReplyService from "./slack/SlackReplyService.ts";
 import * as StandupService from "./standup/StandupService.ts";
 import * as TodoStore from "./todos/TodoStore.ts";
 import * as TerminalManager from "./terminal/Manager.ts";
@@ -1487,6 +1488,7 @@ export const layerWsRpc = (
       const eventLoopMonitor = yield* EventLoopMonitor.EventLoopMonitor;
       const threadSearch = yield* ThreadSearch.ThreadSearch;
       const forkThreadState = yield* ForkThreadStateStore.ForkThreadStateStore;
+      const slackReplies = yield* SlackReplyService.SlackReplyService;
       const standup = yield* StandupService.StandupService;
       const todos = yield* TodoStore.TodoStore;
 
@@ -2054,6 +2056,9 @@ export const layerWsRpc = (
           forkThreadState.setFolder(input.threadId, input.folderId),
         [WS_METHODS.forkThreadSetFactory]: (input) =>
           forkThreadState.setFactory(input.threadId, input.factory),
+        [WS_METHODS.forkThreadSetSlackThread]: (input) =>
+          forkThreadState.setSlackThread(input.threadId, input.slackThread),
+        [WS_METHODS.forkReplyInSlackThread]: (input) => slackReplies.replyInThread(input),
         [WS_METHODS.serverGetStandupState]: (input) => standup.getState(input),
         [WS_METHODS.serverGenerateStandupSummary]: (input) => standup.generate(input),
         [WS_METHODS.serverUpdateStandupItems]: (input) => standup.updateItems(input),
