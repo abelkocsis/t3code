@@ -69,6 +69,7 @@ export * from "./usage.ts";
 export * from "./scheduledTask.ts";
 export * from "./milestones.ts";
 export * from "./workflow.ts";
+export * from "./factory.ts";
 export * from "./fork.ts";
 export * from "./standup.ts";
 export * from "./todos.ts";

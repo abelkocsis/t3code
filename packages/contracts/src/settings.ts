@@ -54,6 +54,7 @@ import {
   ProviderInstanceId,
   ProviderDriverKind,
 } from "./providerInstance.ts";
+import { DEFAULT_FACTORY_PROMPT_TEMPLATE, FactoryFolder } from "./factory.ts";
 import { PullRequestMergeMethod } from "./pullRequest.ts";
 import {
   CloudSpeechModelId,
@@ -563,6 +564,10 @@ export const ClientSettingsSchema = Schema.Struct({
   ).pipe(Schema.withDecodingDefault(Effect.succeed({}))),
 
   pullRequestLinksOpenInApp: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(true))),
+  /** Factory page: the pull request button opens the browser instead of the thread's panel. */
+  factoryPullRequestOpensInBrowser: Schema.Boolean.pipe(
+    Schema.withDecodingDefault(Effect.succeed(false)),
+  ),
 
   composerRichTextEnabled: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(true))),
   sendShortcut: Schema.Literals(["enter", "mod-enter-multiline", "mod-enter"]).pipe(
@@ -1594,6 +1599,17 @@ export const ServerSettings = Schema.Struct({
     Schema.withDecodingDefault(Effect.succeed(false)),
   ),
   idleCompaction: Schema.optionalKey(IdleCompactionMode),
+  /** Folders on the Factory page. Separate from the sidebar folders; tasks name them by id. */
+  factoryFolders: Schema.Array(FactoryFolder).pipe(Schema.withDecodingDefault(Effect.succeed([]))),
+  /** The first message of a factory task. `{{input}}` stands for the task input. */
+  factoryPromptTemplate: TrimmedString.pipe(
+    Schema.withDecodingDefault(Effect.succeed(DEFAULT_FACTORY_PROMPT_TEMPLATE)),
+  ),
+  /**
+   * Token saving for every factory task. The server still watches pull requests and CI, but
+   * holds review work until the human starts it from the Factory page.
+   */
+  factoryTokenSaving: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(false))),
   snoozeLimitedThreads: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(false))),
   autoResumeLimitedThreads: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(false))),
   snoozePresets: SnoozePresetSettings.pipe(
@@ -2058,6 +2074,9 @@ export const ServerSettingsPatch = Schema.Struct({
   sidebarAutoSettleAfterDays: Schema.optionalKey(Schema.NullOr(SidebarAutoSettleAfterDays)),
   compactIdleThreads: Schema.optionalKey(LegacyCompactIdleThreads),
   idleCompaction: Schema.optionalKey(IdleCompactionMode),
+  factoryFolders: Schema.optionalKey(Schema.Array(FactoryFolder)),
+  factoryPromptTemplate: Schema.optionalKey(TrimmedString),
+  factoryTokenSaving: Schema.optionalKey(Schema.Boolean),
   sidebarAutoSettleKeepPullRequests: Schema.optionalKey(Schema.Boolean),
   sidebarAutoSettleOnMerge: Schema.optionalKey(Schema.Boolean),
   sidebarFolders: Schema.optionalKey(Schema.Array(SidebarFolder)),
@@ -2268,6 +2287,7 @@ export const ClientSettingsPatch = Schema.Struct({
     Schema.Record(TrimmedNonEmptyString, PullRequestMergeMethod),
   ),
   pullRequestLinksOpenInApp: Schema.optionalKey(Schema.Boolean),
+  factoryPullRequestOpensInBrowser: Schema.optionalKey(Schema.Boolean),
   composerRichTextEnabled: Schema.optionalKey(Schema.Boolean),
   sendShortcut: Schema.optionalKey(Schema.Literals(["enter", "mod-enter-multiline", "mod-enter"])),
   followUpBehavior: Schema.optionalKey(Schema.Literals(["queue", "steer"])),
