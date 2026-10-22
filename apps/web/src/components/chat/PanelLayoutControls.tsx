@@ -7,6 +7,7 @@ import {
 } from "lucide-react";
 import { useGT } from "gt-react";
 import { memo, type ReactNode, useLayoutEffect, useRef } from "react";
+import { useTitlebarControlsInset } from "../../hooks/useTitlebarControlsInset";
 
 import { cn } from "~/lib/utils";
 
@@ -227,9 +228,14 @@ export function WorkspaceTitlebarControls(props: {
   }, [rightPanelOpen, maximized]);
 
   const mobileSidebarSheetMounted = useMobileSidebarSheetMounted();
+  // The right panel tab strip reserves exactly as much room as this cluster occupies.
+  const titlebarControlsInsetRef = useTitlebarControlsInset();
   return (
     <div
-      ref={controlsRef}
+      ref={(node) => {
+        controlsRef.current = node;
+        titlebarControlsInsetRef(node);
+      }}
       className={cn(
         "pointer-events-none fixed top-[var(--workspace-controls-top)] right-[var(--workspace-controls-right)] z-50 mr-px flex h-[var(--workspace-topbar-height)] items-center gap-1 [-webkit-app-region:no-drag]",
         mobileSidebarSheetMounted && "hidden",
