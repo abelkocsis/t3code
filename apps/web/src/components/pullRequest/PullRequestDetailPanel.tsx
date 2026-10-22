@@ -53,7 +53,7 @@ import { m } from "~/i18n/messages";
 
 import { type DraftId, useComposerDraftStore } from "~/composerDraftStore";
 import { type PullRequestDetailTab, useRightPanelStore } from "~/rightPanelStore";
-import { useEnvironmentSettings } from "~/hooks/useSettings";
+import { useClientSettings, useEnvironmentSettings } from "~/hooks/useSettings";
 import { useNewThreadHandler } from "~/hooks/useHandleNewThread";
 import { useCopyToClipboard } from "~/hooks/useCopyToClipboard";
 import { isCommandPaletteOpen } from "~/commandPaletteBus";
@@ -1431,17 +1431,26 @@ export function PullRequestDetailPanel({
       ? "pending"
       : latestChecksState;
   const checksStale = checksState !== detailChecksState;
+  const mergeBlockers = detail
+    ? resolvePullRequestMergeBlockers({
+        state: detail.state,
+        mergeState: detail.mergeState,
+        reviewDecision: detail.reviewDecision,
+        checksState,
+      })
+    : [];
+  // A blocked merge takes the Merge button's slot and says why, so the header never offers a
+  // merge GitHub would refuse.
   const primaryAction = detail
     ? resolvePullRequestPrimaryControl({
         state: detail.state,
         isDraft: detail.isDraft,
         mergeability: detail.mergeability,
-        checksState,
         autoMergeEnabled: detail.autoMergeEnabled,
         hasMergeMethod: allowedMergeMethods.length > 0,
         canMerge: !stackOwnsMerge && can("merge"),
         canMarkReady: can("ready"),
-        canEnableAutoMerge: !stackOwnsMerge && can("enable-auto-merge"),
+        blocked: mergeBlockers.length > 0,
       })
     : null;
   const showsDraftToggle =
@@ -1453,15 +1462,17 @@ export function PullRequestDetailPanel({
     detail?.state === "open" &&
     ((autoMergeArmed && can("disable-auto-merge")) ||
       (!autoMergeArmed &&
-        primaryAction !== "enable-auto-merge" &&
+        autoMergeOffered &&
         !detail.isDraft &&
         !conflicting &&
         can("enable-auto-merge") &&
         allowedMergeMethods.length > 0));
+  // The header has no Merge button while the host blocks it or holds an armed auto-merge, so the
+  // menu carries one for a reader whose permissions let them bypass the rules.
   const showsMergeNow =
     canMergeSinglePullRequest &&
     detail?.state === "open" &&
-    (primaryAction === "enable-auto-merge" || primaryAction === "auto-merge-armed") &&
+    (primaryAction === "blocked" || primaryAction === "auto-merge-armed") &&
     can("merge") &&
     !detail.isDraft &&
     !conflicting &&

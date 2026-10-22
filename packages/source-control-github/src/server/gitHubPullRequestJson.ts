@@ -387,6 +387,8 @@ export interface GitHubPullRequestDetail extends GitHubPullRequestListItem {
   readonly checks: ReadonlyArray<PullRequestCheck>;
   readonly autoMergeEnabled?: boolean;
   readonly autoMergeMethod?: PullRequestMergeMethod;
+  /** Absent where the read did not ask GitHub for the merge state. */
+  readonly mergeState?: PullRequestMergeState;
 }
 
 export interface GitHubWorkflowRunApproval {
@@ -494,6 +496,30 @@ function toMergeability(value: string | null | undefined): PullRequestMergeabili
       return "mergeable";
     case "CONFLICTING":
       return "conflicting";
+    default:
+      return "unknown";
+  }
+}
+
+function toMergeState(value: string | null | undefined): PullRequestMergeState | undefined {
+  switch (value?.trim().toUpperCase()) {
+    case undefined:
+    case "":
+      return undefined;
+    case "CLEAN":
+      return "clean";
+    case "HAS_HOOKS":
+      return "has-hooks";
+    case "UNSTABLE":
+      return "unstable";
+    case "BLOCKED":
+      return "blocked";
+    case "BEHIND":
+      return "behind";
+    case "DIRTY":
+      return "dirty";
+    case "DRAFT":
+      return "draft";
     default:
       return "unknown";
   }
@@ -830,6 +856,7 @@ interface DetailFields extends ListItemFields {
 
 function toDetail(raw: DetailFields): GitHubPullRequestDetail {
   const autoMergeMethod = toMergeMethod(raw.autoMergeRequest?.mergeMethod);
+  const mergeState = toMergeState(raw.mergeStateStatus);
   return {
     ...toListItem(raw),
     ...(typeof raw.isCrossRepository === "boolean"
@@ -846,6 +873,7 @@ function toDetail(raw: DetailFields): GitHubPullRequestDetail {
       ? {}
       : { autoMergeEnabled: raw.autoMergeRequest !== null }),
     ...(autoMergeMethod === undefined ? {} : { autoMergeMethod }),
+    ...(mergeState === undefined ? {} : { mergeState }),
   };
 }
 

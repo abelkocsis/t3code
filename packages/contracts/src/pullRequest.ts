@@ -31,6 +31,23 @@ export const PullRequestReviewDecision = Schema.Literals([
 ]);
 export type PullRequestReviewDecision = typeof PullRequestReviewDecision.Type;
 
+/**
+ * Whether the host's own rules let the change request merge right now, as GitHub's
+ * `mergeStateStatus` reports it. "blocked" means a required review or a required check is
+ * missing; "unstable" means only checks the rules do not require are failing or running.
+ */
+export const PullRequestMergeState = Schema.Literals([
+  "clean",
+  "has-hooks",
+  "unstable",
+  "blocked",
+  "behind",
+  "dirty",
+  "draft",
+  "unknown",
+]);
+export type PullRequestMergeState = typeof PullRequestMergeState.Type;
+
 const PullRequestQualifierValue = TrimmedNonEmptyString.check(Schema.isMaxLength(200));
 const PullRequestQualifierValues = Schema.Array(PullRequestQualifierValue).check(
   Schema.isMaxLength(10),
@@ -684,6 +701,13 @@ export const PullRequestDetail = Schema.Struct({
   checks: Schema.Array(PullRequestCheck),
   mergeCapabilities: PullRequestMergeCapabilities,
   viewer: Schema.optional(TrimmedNonEmptyString),
+  /**
+   * Where the review stands as the host's branch rules count it. Absent where the host does not
+   * summarise its reviews; null where no review is required.
+   */
+  reviewDecision: Schema.optional(Schema.NullOr(PullRequestReviewDecision)),
+  /** Absent where the host does not report it, which is every host but GitHub. */
+  mergeState: Schema.optional(PullRequestMergeState),
   baseComparison: Schema.optional(PullRequestBaseComparison),
   behindBy: Schema.optional(NonNegativeInt),
   /** Absent means the host does not report auto-merge state, not that it is off. */

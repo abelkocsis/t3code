@@ -14,10 +14,7 @@ import { useTitlebarControlsInset } from "../../hooks/useTitlebarControlsInset";
 import { cn } from "~/lib/utils";
 import { isElectron } from "../../env";
 import { useStepAwayStore } from "../../stepAwayStore";
-
-import { isElectron } from "../../env";
 import type { ThreadPanelPresentation } from "../../rightPanelLayout";
-import { useStepAwayStore } from "../../stepAwayStore";
 import { PopoverCreateHandle, PopoverTrigger } from "../ui/popover";
 import { useMobileSidebarSheetMounted } from "../ui/sidebar";
 import { Toggle } from "../ui/toggle";

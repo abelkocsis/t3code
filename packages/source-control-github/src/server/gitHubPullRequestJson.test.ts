@@ -551,6 +551,13 @@ describe("pull request detail decoding", () => {
       commits: page.commits ?? [],
     }));
 
+  it("reads the merge state GitHub reports, and leaves it out where it said nothing", () => {
+    expect(detailOf([]).mergeState).toBe("blocked");
+    expect(detailOf([], { mergeStateStatus: "HAS_HOOKS" }).mergeState).toBe("has-hooks");
+    expect(detailOf([], { mergeStateStatus: "CLEAN" }).mergeState).toBe("clean");
+    expect(detailOf([], { mergeStateStatus: "UNKNOWN" }).mergeState).toBe("unknown");
+  });
+
   it("keeps a workflow waiting for approval out of the passing state", () => {
     const detail = detailOf([
       check({ name: "build", status: "COMPLETED", conclusion: "SUCCESS" }),

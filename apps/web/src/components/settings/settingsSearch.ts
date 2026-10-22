@@ -842,6 +842,12 @@ export const SETTINGS_SEARCH_ITEMS = [
     ],
   },
   {
+    id: "pull-request-auto-merge",
+    title: msg("Pull request auto-merge"),
+    to: "/settings/general",
+    searchTerms: ["pull request pr merge automatically auto merge blocked button"],
+  },
+  {
     id: "skills-in-slash-menu",
     title: msg("Show skills in slash menu"),
     to: "/settings/chat",

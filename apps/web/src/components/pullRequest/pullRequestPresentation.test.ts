@@ -1,7 +1,7 @@
 import type { PullRequestCheck } from "@t3tools/contracts";
 import { describe, expect, it } from "vite-plus/test";
 
-import { pullRequestChecksCountLabel } from "./pullRequestPresentation";
+import { pullRequestChecksCountLabel, summarizePullRequestChecks } from "./pullRequestPresentation";
 
 const checks = (...statuses: ReadonlyArray<PullRequestCheck["status"]>): PullRequestCheck[] =>
   statuses.map((status) => ({ name: "ci", status, description: null, url: null }));
@@ -24,5 +24,16 @@ describe("pullRequestChecksCountLabel", () => {
   it("shows nothing once no check is failed, waiting or running", () => {
     expect(pullRequestChecksCountLabel(checks("success", "skipped", "neutral"))).toBeNull();
     expect(pullRequestChecksCountLabel([])).toBeNull();
+  });
+});
+
+describe("summarizePullRequestChecks", () => {
+  it("counts each state on its own instead of against the total", () => {
+    const passed = Array.from({ length: 8 }, () => "success" as const);
+    expect(summarizePullRequestChecks(checks(...passed, "pending"))).toBe("8 passed · 1 running");
+    expect(summarizePullRequestChecks(checks("failure", ...passed, "pending"))).toBe(
+      "1 failing · 8 passed · 1 running",
+    );
+    expect(summarizePullRequestChecks(checks("pending", "skipped"))).toBe("1 running");
   });
 });

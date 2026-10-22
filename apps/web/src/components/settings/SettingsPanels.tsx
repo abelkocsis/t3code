@@ -585,6 +585,10 @@ export function useSettingsRestore(onRestored?: () => void) {
     ...(settings.proactivePanelsEnabled !== DEFAULT_UNIFIED_SETTINGS.proactivePanelsEnabled
       ? [gt("Open pull requests and changes panels proactively")]
       : []),
+    ...(settings.pullRequestAutoMergeEnabled !==
+    DEFAULT_UNIFIED_SETTINGS.pullRequestAutoMergeEnabled
+      ? [gt("Pull request auto-merge")]
+      : []),
     ...(settings.showSkillsInSlashMenu !== DEFAULT_UNIFIED_SETTINGS.showSkillsInSlashMenu
       ? [gt("Show skills in slash menu")]
       : []),
@@ -728,6 +732,7 @@ export function useSettingsRestore(onRestored?: () => void) {
       diffIgnoreWhitespace: DEFAULT_UNIFIED_SETTINGS.diffIgnoreWhitespace,
       diffLayout: DEFAULT_UNIFIED_SETTINGS.diffLayout,
       proactivePanelsEnabled: DEFAULT_UNIFIED_SETTINGS.proactivePanelsEnabled,
+      pullRequestAutoMergeEnabled: DEFAULT_UNIFIED_SETTINGS.pullRequestAutoMergeEnabled,
       showSkillsInSlashMenu: DEFAULT_UNIFIED_SETTINGS.showSkillsInSlashMenu,
       composerRichTextEnabled: DEFAULT_UNIFIED_SETTINGS.composerRichTextEnabled,
       sendShortcut: DEFAULT_UNIFIED_SETTINGS.sendShortcut,
@@ -1253,6 +1258,35 @@ export function ChatSettingsPanel() {
   return (
     <SettingsPageContainer>
       <SettingsSection id="composer" title={gt("Composer")}>
+        <SettingsRow
+          {...setting("pull-request-auto-merge")}
+          description={gt(
+            "Offer auto-merge on pull requests whose merge is still blocked. An auto-merge that is already on always shows.",
+          )}
+          resetAction={
+            settings.pullRequestAutoMergeEnabled !==
+            DEFAULT_UNIFIED_SETTINGS.pullRequestAutoMergeEnabled ? (
+              <SettingResetButton
+                ariaLabel={gt("Reset pull request auto-merge to default")}
+                onClick={() =>
+                  updateSettings({
+                    pullRequestAutoMergeEnabled:
+                      DEFAULT_UNIFIED_SETTINGS.pullRequestAutoMergeEnabled,
+                  })
+                }
+              />
+            ) : null
+          }
+          control={
+            <Switch
+              checked={settings.pullRequestAutoMergeEnabled}
+              onCheckedChange={(checked) =>
+                updateSettings({ pullRequestAutoMergeEnabled: Boolean(checked) })
+              }
+              aria-label={gt("Pull request auto-merge")}
+            />
+          }
+        />
         <SettingsRow
           {...setting("composer-rich-text")}
           description={gt("Show formatted Markdown as you type.")}
