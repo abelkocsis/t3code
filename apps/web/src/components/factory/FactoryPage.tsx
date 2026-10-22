@@ -72,6 +72,10 @@ import { observeResize } from "../../lib/observeResize";
 
 import { isElectron } from "../../env";
 import { namedClipboardTarget, writeTextToClipboard } from "../../hooks/useCopyToClipboard";
+import {
+  openOnHostLabel,
+  showPullRequestLinkContextMenu,
+} from "../pullRequest/pullRequestLinkContextMenu";
 import { useFactoryFolders } from "../../hooks/useFactoryFolders";
 import { useFactoryTokenSaving } from "../../hooks/useFactoryTokenSaving";
 import { getLocalStorageItem, setLocalStorageItem } from "../../hooks/useLocalStorage";
@@ -954,6 +958,19 @@ function TaskRow({
                   variant="ghost"
                   aria-label={`Open pull request #${task.pullRequest.number}`}
                   onClick={openPullRequest}
+                  // A right-click copies the link, as on the pull request number elsewhere.
+                  onContextMenu={(event) => {
+                    event.preventDefault();
+                    event.stopPropagation();
+                    void showPullRequestLinkContextMenu({
+                      url: task.pullRequest?.url ?? "",
+                      openLabel: openOnHostLabel(
+                        sourceControlClients.get(project?.repositoryIdentity?.provider),
+                      ),
+                      position: { x: event.clientX, y: event.clientY },
+                      source: "mouse",
+                    });
+                  }}
                 />
               }
             >
