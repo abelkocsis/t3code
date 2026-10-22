@@ -11,7 +11,7 @@ import { CopyIcon } from "lucide-react";
 import { useEffect, useEffectEvent, useState, type ReactNode } from "react";
 
 import { isElectron } from "~/env";
-import { writeTextToClipboard } from "~/hooks/useCopyToClipboard";
+import { namedClipboardTarget, writeTextToClipboard } from "~/hooks/useCopyToClipboard";
 import { useEscapeToGoBack } from "~/hooks/useNavigateBack";
 import { useThreadActions } from "~/hooks/useThreadActions";
 import { cn } from "~/lib/utils";
@@ -121,7 +121,10 @@ export function ShippingPage() {
 
   const copyRequest = async (group: ReadonlyArray<ShippingItem>) => {
     try {
-      await writeTextToClipboard(buildReviewRequestMessage(group), "review request");
+      await writeTextToClipboard(
+        buildReviewRequestMessage(group),
+        namedClipboardTarget("review request"),
+      );
       toastManager.add({ type: "success", title: "Review request copied" });
     } catch (error) {
       toastManager.add({

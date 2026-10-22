@@ -33,6 +33,8 @@ const RIGHT_PANEL_KINDS = [
   "issue",
   "thread",
   "linked-thread",
+  "todo",
+  "standup",
 ] as const;
 export type RightPanelKind = (typeof RIGHT_PANEL_KINDS)[number];
 
@@ -110,7 +112,10 @@ export type RightPanelSurface =
    */
   | ThreadSurface
   /** A linked environment's thread, read through `viaEnvironmentId`; it has no thread here. */
-  | LinkedThreadSurface;
+  | LinkedThreadSurface
+  /** Environment-wide panels: the same list and summary on every thread of a server. */
+  | { id: "todo"; kind: "todo" }
+  | { id: "standup"; kind: "standup" };
 
 export type ThreadSurface = { id: `thread:${string}`; kind: "thread"; threadId: ThreadId };
 
@@ -300,6 +305,10 @@ const singletonSurface = (
       return { id: "pull-requests", kind };
     case "device":
       return { id: "device", kind };
+    case "todo":
+      return { id: "todo", kind };
+    case "standup":
+      return { id: "standup", kind };
   }
 };
 

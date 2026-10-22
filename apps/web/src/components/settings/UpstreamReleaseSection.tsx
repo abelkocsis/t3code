@@ -3,7 +3,7 @@ import { ExternalLinkIcon } from "lucide-react";
 import { useUpstreamRelease } from "../../hooks/useUpstreamRelease";
 import { Button } from "../ui/button";
 import { SettingsRow } from "./settingsLayout";
-import { searchableSetting } from "./settingsSearch";
+import { useSearchableSetting } from "./settingsSearch";
 
 /**
  * Tells the fork's maintainer when upstream has tagged a stable release newer
@@ -13,6 +13,7 @@ import { searchableSetting } from "./settingsSearch";
  * stable releases.
  */
 export function UpstreamReleaseSection() {
+  const setting = useSearchableSetting();
   const status = useUpstreamRelease();
   if (status === null) return null;
 
@@ -23,7 +24,7 @@ export function UpstreamReleaseSection() {
 
   return (
     <SettingsRow
-      {...searchableSetting("upstream-release")}
+      {...setting("upstream-release")}
       description={
         status.isBehind
           ? `Upstream released ${status.latest.tag}${published ? ` on ${published}` : ""}. This build is on ${status.baseTag}. Run scripts/fork-update.sh to replay onto it.`

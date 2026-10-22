@@ -37,6 +37,7 @@ import type {
   EnvironmentContextRecord,
   ResolvedKeybindingsConfig,
   RuntimeMode,
+  QuickReply,
   RuntimeRequestId,
   ScopedThreadRef,
   ServerProvider,

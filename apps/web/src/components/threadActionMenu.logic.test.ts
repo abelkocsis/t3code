@@ -27,6 +27,10 @@ const baseState: ThreadActionMenuState = {
   ],
 };
 
+function ids(state: ThreadActionMenuState) {
+  return buildThreadActionMenuItems(state).map((item) => item.id);
+}
+
 describe("buildThreadActionMenuItems", () => {
   it("offers a new window in the main window and the way back in a thread window", () => {
     const branchState = { ...baseState, branch: "feature/x" };

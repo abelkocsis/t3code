@@ -151,6 +151,7 @@ import {
   seenPullRequestHead,
   readableFailure,
   resolvePullRequestReferenceHost,
+  resolvePullRequestMergeBlockers,
   resolvePullRequestPrimaryControl,
   allowedPullRequestMergeMethods,
   allowsSinglePullRequestMerge,
@@ -466,6 +467,7 @@ export function PullRequestDetailPanel({
   const [selectedTab, setTab] = useState<PullRequestDetailTab>(
     () => linkedTab(revealAnchor) ?? initialTab,
   );
+  const autoMergeOffered = useClientSettings((settings) => settings.pullRequestAutoMergeEnabled);
   const reviewGuidesEnabled = useEnvironmentSettings(
     environmentId,
     (settings) => settings.reviewGuidesEnabled,

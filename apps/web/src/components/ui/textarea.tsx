@@ -7,6 +7,7 @@ import { cn } from "~/lib/utils";
 type TextareaProps = React.ComponentProps<"textarea"> & {
   size?: "sm" | "default" | "lg" | number;
   unstyled?: boolean;
+  compact?: boolean;
 };
 
 function Textarea({

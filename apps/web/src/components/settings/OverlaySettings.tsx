@@ -4,13 +4,14 @@ import { isElectron } from "../../env";
 import { updateClientSettings, useClientSettings } from "../../hooks/useSettings";
 import { Switch } from "../ui/switch";
 import { SettingResetButton, SettingsRow } from "./settingsLayout";
-import { searchableSetting } from "./settingsSearch";
+import { useSearchableSetting } from "./settingsSearch";
 
 /**
  * Overlay mode's two switches. Desktop only: the overlay is an Electron
  * window, so a browser tab has nothing these settings could drive.
  */
 export function OverlaySettings() {
+  const setting = useSearchableSetting();
   const overlayModeEnabled = useClientSettings((settings) => settings.overlayModeEnabled);
   const overlayHiddenUntil = useClientSettings((settings) => settings.overlayHiddenUntil);
   const overlayShowIdlePill = useClientSettings((settings) => settings.overlayShowIdlePill);
@@ -19,7 +20,7 @@ export function OverlaySettings() {
   return (
     <>
       <SettingsRow
-        {...searchableSetting("overlay-mode")}
+        {...setting("overlay-mode")}
         description="A small window that floats over your other apps and lists the threads you have not looked at. It hides while you are in T3 Code."
         status={
           overlayHiddenUntil === null ? null : (
@@ -30,7 +31,7 @@ export function OverlaySettings() {
           overlayModeEnabled !== DEFAULT_CLIENT_SETTINGS.overlayModeEnabled ||
           overlayHiddenUntil !== null ? (
             <SettingResetButton
-              label="overlay mode"
+              ariaLabel="Reset overlay mode to default"
               onClick={() =>
                 void updateClientSettings({
                   overlayModeEnabled: DEFAULT_CLIENT_SETTINGS.overlayModeEnabled,
@@ -56,12 +57,12 @@ export function OverlaySettings() {
         }
       />
       <SettingsRow
-        {...searchableSetting("overlay-idle-pill")}
+        {...setting("overlay-idle-pill")}
         description="With this off the overlay stays off screen until something needs you, instead of resting as a small bar."
         resetAction={
           overlayShowIdlePill !== DEFAULT_CLIENT_SETTINGS.overlayShowIdlePill ? (
             <SettingResetButton
-              label="idle pill"
+              ariaLabel="Reset idle pill to default"
               onClick={() =>
                 void updateClientSettings({
                   overlayShowIdlePill: DEFAULT_CLIENT_SETTINGS.overlayShowIdlePill,

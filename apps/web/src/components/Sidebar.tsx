@@ -75,6 +75,7 @@ import {
   FolderPlusIcon,
   PlusIcon,
   SettingsIcon,
+  SquarePenIcon,
 } from "lucide-react";
 import {
   useEffect,
@@ -263,6 +264,7 @@ import { SidebarContent, SidebarGroup, useSidebar } from "./ui/sidebar";
 import { SidebarChromeFooter, SidebarChromeHeader } from "./sidebar/SidebarChrome";
 import { SidebarHeaderIconButton, SidebarThreadHeader } from "./sidebar/SidebarThreadHeader";
 import { TooltipScrollDismissArea } from "./ui/tooltip";
+import { SharedTooltipTrigger } from "./ui/shared-tooltip";
 import {
   composerDraftHasUserContent,
   DraftId,
@@ -3341,26 +3343,22 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
             {/* Starting a thread is the sidebar's most-used action, so it gets
                 its own full-width, labelled row rather than an unlabelled icon
                 sharing the header with search and scope. */}
-            <Tooltip>
-              <TooltipTrigger
-                render={
-                  <Button
-                    type="button"
-                    // Outlined rather than filled: the button stays the obvious
-                    // target without a block of accent colour shouting from the
-                    // top of every screen.
-                    variant="outline"
-                    className="mt-1 w-full"
-                    onClick={handleNewThreadClick}
-                    disabled={projects.length === 0}
-                  />
-                }
-              >
-                <SquarePenIcon />
-                New thread
-              </TooltipTrigger>
-              <TooltipPopup side="right">
-                {projectGroups.length > 1 ? (
+            <SharedTooltipTrigger
+              side="right"
+              render={
+                <Button
+                  type="button"
+                  // Outlined rather than filled: the button stays the obvious
+                  // target without a block of accent colour shouting from the
+                  // top of every screen.
+                  variant="outline"
+                  className="mt-1 w-full"
+                  onClick={handleNewThreadClick}
+                  disabled={projects.length === 0}
+                />
+              }
+              label={
+                projectGroups.length > 1 ? (
                   <span className="flex flex-col gap-0.5">
                     <span>
                       {newThreadShortcutLabel
@@ -3378,9 +3376,12 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                   `New thread (${newThreadShortcutLabel})`
                 ) : (
                   "New thread"
-                )}
-              </TooltipPopup>
-            </Tooltip>
+                )
+              }
+            >
+              <SquarePenIcon />
+              New thread
+            </SharedTooltipTrigger>
           </SidebarGroup>
         }
       >

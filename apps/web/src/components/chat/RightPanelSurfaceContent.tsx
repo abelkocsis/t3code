@@ -37,6 +37,12 @@ const DevicePanel = lazy(() =>
   import("../device/DevicePanel").then((module) => ({ default: module.DevicePanel })),
 );
 const FilePreviewPanel = lazy(() => import("../files/FilePreviewPanel"));
+const TodoPanel = lazy(() =>
+  import("../TodoPanel").then((module) => ({ default: module.TodoPanel })),
+);
+const StandupPanel = lazy(() =>
+  import("../StandupPanel").then((module) => ({ default: module.StandupPanel })),
+);
 
 type RightPanelTerminalProps = Omit<
   PersistentThreadTerminalPanelProps,
@@ -251,6 +257,18 @@ export function RightPanelSurfaceContent(props: {
           surface={surface}
           visible={visible && props.activeSurfaceId === surface.id}
         />
+      );
+    case "todo":
+      return (
+        <Suspense fallback={null}>
+          <TodoPanel environmentId={props.environmentId} />
+        </Suspense>
+      );
+    case "standup":
+      return (
+        <Suspense fallback={null}>
+          <StandupPanel environmentId={props.environmentId} />
+        </Suspense>
       );
     case "device":
       return (

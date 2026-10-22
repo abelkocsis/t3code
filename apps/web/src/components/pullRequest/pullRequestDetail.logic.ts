@@ -30,6 +30,7 @@ import {
   type PullRequestDetailView,
   type PullRequestMergeability,
   type PullRequestReaction,
+  type PullRequestReviewDecision,
   type PullRequestMergeMethod,
   type PullRequestMergeState,
   type PullRequestRef,
@@ -93,6 +94,7 @@ type PullRequestPrimaryControl =
   | "ready"
   | "merge"
   | "blocked"
+  | "enable-auto-merge"
   | "auto-merge-armed"
   | "merged"
   | "closed"

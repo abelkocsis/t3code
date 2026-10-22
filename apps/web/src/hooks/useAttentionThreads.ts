@@ -48,11 +48,15 @@ export function useAttentionThreads(): AttentionThreads {
     if (thread.lineage.relationshipToParent === "subagent") continue;
     let status = resolveSidebarThreadStatus(thread);
     if (status === "ready" && thread.latestRun?.status === "failed") status = "failed";
-    if (status === "working" || status === "waiting") {
+    if (status === "working" || status === "waiting" || status === "preparing") {
       if (thread.archivedAt === null) workingCount += 1;
       continue;
     }
-    const attention = resolveThreadAttention({ ...thread, status });
+    // A subagent's request waits on the user the same way a question does.
+    const attention = resolveThreadAttention({
+      ...thread,
+      status: status === "request" ? "input" : status,
+    });
     if (attention === null) continue;
     const key = scopedThreadKey(scopeThreadRef(thread.environmentId, thread.id));
     const lastVisitedAt = resolveThreadLastVisitedAt(

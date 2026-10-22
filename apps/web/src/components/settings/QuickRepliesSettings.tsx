@@ -23,7 +23,7 @@ import { Button } from "../ui/button";
 import { Checkbox } from "../ui/checkbox";
 import { Input } from "../ui/input";
 import { Textarea } from "../ui/textarea";
-import { searchableSetting } from "./settingsSearch";
+import { useSearchableSetting } from "./settingsSearch";
 import { SettingResetButton, SettingsRow } from "./settingsLayout";
 import { useScopedSettings, useUpdateScopedSettings } from "./useScopedSettings";
 
@@ -51,6 +51,7 @@ function sameReplies(left: ReadonlyArray<QuickReply>, right: ReadonlyArray<Quick
  * letter typed.
  */
 export function QuickRepliesSettings() {
+  const setting = useSearchableSetting();
   const replies = useScopedSettings((settings) => settings.quickReplies);
   const updateSettings = useUpdateScopedSettings();
   const [draft, setDraft] = useState<ReadonlyArray<QuickReply> | null>(null);
@@ -85,12 +86,12 @@ export function QuickRepliesSettings() {
     <SettingsRow
       serverScoped
       settingKeys={["quickReplies"]}
-      {...searchableSetting("quick-replies")}
+      {...setting("quick-replies")}
       description="One tap sends the reply. Shift-click puts it in the composer instead. The chips show while the draft is empty. A ticked reply also shows on a new thread. Drag the grip to change the chip order."
       resetAction={
         sameReplies(replies, DEFAULT_QUICK_REPLIES) ? null : (
           <SettingResetButton
-            label="quick replies"
+            ariaLabel="Reset quick replies to default"
             onClick={() => {
               setDraft(null);
               updateSettings({ quickReplies: DEFAULT_QUICK_REPLIES });

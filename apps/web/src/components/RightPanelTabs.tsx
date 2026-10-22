@@ -44,12 +44,14 @@ import {
   Bot,
   CircleDotIcon,
   Smartphone,
+  CalendarDays,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
   FileDiff,
   Files,
   Globe2,
+  ListChecks,
   MessagesSquare,
   Plus,
   TerminalSquare,
@@ -160,6 +162,9 @@ export interface RightPanelTabsProps {
   onAddDevice: () => void;
   /** Absent where side chats are not offered. */
   onAddSideChat?: (() => void) | undefined;
+  /** Absent where the panel has no environment to read the list from. */
+  onAddTodo?: (() => void) | undefined;
+  onAddStandup?: (() => void) | undefined;
   browserAvailable: boolean;
   terminalAvailable: boolean;
   diffAvailable: boolean;
@@ -197,6 +202,8 @@ const SURFACE_DISABLED_REASONS = {
   pullRequests: msg("This thread has no linked items."),
   device: msg("Devices are only available from a thread."),
   sideChat: msg("Side chats start after the first message."),
+  todo: msg("The to-do list is only available from a thread."),
+  standup: msg("The daily summary is only available from a thread."),
 } as const;
 
 // Closed keepMounted popups must stop blocking shortcuts once their exit transition ends.
@@ -222,6 +229,8 @@ const SURFACE_UNAVAILABLE_HINTS = {
   pullRequests: msg("No linked items available."),
   device: msg("Available from a thread."),
   sideChat: msg("Available after the first message."),
+  todo: msg("Available from a thread."),
+  standup: msg("Available from a thread."),
 } as const;
 
 type TabContextMenuAction =
@@ -341,6 +350,9 @@ function RightPanelEmptyState(props: {
   onAddDevice: () => void;
   /** Absent where side chats are not offered. */
   onAddSideChat?: (() => void) | undefined;
+  /** Absent where the panel has no environment to read the list from. */
+  onAddTodo?: (() => void) | undefined;
+  onAddStandup?: (() => void) | undefined;
   browserAvailable: boolean;
   terminalAvailable: boolean;
   diffAvailable: boolean;
@@ -427,6 +439,24 @@ function RightPanelEmptyState(props: {
           },
         ]
       : []),
+    {
+      label: msg("To-do list"),
+      description: msg("Your ordered list of what to do next."),
+      icon: ListChecks,
+      shortcut: "O",
+      available: props.onAddTodo !== undefined,
+      disabledReason: messages(SURFACE_UNAVAILABLE_HINTS.todo),
+      onClick: () => props.onAddTodo?.(),
+    },
+    {
+      label: msg("Daily summary"),
+      description: msg("What you worked on, ready to paste into standup."),
+      icon: CalendarDays,
+      shortcut: "Y",
+      available: props.onAddStandup !== undefined,
+      disabledReason: messages(SURFACE_UNAVAILABLE_HINTS.standup),
+      onClick: () => props.onAddStandup?.(),
+    },
   ] as const;
 
   type SurfaceAction = (typeof actions)[number];
@@ -626,6 +656,10 @@ function surfaceTitle(
         surface,
         resolve(msg("Thread on {label}", { label: surface.label })),
       );
+    case "todo":
+      return resolve(msg("To-do"));
+    case "standup":
+      return resolve(msg("Daily summary"));
     case "preview": {
       const snapshot = surface.resourceId ? sessions[surface.resourceId] : null;
       if (!snapshot || snapshot.navStatus._tag === "Idle") return resolve(msg("Browser"));
@@ -720,6 +754,10 @@ function SurfaceIcon({
       return <SideChatTabIcon environmentId={environmentId} threadId={surface.threadId} />;
     case "linked-thread":
       return <MessagesSquare className="size-3 shrink-0" />;
+    case "todo":
+      return <ListChecks className="size-3 shrink-0" />;
+    case "standup":
+      return <CalendarDays className="size-3 shrink-0" />;
     case "device":
       return surface.target?.platform === "ios" ? (
         <AppleIcon className="size-3 shrink-0" />
@@ -1226,6 +1264,22 @@ export function RightPanelTabs(props: RightPanelTabsProps) {
           },
         ]
       : []),
+    {
+      label: msg("To-do list"),
+      icon: ListChecks,
+      shortcut: "O",
+      available: props.onAddTodo !== undefined,
+      disabledReason: messages(SURFACE_DISABLED_REASONS.todo),
+      onClick: () => props.onAddTodo?.(),
+    },
+    {
+      label: msg("Daily summary"),
+      icon: CalendarDays,
+      shortcut: "Y",
+      available: props.onAddStandup !== undefined,
+      disabledReason: messages(SURFACE_DISABLED_REASONS.standup),
+      onClick: () => props.onAddStandup?.(),
+    },
   ] as const;
   const canAddSurface = addSurfaceActions.some((action) => action.available);
 
