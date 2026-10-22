@@ -68,6 +68,13 @@ import {
 } from "./storageCleanup.ts";
 
 const NOW_MS = Date.parse("2026-06-10T12:00:00.000Z");
+// The fixtures below each enable one rule; merged and deleted-thread cleanup
+// are on by default, so start from every worktree rule off.
+const OFF_CLEANUP: StorageCleanupSettings = {
+  ...DEFAULT_SERVER_SETTINGS.storageCleanup,
+  worktreeOnMerge: false,
+  worktreeOnDelete: false,
+};
 const DAY_MS = 24 * 60 * 60 * 1_000;
 
 function at(offsetMs: number): DateTime.Utc {
@@ -333,7 +340,7 @@ const allocatedBytes = (fs: FileSystem.FileSystem, file: string) =>
 
 const cleanupFixture = (
   storageCleanup: StorageCleanupSettings = {
-    ...DEFAULT_SERVER_SETTINGS.storageCleanup,
+    ...OFF_CLEANUP,
     worktreeAfterDays: 8,
     worktreeOnDelete: true,
   },
@@ -1620,7 +1627,7 @@ describe("subagent worktree ownership", () => {
       const fixture = yield* cleanupFixture();
       fixture.setSettings({
         storageCleanup: {
-          ...DEFAULT_SERVER_SETTINGS.storageCleanup,
+          ...OFF_CLEANUP,
           worktreeSettledAfterDays: scenario === "recent-inactive" ? null : 8,
           worktreeAfterDays: scenario === "recent-inactive" ? 8 : null,
         },
@@ -3781,6 +3788,58 @@ describe("storage cleanup reports and local file policies", () => {
           outcome: "removed",
           reason: "No commits beyond the project branch",
         });
+  it.live.each([
+    [["dist/"], "removed"],
+    [["build/"], "kept"],
+    [[], "kept"],
+  ] as const)(
+    "lets ignored files matching %j through when any local file keeps",
+    ([patterns, outcome]) =>
+      runCleanupTest(
+        Effect.gen(function* () {
+          const { service, fs, worktree, setPolicy, setSettings } = yield* cleanupFixture();
+          setPolicy("any-local-files");
+          setSettings({
+            storageCleanup: {
+              ...OFF_CLEANUP,
+              worktreeAfterDays: 8,
+              worktreeKeepWhen: "any-local-files",
+              worktreeIgnorePatterns: [...patterns],
+            },
+          });
+          yield* fs.makeDirectory(`${worktree}/dist`);
+          yield* fs.writeFileString(`${worktree}/dist/out.js`, "built\n");
+          const report = yield* service.runNow;
+          yield* service.drain;
+          expect(report.entries[0]).toMatchObject({ outcome, path: worktree });
+          if (outcome === "kept")
+            expect(report.entries[0]?.reason).toContain("ignored files (dist/)");
+          expect(yield* fs.exists(worktree)).toBe(outcome === "kept");
+        }),
+      ),
+  );
+  it.live("keeps a worktree whose other ignored files fall outside the patterns", () =>
+    runCleanupTest(
+      Effect.gen(function* () {
+        const { service, fs, worktree, setSettings } = yield* cleanupFixture();
+        setSettings({
+          storageCleanup: {
+            ...OFF_CLEANUP,
+            worktreeAfterDays: 8,
+            worktreeKeepWhen: "any-local-files",
+            worktreeIgnorePatterns: ["dist/"],
+          },
+        });
+        yield* fs.makeDirectory(`${worktree}/dist`);
+        yield* fs.writeFileString(`${worktree}/dist/out.js`, "built\n");
+        yield* fs.writeFileString(`${worktree}/.env`, "secret\n");
+        const report = yield* service.runNow;
+        expect(report.entries[0]).toMatchObject({ outcome: "kept" });
+        expect(report.entries[0]?.reason).toContain("ignored files (.env)");
+        expect(yield* fs.exists(worktree)).toBe(true);
+      }),
+    ),
+  );
       }),
     ),
   );
@@ -4418,7 +4477,7 @@ describe("settled worktree rechecks", () => {
           });
           fixture.setSettings({
             storageCleanup: {
-              ...DEFAULT_SERVER_SETTINGS.storageCleanup,
+              ...OFF_CLEANUP,
               worktreeSettledAfterDays: 0,
             },
           });
@@ -4443,7 +4502,7 @@ it.effect("keeps saved usage data when removing a settled checkout", () =>
       yield* TestClock.setTime(NOW_MS);
       const fixture = yield* cleanupFixture();
       fixture.setSettings({
-        storageCleanup: { ...DEFAULT_SERVER_SETTINGS.storageCleanup, worktreeSettledAfterDays: 0 },
+        storageCleanup: { ...OFF_CLEANUP, worktreeSettledAfterDays: 0 },
       });
       fixture.setThreads([
         shell({ branch: "feature", worktreePath: fixture.worktree, settledAt: at(0) }),

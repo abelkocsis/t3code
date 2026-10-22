@@ -5,6 +5,7 @@ import type {
 } from "@t3tools/contracts";
 import { resolvePastedPath } from "@t3tools/shared/path";
 import { resolveWorktreeCleanup } from "@t3tools/shared/projectSettings";
+import * as Equal from "effect/Equal";
 import { useRef, useState } from "react";
 import { useAtomValue } from "@effect/atom-react";
 import {
@@ -27,6 +28,7 @@ import { m, type MessageResolver } from "../../i18n/messages";
 import { Input } from "../ui/input";
 import { Select, SelectItem, SelectPopup, SelectTrigger, SelectValue } from "../ui/select";
 import { Switch } from "../ui/switch";
+import { Textarea } from "../ui/textarea";
 import {
   NumberField,
   NumberFieldDecrement,
@@ -617,9 +619,13 @@ export function WorktreeCleanupSection() {
   const ruleStatus = (key: keyof StorageCleanupSettings) =>
     targets.some(
       (target) =>
-        ({ ...target.settings.storageCleanup, ...resolveWorktreeCleanup(target.settings, null) })[
-          key
-        ] !== settings[key],
+        !Equal.equals(
+          {
+            ...target.settings.storageCleanup,
+            ...resolveWorktreeCleanup(target.settings, null),
+          }[key],
+          settings[key],
+        ),
     )
       ? gt("Mixed across selected machines")
       : undefined;
@@ -863,6 +869,35 @@ export function WorktreeCleanupSection() {
                   }
                 />
               )}
+            {settings.worktreeKeepWhen === "any-local-files" && (
+              <SettingsRow
+                {...setting("storage-worktree-ignore-patterns")}
+                status={ruleStatus("worktreeIgnorePatterns")}
+                managedPaths={lockablePath("worktreeIgnorePatterns")}
+                description={gt(
+                  "Ignored paths that match these patterns, such as build output, no longer keep the worktree. One .gitignore pattern per line.",
+                )}
+                serverScoped={!isProjectScope}
+              >
+                <div className="mt-3 max-w-2xl pb-3.5">
+                  <Textarea
+                    key={settings.worktreeIgnorePatterns.join("\n")}
+                    defaultValue={settings.worktreeIgnorePatterns.join("\n")}
+                    onBlur={(event) => {
+                      const worktreeIgnorePatterns = event.target.value
+                        .split("\n")
+                        .map((line) => line.trim())
+                        .filter((line) => line !== "");
+                      if (!Equal.equals(worktreeIgnorePatterns, settings.worktreeIgnorePatterns))
+                        updateWorktree({ worktreeIgnorePatterns });
+                    }}
+                    rows={3}
+                    placeholder={"target/\ndist/"}
+                    aria-label={gt("Ignore matching gitignored files")}
+                  />
+                </div>
+              </SettingsRow>
+            )}
             </AdvancedSettings>
           </>
         )}

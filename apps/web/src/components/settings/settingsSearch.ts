@@ -266,6 +266,14 @@ export const SETTINGS_SEARCH_ITEMS = [
     ],
   },
   {
+    id: "storage-worktree-ignore-patterns",
+    targetId: "storage-worktrees",
+    title: msg("Ignore matching gitignored files"),
+    to: "/settings/worktrees",
+    scope: "project-defaults",
+    searchTerms: [msg("gitignore patterns build output target dist ignored files cleanup worktree")],
+  },
+  {
     id: "storage-delete-now",
     title: msg("Delete now"),
     to: "/settings/maintenance",
