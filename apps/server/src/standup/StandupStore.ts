@@ -84,23 +84,21 @@ export const make = Effect.gen(function* () {
     },
     // A failed write costs the user their history, never the summary they
     // are looking at.
-    Effect.ignoreCause,
+    (effect) => Effect.ignoreCause(effect),
   );
 
   return StandupStore.of({
     readAll,
 
-    read: Effect.fn("StandupStore.read")((day) =>
-      readAll.pipe(Effect.map((summaries) => summaries.find((s) => s.day === day) ?? null)),
-    ),
+    read: Effect.fn("StandupStore.read")(function* (day: string) {
+      const summaries = yield* readAll;
+      return summaries.find((s) => s.day === day) ?? null;
+    }),
 
-    write: Effect.fn("StandupStore.write")((summary) =>
-      readAll.pipe(
-        Effect.flatMap((summaries) =>
-          writeAll([summary, ...summaries.filter((s) => s.day !== summary.day)]),
-        ),
-      ),
-    ),
+    write: Effect.fn("StandupStore.write")(function* (summary: StandupSummary) {
+      const summaries = yield* readAll;
+      yield* writeAll([summary, ...summaries.filter((s) => s.day !== summary.day)]);
+    }),
   });
 });
 

@@ -195,6 +195,8 @@ const RPC_AGGREGATES = {
   [WS_METHODS.sourceControlAppAccess]: "source-control",
   [WS_METHODS.sourceControlStarred]: "source-control",
   [WS_METHODS.sourceControlStar]: "source-control",
+  [WS_METHODS.sourceControlSearchIssues]: "source-control",
+  [WS_METHODS.sourceControlIssueDetails]: "source-control",
   [WS_METHODS.projectCloneStart]: "source-control",
   [WS_METHODS.projectCloneCancel]: "source-control",
   [WS_METHODS.projectCloneRetry]: "source-control",

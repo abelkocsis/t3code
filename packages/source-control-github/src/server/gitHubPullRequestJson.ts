@@ -19,6 +19,7 @@ import type {
   PullRequestMergeCapabilities,
   PullRequestMergeMethod,
   PullRequestMergeQueueRemoval,
+  PullRequestMergeState,
   PullRequestOmittedFileStat,
   PullRequestMergeability,
   PullRequestReaction,
@@ -842,6 +843,7 @@ function toListItem(raw: ListItemFields): GitHubPullRequestListItem {
 }
 
 interface DetailFields extends ListItemFields {
+  readonly mergeStateStatus?: string | null | undefined;
   readonly isCrossRepository?: boolean | undefined;
   readonly headRepositoryOwner?: { readonly login: string } | null | undefined;
   readonly headRefOid?: string | null | undefined;

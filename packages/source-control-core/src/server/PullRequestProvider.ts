@@ -23,6 +23,7 @@ import type {
   PullRequestMergeCapabilities,
   PullRequestMergeMethod,
   PullRequestMergeQueueRemoval,
+  PullRequestMergeState,
   PullRequestMergeability,
   PullRequestOmittedFileStat,
   PullRequestReaction,
