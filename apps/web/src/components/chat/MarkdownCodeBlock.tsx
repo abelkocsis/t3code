@@ -1,5 +1,5 @@
 import { useGT } from "gt-react";
-import { PlayIcon, WrapTextIcon, CheckIcon, CopyIcon } from "lucide-react";
+import { TerminalIcon, WrapTextIcon, CheckIcon, CopyIcon } from "lucide-react";
 import { toHtml } from "hast-util-to-html";
 import React, { use, useEffect, useState, type ReactNode } from "react";
 
@@ -180,7 +180,8 @@ export function MarkdownCodeBlock({
     !command.endsWith("\\") &&
     // Control and invisible format characters (bidi overrides, zero-width) can
     // make the rendered command differ from what the terminal would receive.
-    !/[\p{Cc}\p{Cf}]/u.test(code.slice(0, -1));
+    // Line breaks stay: a multi-line block is pasted, not run, so nothing fires.
+    !/[\p{Cc}\p{Cf}]/u.test(code.slice(0, -1).replace(/\n/g, ""));
 
   const handleCopy = () => copyToClipboard(code.endsWith("\n") ? code.slice(0, -1) : code);
 
@@ -245,18 +246,18 @@ export function MarkdownCodeBlock({
           ) : null}
           {canRun ? (
             <SharedTooltipTrigger
-              label={gt("Run in terminal")}
+              label={gt("Paste into terminal")}
               render={
                 <Button
                   type="button"
                   variant="ghost-muted"
                   size="icon-xs"
                   onClick={() => onRunShellCommand(command)}
-                  aria-label={gt("Run in terminal")}
+                  aria-label={gt("Paste into terminal")}
                 />
               }
             >
-              <PlayIcon className="size-3" />
+              <TerminalIcon className="size-3" />
             </SharedTooltipTrigger>
           ) : null}
           {viewToggle}

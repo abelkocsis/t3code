@@ -22,6 +22,7 @@ export interface PersistedUiState {
   projectExpandedById?: Record<string, boolean>;
   projectOrder?: string[];
   threadLastVisitedAtById?: Record<string, string>;
+  overlayDismissedAtById?: Record<string, string>;
   collapsedProjectCwds?: string[];
   expandedProjectCwds?: string[];
   projectOrderCwds?: string[];
@@ -39,6 +40,9 @@ export interface UiProjectState {
 
 export interface UiThreadState {
   threadLastVisitedAtById: Record<string, string>;
+  // Attention times the user hid from the overlay. Kept apart from visits so
+  // hiding a thread never clears its unread mark.
+  overlayDismissedAtById: Record<string, string>;
 }
 
 export interface UiEndpointState {
@@ -57,6 +61,7 @@ const initialState: UiState = {
   projectOrder: [],
   sidebarProjectScopeKeys: [],
   threadLastVisitedAtById: {},
+  overlayDismissedAtById: {},
   defaultAdvertisedEndpointKey: null,
   pullRequestMergeMethod: "merge",
 };
@@ -140,6 +145,7 @@ export function parsePersistedState(parsed: PersistedUiState): UiState {
     projectExpandedById,
     projectOrder,
     threadLastVisitedAtById: sanitizeTimestampRecord(parsed.threadLastVisitedAtById),
+    overlayDismissedAtById: sanitizeTimestampRecord(parsed.overlayDismissedAtById),
     defaultAdvertisedEndpointKey: sanitizeOptionalKey(parsed.defaultAdvertisedEndpointKey),
     sidebarProjectScopeKeys: sanitizeStringArray(
       parsed.sidebarProjectScopeKeys ?? [parsed.sidebarProjectScopeKey],
@@ -183,6 +189,7 @@ export function persistState(state: UiState): void {
         projectExpandedById: state.projectExpandedById,
         projectOrder: state.projectOrder,
         threadLastVisitedAtById: state.threadLastVisitedAtById,
+        overlayDismissedAtById: state.overlayDismissedAtById,
         defaultAdvertisedEndpointKey: state.defaultAdvertisedEndpointKey,
         sidebarProjectScopeKeys: state.sidebarProjectScopeKeys,
         // Older clients read only this field.
@@ -250,6 +257,32 @@ export function markThreadUnread(
       [threadId]: unreadVisitedAt,
     },
   };
+}
+
+export function dismissOverlayThread(state: UiState, threadId: string, at: string): UiState {
+  const atMs = Date.parse(at);
+  if (!Number.isFinite(atMs)) {
+    return state;
+  }
+  const previousAt = state.overlayDismissedAtById[threadId];
+  const previousAtMs = previousAt ? Date.parse(previousAt) : NaN;
+  if (Number.isFinite(previousAtMs) && previousAtMs >= atMs) {
+    return state;
+  }
+  return {
+    ...state,
+    overlayDismissedAtById: {
+      ...state.overlayDismissedAtById,
+      [threadId]: at,
+    },
+  };
+}
+
+export function restoreOverlayDismissals(state: UiState): UiState {
+  if (Object.keys(state.overlayDismissedAtById).length === 0) {
+    return state;
+  }
+  return { ...state, overlayDismissedAtById: {} };
 }
 
 function setDefaultAdvertisedEndpointKey(state: UiState, key: string | null): UiState {
@@ -363,6 +396,8 @@ export function reorderProjects(
 interface UiStateStore extends UiState {
   markThreadVisited: (threadId: string, visitedAt: string) => void;
   markThreadUnread: (threadId: string, latestTurnCompletedAt: string | null | undefined) => void;
+  dismissOverlayThread: (threadId: string, at: string) => void;
+  restoreOverlayDismissals: () => void;
   setDefaultAdvertisedEndpointKey: (key: string | null) => void;
   setSidebarProjectScopeKeys: (projectKeys: readonly string[]) => void;
   setPullRequestMergeMethod: (method: PullRequestMergeMethod) => void;
@@ -380,6 +415,8 @@ export const useUiStateStore = create<UiStateStore>((set) => ({
     set((state) => markThreadVisited(state, threadId, visitedAt)),
   markThreadUnread: (threadId, latestTurnCompletedAt) =>
     set((state) => markThreadUnread(state, threadId, latestTurnCompletedAt)),
+  dismissOverlayThread: (threadId, at) => set((state) => dismissOverlayThread(state, threadId, at)),
+  restoreOverlayDismissals: () => set((state) => restoreOverlayDismissals(state)),
   setDefaultAdvertisedEndpointKey: (key) =>
     set((state) => setDefaultAdvertisedEndpointKey(state, key)),
   setSidebarProjectScopeKeys: (projectKeys) =>

@@ -2,6 +2,7 @@ import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
 import { m as resolveMessage } from "~/i18n/messages";
 import { useAtomValue } from "@effect/atom-react";
 import { NotificationSettings } from "./NotificationSettings";
+import { OverlaySettings } from "./OverlaySettings";
 import { UpstreamReleaseSection } from "./UpstreamReleaseSection";
 import { QuickRepliesSettings } from "./QuickRepliesSettings";
 import { PRIVACY_POLICY_URL } from "../../legalLinks";
@@ -1182,6 +1183,7 @@ export function GeneralSettingsPanel() {
             </Select>
           }
         />
+        <OverlaySettings />
         <QuickRepliesSettings />
         <SettingsRow
           {...setting("time-format")}

@@ -1,4 +1,5 @@
 import {
+  CoffeeIcon,
   PanelBottomIcon,
   PanelRightIcon,
   SquareMenuIcon,
@@ -10,8 +11,12 @@ import { memo, type ReactNode, useLayoutEffect, useRef } from "react";
 import { useTitlebarControlsInset } from "../../hooks/useTitlebarControlsInset";
 
 import { cn } from "~/lib/utils";
+import { isElectron } from "../../env";
+import { useStepAwayStore } from "../../stepAwayStore";
 
+import { isElectron } from "../../env";
 import type { ThreadPanelPresentation } from "../../rightPanelLayout";
+import { useStepAwayStore } from "../../stepAwayStore";
 import { PopoverCreateHandle, PopoverTrigger } from "../ui/popover";
 import { useMobileSidebarSheetMounted } from "../ui/sidebar";
 import { Toggle } from "../ui/toggle";
@@ -95,6 +100,7 @@ export const PanelLayoutControls = memo(function PanelLayoutControls({
       className="flex h-full shrink-0 items-center gap-1 [-webkit-app-region:no-drag]"
       data-panel-layout-controls
     >
+      <StepAwayToggle />
       {showThreadPanelControl ? threadPanelControl : null}
       {showTerminalControl ? (
         <SharedTooltipTrigger
@@ -150,6 +156,41 @@ export const PanelLayoutControls = memo(function PanelLayoutControls({
     </div>
   );
 });
+
+/**
+ * Step away mode: the overlay window at a size that reads from across a room.
+ *
+ * Desktop only, because the overlay is an Electron window. A browser tab has
+ * nothing to grow, so the control is not offered there rather than being
+ * offered and doing nothing.
+ */
+function StepAwayToggle() {
+  const active = useStepAwayStore((state) => state.active);
+  const toggle = useStepAwayStore((state) => state.toggle);
+  if (!isElectron) return null;
+  return (
+    <SharedTooltipTrigger
+      render={<span className="flex shrink-0" />}
+      label={
+        active
+          ? "Leave step away mode"
+          : "Step away mode: a large overlay you can read from across the room"
+      }
+      side="bottom"
+    >
+        <Toggle
+          className="shrink-0 [-webkit-app-region:no-drag]"
+          pressed={active}
+          onPressedChange={toggle}
+          aria-label={active ? "Leave step away mode" : "Step away mode"}
+          variant="ghost"
+          size="sm"
+        >
+          <CoffeeIcon className="size-4" />
+        </Toggle>
+    </SharedTooltipTrigger>
+  );
+}
 
 export const RightPanelMaximizeControl = memo(function RightPanelMaximizeControl({
   maximized,
