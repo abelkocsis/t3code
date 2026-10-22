@@ -76,12 +76,10 @@ import {
   FolderIcon,
   FolderPlusIcon,
   MessageSquareDashedIcon,
-  CircleDotIcon,
   LinkIcon,
   ListChecksIcon,
   MessageSquareIcon,
   PaletteIcon,
-  RocketIcon,
   RotateCcwIcon,
   SettingsIcon,
   MonitorIcon,
@@ -186,7 +184,6 @@ import {
   useCommandPaletteMount,
   useCommandPaletteStore,
 } from "../commandPaletteStore";
-import { openIssuePicker } from "../issuePickerBus";
 import {
   PULL_REQUESTS_PANEL_REF,
   selectActiveRightPanel,
@@ -1427,19 +1424,6 @@ function OpenCommandPaletteDialog(props: {
     });
   }
 
-  if (primaryEnvironmentId !== null) {
-    actionItems.push({
-      kind: "action",
-      value: "action:new-thread-from-issue",
-      searchTerms: ["new thread", "issue", "github", "from issue", "ticket"],
-      title: "New thread from a GitHub issue",
-      icon: <CircleDotIcon className={ITEM_ICON_CLASS} />,
-      run: async () => {
-        openIssuePicker();
-      },
-    });
-  }
-
   if (scratchTargetEnvironmentId !== null) {
     actionItems.push({
       kind: "action",
@@ -1834,16 +1818,6 @@ function OpenCommandPaletteDialog(props: {
       icon: <WorkflowIcon className={ITEM_ICON_CLASS} />,
       run: async () => {
         await navigate({ to: "/workflows" });
-      },
-    });
-    actionItems.push({
-      kind: "action",
-      value: "action:shipping",
-      searchTerms: ["shipping", "ship", "review", "re-review", "merge", "ready", "prs", "pr"],
-      title: "Open shipping",
-      icon: <RocketIcon className={ITEM_ICON_CLASS} />,
-      run: async () => {
-        await navigate({ to: "/shipping" });
       },
     });
   }

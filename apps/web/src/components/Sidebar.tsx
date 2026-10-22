@@ -82,7 +82,6 @@ import {
   PlusIcon,
   SettingsIcon,
   SquarePenIcon,
-  CircleDotIcon,
 } from "lucide-react";
 import {
   useEffect,
@@ -149,7 +148,6 @@ import { useClientSettings } from "../hooks/useSettings";
 import { useCopyToClipboard } from "../hooks/useCopyToClipboard";
 import { useLocalStorage } from "../hooks/useLocalStorage";
 import { useNowMinute } from "../hooks/useNowMinute";
-import { openIssuePicker } from "../issuePickerBus";
 import {
   useEnvironmentIdentities,
   useConnectedEnvironmentIds,
@@ -3430,25 +3428,6 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
               >
                 <SquarePenIcon />
                 <span className="truncate">New thread</span>
-              </SharedTooltipTrigger>
-              {/* An issue carries its own project: its repository names the
-                  project, and the picker clones it when there is nothing to
-                  reuse. So it is never disabled with the other one. */}
-              <SharedTooltipTrigger
-                side="right"
-                render={
-                  <Button
-                    type="button"
-                    variant="outline"
-                    className="min-w-0 flex-1"
-                    onClick={openIssuePicker}
-                    disabled={primaryEnvironmentId === null}
-                  />
-                }
-                label="Start a thread from one or more GitHub issues"
-              >
-                <CircleDotIcon />
-                <span className="truncate">From issue</span>
               </SharedTooltipTrigger>
             </div>
           </SidebarGroup>

@@ -3,7 +3,6 @@ import {
   ArrowRightIcon,
   ChartNoAxesColumnIcon,
   FactoryIcon,
-  RocketIcon,
   SettingsIcon,
 } from "lucide-react";
 import type { ReactNode } from "react";
@@ -275,10 +274,6 @@ const SidebarUtilityMenu = memo(function SidebarUtilityMenu() {
     closeMobileSidebar();
     void navigate({ to: "/issues", search: readIssueListPreferences() });
   };
-  const handleShippingClick = () => {
-    closeMobileSidebar();
-    void navigate({ to: "/shipping" });
-  };
   const handleSettingsClick = () => {
     closeMobileSidebar();
     void navigate({ to: "/settings" });
@@ -335,13 +330,6 @@ const SidebarUtilityMenu = memo(function SidebarUtilityMenu() {
               icon={<IssueGlyph.issue />}
               label={gt("Issues", { $context: "sidebar link to the list of issues" })}
               onClick={handleIssuesClick}
-            />
-          ) : null}
-          {pullRequestsSupported ? (
-            <SidebarUtilityItem
-              icon={<RocketIcon />}
-              label={gt("Shipping")}
-              onClick={handleShippingClick}
             />
           ) : null}
           <SidebarUtilityItem

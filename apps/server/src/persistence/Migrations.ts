@@ -345,6 +345,9 @@ export const runMigrations = Effect.fn("runMigrations")(function* ({
   if (hasPending) yield* Effect.log(DATABASE_MIGRATIONS_STARTED_MESSAGE);
   const includesV2 =
     toMigrationInclusive === undefined || toMigrationInclusive >= FIRST_V2_MIGRATION_ID;
+  // Fork: a database written by the fork on v0.0.45 carries fork ids in this
+  // ledger; they must go before the name check below, or v2 never runs.
+  if (includesV2 && hasPending) yield* reconcileLegacyForkLedger();
   // The reconcile takes the write lock; CLI startup must not contend with the server for a no-op.
   const previewMigrations = includesV2 && hasPending ? yield* reconcileV2PreviewMigration() : [];
   if (includesV2) {
