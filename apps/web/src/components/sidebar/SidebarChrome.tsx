@@ -2,6 +2,7 @@ import {
   ArrowLeftIcon,
   ArrowRightIcon,
   ChartNoAxesColumnIcon,
+  FactoryIcon,
   RocketIcon,
   SettingsIcon,
 } from "lucide-react";
@@ -290,6 +291,11 @@ const SidebarUtilityMenu = memo(function SidebarUtilityMenu() {
     void navigate({ to: "/usage" });
   };
 
+  const handleFactoryClick = () => {
+    closeMobileSidebar();
+    void navigate({ to: "/factory" });
+  };
+
   const handleBackClick = () => {
     closeMobileSidebar();
     void navigateToMainApp();
@@ -343,6 +349,7 @@ const SidebarUtilityMenu = memo(function SidebarUtilityMenu() {
             label={gt("Usage")}
             onClick={handleUsageClick}
           />
+          <SidebarUtilityItem icon={<FactoryIcon />} label="Factory" onClick={handleFactoryClick} />
         </>
       )}
       <SidebarThreadUndoNotice />

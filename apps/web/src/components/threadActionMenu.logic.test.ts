@@ -15,6 +15,7 @@ const baseState: ThreadActionMenuState = {
   isRegeneratingTitle: false,
   isRunning: false,
   hasCompletedRun: true,
+  isFactoryTask: false,
   supports: {
     settlement: true,
     autoSettleOptOut: true,
@@ -62,6 +63,7 @@ describe("buildThreadActionMenuItems", () => {
             "rename",
             "regenerate-title",
             "auto-settle",
+            "factory:add",
             "archive",
             "delete",
           ]
@@ -72,6 +74,7 @@ describe("buildThreadActionMenuItems", () => {
             "rename",
             "regenerate-title",
             "auto-settle",
+            "factory:add",
             "archive",
             "delete",
           ];

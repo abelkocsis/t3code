@@ -31,6 +31,8 @@ export type ThreadActionMenuId =
   | "copy-branch"
   | "copy-thread"
   | "copy-thread-id"
+  | "factory:add"
+  | "factory:remove"
   | "archive"
   | "delete";
 
@@ -122,6 +124,8 @@ export interface ThreadActionMenuState {
   readonly isRunning: boolean;
   /** The server marks unread against the latest run's completion, so in-flight runs cannot be. */
   readonly hasCompletedRun: boolean;
+  /** Whether the thread runs as a code-factory task, which picks between add and remove. */
+  readonly isFactoryTask: boolean;
   readonly supports: {
     readonly settlement: boolean;
     readonly autoSettleOptOut: boolean;
@@ -296,6 +300,9 @@ export function buildThreadActionMenuItems(
           },
         ]
       : []),
+    state.isFactoryTask
+      ? { id: "factory:remove", label: "Remove from Factory", icon: "folder-tree" }
+      : { id: "factory:add", label: "Add to Factory", icon: "folder-tree" },
     {
       id: "copy",
       label: resolve(msg("Copy", { $context: "submenu of things to copy" })),

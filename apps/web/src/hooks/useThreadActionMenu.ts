@@ -55,6 +55,9 @@ import { useClientSettings } from "./useSettings";
 import { canTurnThreadIntoProject, useThreadActions } from "./useThreadActions";
 import { openThreadInWindow } from "../lib/threadWindowActions";
 import { canOpenThreadWindows, isThreadWindow, popBackThreadWindow } from "../threadWindows";
+import { useFactoryMembership } from "../components/factory/useFactoryMembership";
+import { factoryOf } from "../components/factory/factory.logic";
+import { useForkThreadStates } from "../state/fork";
 
 function failureToast(title: string, error: unknown) {
   toastManager.add(
@@ -101,6 +104,8 @@ export function useThreadActionMenu(input: {
     reportFailure: false,
   });
   const handleNewThread = useNewThreadHandler();
+  const forkThreadStates = useForkThreadStates();
+  const { addToFactory, removeFromFactory } = useFactoryMembership();
   const confirmThreadDelete = useClientSettings((s) => s.confirmThreadDelete);
   const confirmThreadArchive = useClientSettings((s) => s.confirmThreadArchive);
   const timestampFormat = useClientSettings((s) => s.timestampFormat);
@@ -134,6 +139,7 @@ export function useThreadActionMenu(input: {
       titleRegeneration: configLoaded,
     };
     const isRegeneratingTitle = thread.titleRegeneration != null;
+    const factory = factoryOf(thread, forkThreadStates);
     const snoozePresets = resolveSnoozePresets(now, timestampFormat, threadRef.environmentId);
     const items = buildThreadActionMenuItems({
       canOperate: readEnvironmentScope(threadRef.environmentId, AuthOrchestrationOperateScope),
@@ -151,6 +157,7 @@ export function useThreadActionMenu(input: {
       isRegeneratingTitle,
       isRunning: !threadRuntimeCanArchive(thread.runtime),
       hasCompletedRun: thread.latestRun?.completedAt != null,
+      isFactoryTask: factory !== null,
       supports,
       snoozePresets,
       canShareWithGuest,
@@ -278,6 +285,12 @@ export function useThreadActionMenu(input: {
         }
         case "mark-unread":
           markThreadUnread(threadRef);
+          return;
+        case "factory:add":
+          await addToFactory(thread);
+          return;
+        case "factory:remove":
+          if (factory !== null) await removeFromFactory(thread, factory);
           return;
         case "share-guest":
           openGuestShareDialog(threadRef);

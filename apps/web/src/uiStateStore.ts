@@ -31,6 +31,7 @@ export interface PersistedUiState {
   sidebarProjectScopeKey?: string | null;
   sidebarProjectScopeKeys?: string[];
   pullRequestMergeMethod?: string;
+  factoryTaskOrder?: string[];
 }
 
 export interface UiProjectState {
@@ -54,8 +55,13 @@ export interface UiPullRequestState {
   pullRequestMergeMethod: PullRequestMergeMethod;
 }
 
+export interface UiFactoryState {
+  /** Factory page rows the user dragged into place, by task key, first to last. */
+  factoryTaskOrder: string[];
+}
+
 export interface UiState
-  extends UiProjectState, UiThreadState, UiEndpointState, UiPullRequestState {}
+  extends UiProjectState, UiThreadState, UiEndpointState, UiPullRequestState, UiFactoryState {}
 
 const initialState: UiState = {
   projectExpandedById: {},
@@ -65,6 +71,7 @@ const initialState: UiState = {
   overlayDismissedAtById: {},
   defaultAdvertisedEndpointKey: null,
   pullRequestMergeMethod: "merge",
+  factoryTaskOrder: [],
 };
 
 const LEGACY_PROJECT_CWD_PREFERENCE_PREFIX = "legacy-project-cwd:";
@@ -154,6 +161,7 @@ export function parsePersistedState(parsed: PersistedUiState): UiState {
     pullRequestMergeMethod: isPullRequestMergeMethod(parsed.pullRequestMergeMethod)
       ? parsed.pullRequestMergeMethod
       : initialState.pullRequestMergeMethod,
+    factoryTaskOrder: sanitizeStringArray(parsed.factoryTaskOrder),
   };
 }
 
@@ -199,6 +207,7 @@ export function persistState(state: UiState): void {
             ? (state.sidebarProjectScopeKeys[0] ?? null)
             : null,
         pullRequestMergeMethod: state.pullRequestMergeMethod,
+        factoryTaskOrder: state.factoryTaskOrder,
       } satisfies PersistedUiState),
     );
     if (!legacyKeysCleanedUp) {
@@ -402,6 +411,7 @@ interface UiStateStore extends UiState {
   setDefaultAdvertisedEndpointKey: (key: string | null) => void;
   setSidebarProjectScopeKeys: (projectKeys: readonly string[]) => void;
   setPullRequestMergeMethod: (method: PullRequestMergeMethod) => void;
+  setFactoryTaskOrder: (order: readonly string[]) => void;
   setProjectExpanded: (projectIds: string | readonly string[], expanded: boolean) => void;
   reorderProjects: (
     currentProjectOrder: readonly string[],
@@ -423,6 +433,7 @@ export const useUiStateStore = create<UiStateStore>((set) => ({
   setSidebarProjectScopeKeys: (projectKeys) =>
     set((state) => setSidebarProjectScopeKeys(state, projectKeys)),
   setPullRequestMergeMethod: (method) => set((state) => setPullRequestMergeMethod(state, method)),
+  setFactoryTaskOrder: (order) => set((state) => ({ ...state, factoryTaskOrder: [...order] })),
   setProjectExpanded: (projectIds, expanded) =>
     set((state) => setProjectExpanded(state, projectIds, expanded)),
   reorderProjects: (currentProjectOrder, draggedProjectIds, targetProjectIds) =>

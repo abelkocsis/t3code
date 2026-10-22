@@ -26,6 +26,7 @@ function makeUiState(overrides: Partial<UiState> = {}): UiState {
     overlayDismissedAtById: {},
     defaultAdvertisedEndpointKey: null,
     pullRequestMergeMethod: "merge",
+    factoryTaskOrder: [],
     ...overrides,
   };
 }
@@ -148,6 +149,7 @@ describe("parsePersistedState", () => {
       defaultAdvertisedEndpointKey: "desktop-core:lan:http",
       sidebarProjectScopeKeys: [],
       pullRequestMergeMethod: "merge",
+      factoryTaskOrder: [],
     });
   });
 
@@ -236,6 +238,7 @@ describe("uiStateStore persistence", () => {
       sidebarProjectScopeKeys: [],
       sidebarProjectScopeKey: null,
       pullRequestMergeMethod: "merge",
+      factoryTaskOrder: [],
     });
     expect(parsePersistedState(persisted)).toEqual({
       ...state,
