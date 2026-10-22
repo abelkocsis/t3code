@@ -736,6 +736,12 @@ export const SETTINGS_SEARCH_ITEMS = [
     searchTerms: [msg("test voice speech model transcription recognition")],
   },
   {
+    id: "thread-details-card",
+    title: msg("Thread details card"),
+    to: "/settings/general",
+    searchTerms: [msg("details panel machine editor scripts git actions card hide toggle")],
+  },
+  {
     id: "compact-thread-rows",
     title: msg("Compact thread rows"),
     to: "/settings/general",

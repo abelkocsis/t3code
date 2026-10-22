@@ -1074,6 +1074,21 @@ export function GeneralSettingsPanel() {
             />
           }
         />
+        <SettingsRow
+          {...setting("thread-details-card")}
+          description={gt(
+            "Show the thread details card with the machine, editor, project scripts and git actions, and its toggle in the title bar.",
+          )}
+          control={
+            <Switch
+              checked={settings.threadDetailsCardEnabled}
+              onCheckedChange={(checked) =>
+                updateSettings({ threadDetailsCardEnabled: Boolean(checked) })
+              }
+              aria-label={gt("Thread details card")}
+            />
+          }
+        />
       </SettingsSection>
 
       <SettingsSection id="confirmations" title={gt("Confirmations")}>
