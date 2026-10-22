@@ -1,6 +1,7 @@
 import { msg } from "gt-react";
 import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
 import { m } from "~/i18n/messages";
+import { shellCommandPasteData } from "../../markdown-shell-commands";
 import type {
   EnvironmentProject,
   EnvironmentThreadShell,
@@ -213,7 +214,8 @@ export function useChatTerminalActions(input: ChatTerminalActionsInput) {
       worktreePath?: string | null;
       preferNewTerminal?: boolean;
       rememberAsLastInvoked?: boolean;
-      shellHistory?: "preserve" | "suppress";
+      /** Writes the command without Enter, so the user reads it at the prompt first. */
+      paste?: boolean;
     },
   ) => {
     if (!hasTerminalWriteAccess() || !activeThreadId || !activeProject || !activeThread) return;
@@ -284,8 +286,8 @@ export function useChatTerminalActions(input: ChatTerminalActionsInput) {
 
     const writeResult = await terminalActions.writeToTerminal(
       targetTerminalId,
-      options?.shellHistory === "preserve"
-        ? `${script.command}\r`
+      options?.paste
+        ? shellCommandPasteData(script.command)
         : projectScriptTerminalInput(script.command),
     );
     if (!writeResult) return;
@@ -333,7 +335,7 @@ export function useChatTerminalActions(input: ChatTerminalActionsInput) {
         icon: "play",
         runOnWorktreeCreate: false,
       },
-      { rememberAsLastInvoked: false, shellHistory: "preserve" },
+      { rememberAsLastInvoked: false, paste: true },
     );
   };
   const runShellCommandStable = useStableCallback(runShellCommand);

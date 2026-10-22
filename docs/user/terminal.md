@@ -14,6 +14,13 @@ Example for Git Bash on Windows (PowerShell, then fully quit and reopen T3 Code)
 
 > Note: Use `bin\bash.exe`, not `git-bash.exe`. Remove with `$null` to restore the default.
 
+## Paste a command from the chat
+
+A shell code block in an agent reply has a **Paste into terminal** button. It
+opens the thread's terminal and places the command at the prompt without
+running it. Read the command, then press Enter to run it. A multi-line block
+arrives as one paste, so the whole block waits in the edit buffer.
+
 ## Scrollback and navigation
 
 Each terminal retains up to **5,000 lines** and **8 MiB** of scrollback on the server.

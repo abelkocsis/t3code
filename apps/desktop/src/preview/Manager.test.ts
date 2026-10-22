@@ -644,56 +644,6 @@ describe("PreviewManager", () => {
     webviewSend.mockClear();
   });
 
-  effectIt.effect("preserves recording artifacts saved in the same millisecond", () =>
-    withManager((manager) =>
-      Effect.gen(function* () {
-<<<<<<< HEAD
-        const stored = new Map<string, Uint8Array>();
-        const save = (path: string, bytes: Uint8Array) => {
-          stored.set(path, Uint8Array.from(bytes));
-          return undefined;
-        };
-        writeFile.mockImplementationOnce(save).mockImplementationOnce(save);
-        const firstBytes = new Uint8Array([1, 2, 3]);
-        const secondBytes = new Uint8Array([4, 5, 6]);
-        const [first, second] = yield* Effect.all(
-          [
-            manager.saveRecording("tab_first", "video/webm", firstBytes),
-            manager.saveRecording("tab_second", "video/webm", secondBytes),
-          ],
-          { concurrency: "unbounded" },
-=======
-        const preview = makeFaviconWebContents();
-        fromId.mockReturnValue(preview.webContents);
-        const opened: Array<{ tabId: string; url: string; background: boolean }> = [];
-        yield* manager.subscribeOpenLinks((event) => Effect.sync(() => void opened.push(event)));
-        yield* manager.createTab("tab_links");
-        yield* manager.registerWebview("tab_links", 42);
-        const openHandler = (preview.webContents as Electron.WebContents).setWindowOpenHandler as
-          | ReturnType<typeof vi.fn>
-          | undefined;
-        const handler = openHandler?.mock.lastCall?.[0] as (
-          details: Partial<Electron.HandlerDetails>,
-        ) => { action: string };
-
-        expect(
-          handler({ url: "https://github.com/issues/1", disposition: "foreground-tab" }),
-        ).toEqual({ action: "deny" });
-        expect(handler({ url: "about:blank", disposition: "new-window" })).toEqual({
-          action: "deny",
-        });
-        handler({ url: "https://github.com/issues/2", disposition: "background-tab" });
-        yield* settle(() => opened.length === 2);
-
-        expect(preview.loadURL).not.toHaveBeenCalled();
-        expect(opened).toEqual([
-          { tabId: "tab_links", url: "https://github.com/issues/1", background: false },
-          { tabId: "tab_links", url: "https://github.com/issues/2", background: true },
-        ]);
-      }),
-    ),
-  );
-
   effectIt.effect("gives the preview guest a context menu that reaches the clipboard", () =>
     withManager((manager) =>
       Effect.gen(function* () {
@@ -748,56 +698,23 @@ describe("PreviewManager", () => {
     ),
   );
 
-  effectIt.effect("keeps preview shortcuts out of the host window", () =>
+  effectIt.effect("preserves recording artifacts saved in the same millisecond", () =>
     withManager((manager) =>
       Effect.gen(function* () {
-        const preview = makeFaviconWebContents();
-        const sendInputEvent = vi.fn();
-        const hostWebContents = { sendInputEvent, isDestroyed: () => false };
-        Object.assign(preview.webContents, { hostWebContents });
-        fromId.mockReturnValue(preview.webContents);
-        yield* manager.setMainWindow({
-          isDestroyed: () => false,
-          once: vi.fn(),
-          webContents: hostWebContents,
-        } as never);
-        yield* manager.createTab("tab_keys");
-        yield* manager.registerWebview("tab_keys", 42);
-
-        expect(
-          (preview.webContents as Electron.WebContents).setIgnoreMenuShortcuts,
-        ).toHaveBeenCalledWith(true);
-        const beforeInput = preview.listeners.get("before-input-event")!;
-        for (const control of [false, true]) {
-          for (const key of ["k", ",", "w", "j", "q", "+"]) {
-            for (const type of ["keyDown", "keyUp"]) {
-              const preventDefault = vi.fn();
-              beforeInput(
-                { preventDefault } as never,
-                { type, key, meta: !control, control, shift: key === "j", alt: false } as never,
-              );
-              yield* Effect.yieldNow;
-              expect(preventDefault).not.toHaveBeenCalled();
-              expect(
-                (preview.webContents as Electron.WebContents).setIgnoreMenuShortcuts,
-              ).toHaveBeenLastCalledWith(true);
-            }
-          }
-        }
-        expect(sendInputEvent).not.toHaveBeenCalled();
-
-        const preventDefault = vi.fn();
-        beforeInput(
-          { preventDefault } as never,
-          {
-            type: "keyDown",
-            key: "r",
-            meta: true,
-            control: false,
-            shift: false,
-            alt: false,
-          } as never,
->>>>>>> 68398e634e (fix(desktop): add a context menu to the in-app browser)
+        const stored = new Map<string, Uint8Array>();
+        const save = (path: string, bytes: Uint8Array) => {
+          stored.set(path, Uint8Array.from(bytes));
+          return undefined;
+        };
+        writeFile.mockImplementationOnce(save).mockImplementationOnce(save);
+        const firstBytes = new Uint8Array([1, 2, 3]);
+        const secondBytes = new Uint8Array([4, 5, 6]);
+        const [first, second] = yield* Effect.all(
+          [
+            manager.saveRecording("tab_first", "video/webm", firstBytes),
+            manager.saveRecording("tab_second", "video/webm", secondBytes),
+          ],
+          { concurrency: "unbounded" },
         );
 
         expect(first.path).not.toBe(second.path);
