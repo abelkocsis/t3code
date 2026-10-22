@@ -208,6 +208,8 @@ import { invalidateSettingsSecrets } from "./sourceControl/sourceControlHostSecr
 import * as DatabaseStorage from "./persistence/DatabaseStorage.ts";
 import * as StorageCleanup from "./storageCleanup.ts";
 import * as ForkThreadStateStore from "./fork/ForkThreadStateStore.ts";
+import * as StandupService from "./standup/StandupService.ts";
+import * as TodoStore from "./todos/TodoStore.ts";
 import * as TerminalManager from "./terminal/Manager.ts";
 import { makePrepareTerminalLaunch } from "./workspace/restoreMissingWorktree.ts";
 import { terminalOutputStream, withOutputWindow } from "./terminal/OutputProtocol.ts";
@@ -1483,6 +1485,8 @@ export const layerWsRpc = (
       const scratchThreadPromotion = yield* ScratchThreadPromotion.ScratchThreadPromotion;
       const eventLoopMonitor = yield* EventLoopMonitor.EventLoopMonitor;
       const threadSearch = yield* ThreadSearch.ThreadSearch;
+      const standup = yield* StandupService.StandupService;
+      const todos = yield* TodoStore.TodoStore;
 
       const providerSessionsV2 = yield* ProviderSessionManager.ProviderSessionManagerV2;
       const mcpAppRequests = yield* McpAppRequests.McpAppRequests;
@@ -2043,6 +2047,12 @@ export const layerWsRpc = (
       });
 
       const handlers = ServerWsRpcGroup.of({
+        [WS_METHODS.serverGetStandupState]: (input) => standup.getState(input),
+        [WS_METHODS.serverGenerateStandupSummary]: (input) => standup.generate(input),
+        [WS_METHODS.serverUpdateStandupItems]: (input) => standup.updateItems(input),
+        [WS_METHODS.serverSaveStandupSummary]: (input) => standup.save(input),
+        [WS_METHODS.serverGetTodoList]: () => todos.read,
+        [WS_METHODS.serverSetTodoList]: (input) => todos.write(input.items),
         [WS_METHODS.issuesList]: (input) => issues.list(input),
         [WS_METHODS.issuesDetail]: (input) => issues.detail(input),
         [WS_METHODS.issuesComments]: (input) => issues.comments(input),
