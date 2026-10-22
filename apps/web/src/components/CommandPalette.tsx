@@ -75,6 +75,7 @@ import {
   FolderIcon,
   FolderPlusIcon,
   MessageSquareDashedIcon,
+  CircleDotIcon,
   LinkIcon,
   ListChecksIcon,
   MessageSquareIcon,
@@ -184,6 +185,7 @@ import {
   useCommandPaletteMount,
   useCommandPaletteStore,
 } from "../commandPaletteStore";
+import { openIssuePicker } from "../issuePickerBus";
 import {
   PULL_REQUESTS_PANEL_REF,
   selectActiveRightPanel,
@@ -1421,6 +1423,19 @@ function OpenCommandPaletteDialog(props: {
       icon: <SquarePenIcon className={ITEM_ICON_CLASS} />,
       addonIcon: <SquarePenIcon className={ADDON_ICON_CLASS} />,
       groups: [{ value: NEW_THREAD_IN_GROUP, label: gt("Projects"), items: projectThreadItems }],
+    });
+  }
+
+  if (primaryEnvironmentId !== null) {
+    actionItems.push({
+      kind: "action",
+      value: "action:new-thread-from-issue",
+      searchTerms: ["new thread", "issue", "github", "from issue", "ticket"],
+      title: "New thread from a GitHub issue",
+      icon: <CircleDotIcon className={ITEM_ICON_CLASS} />,
+      run: async () => {
+        openIssuePicker();
+      },
     });
   }
 

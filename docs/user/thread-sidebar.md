@@ -16,6 +16,24 @@ Threads don't require a project. Pick **No project** (or press `mod+alt+n` on we
 - Git branch, worktree, and diff controls are hidden (and scratch threads are unavailable if your T3 data directory itself is inside a Git repo).
 - Choose **Turn into project** from the thread menu to promote the folder into a real project in place, then **Initialize Git** if needed.
 
+### Start from a GitHub issue
+
+To start work on one or more GitHub issues, click **From issue** in the sidebar
+or pick **New thread from a GitHub issue** in the command palette. The search
+covers every repository your GitHub account can read and starts with the open
+issues assigned to you; turn off **Assigned to me** to widen it, type
+`owner/repo` to search one repository, or paste an issue link or `owner/repo#123`
+to pick an issue directly. One thread works on one repository, so picking an
+issue from another repository starts the selection again.
+
+The next step shows the thread's first message: your instructions, then the
+issues with their full text. Edit either part. If a project already holds the
+issue's repository, the thread starts there; otherwise T3 Code clones the
+repository into your projects folder first, or you can choose **Clone a fresh
+copy** anyway. The model and effort pickers in the footer set what the thread
+starts with. This needs the GitHub CLI signed in, or a `GH_TOKEN`, on the
+server.
+
 ### Start in the background and multi-model runs
 
 - **Background start** (web/desktop): Press `Cmd+Enter` (macOS) or `Ctrl+Enter` (Windows/Linux) in a new thread to submit it and immediately open another draft with the same workspace mode and base branch.
