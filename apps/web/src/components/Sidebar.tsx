@@ -65,6 +65,7 @@ import {
   type ContextMenuSource,
   ProjectId,
   type ScopedThreadRef,
+  type ThreadFactory,
   type ThreadId,
   type SlackThreadRef,
 } from "@t3tools/contracts";
@@ -3657,6 +3658,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                           snoozeSupported={serverConfigs.has(thread.environmentId)}
                           pinningSupported={serverConfigs.has(thread.environmentId)}
                           isPinned={thread.pinnedAt != null}
+                          factory={factoryOf(thread, forkThreadStates)}
                           dropVerb={
                             dragState?.activeKey === threadKey
                               ? resolveSidebarDropVerb(dragState.activeSection, dragTargetSection)

@@ -35,6 +35,7 @@ import {
   type EnvironmentId,
   type EnvironmentMachineKind,
   type ScopedThreadRef,
+  type ThreadFactory,
 } from "@t3tools/contracts";
 
 import type { TimestampFormat } from "@t3tools/contracts/settings";
@@ -52,6 +53,7 @@ import {
   GitBranchIcon,
   MessageCircleQuestionIcon,
   PinIcon,
+  FactoryIcon,
   PinOffIcon,
   ShieldQuestionIcon,
   SquarePenIcon,
@@ -615,6 +617,8 @@ type SidebarThreadRowProps = {
   snoozeSupported: boolean;
   pinningSupported: boolean;
   isPinned: boolean;
+  /** The fork's factory row for the thread, or null for a plain thread. */
+  factory: ThreadFactory | null;
   sortable?: SortableThreadRowBag | undefined;
   dropVerb: SidebarDropVerb | null;
   dragOverPinned: boolean;
@@ -1246,6 +1250,20 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
       <SquarePenIcon aria-hidden className={draftPenClassName} />
     </SharedTooltipTrigger>
   ) : null;
+  const factoryIndicator = props.factory ? (
+    <SharedTooltipTrigger
+      render={
+        <span role="img" aria-label={gt("Factory task")} className="inline-flex shrink-0 items-center" />
+      }
+      label={
+        <>
+          <T>Factory task</T>
+        </>
+      }
+    >
+      <FactoryIcon aria-hidden className="size-3 text-muted-foreground/65" />
+    </SharedTooltipTrigger>
+  ) : null;
   const showPin =
     props.isPinned && (!sortable?.isDragging || (props.dragOverPinned && props.dropVerb === null));
   const pinIndicator = showPin ? (
@@ -1398,6 +1416,7 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
             {draftIndicator}
             {title}
             {multiline ? titleLineIcons : null}
+            {factoryIndicator}
             {pinIndicator}
             {multiline ? null : terminalStatusIcon}
             {multiline ? null : issueBadge}
@@ -1600,6 +1619,7 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
             ) : null}
             {/* Left of the status slot, the pin would slide when hover swaps the
                 label for the wider row controls. */}
+            {factoryIndicator}
             {pinIndicator}
             {props.projectDisplayName ? (
               <span
