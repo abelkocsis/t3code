@@ -1485,6 +1485,7 @@ export const layerWsRpc = (
       const scratchThreadPromotion = yield* ScratchThreadPromotion.ScratchThreadPromotion;
       const eventLoopMonitor = yield* EventLoopMonitor.EventLoopMonitor;
       const threadSearch = yield* ThreadSearch.ThreadSearch;
+      const forkThreadState = yield* ForkThreadStateStore.ForkThreadStateStore;
       const standup = yield* StandupService.StandupService;
       const todos = yield* TodoStore.TodoStore;
 
@@ -1593,7 +1594,6 @@ export const layerWsRpc = (
       const config = yield* ServerConfig.ServerConfig;
       const lifecycleEvents = yield* ServerLifecycleEvents.ServerLifecycleEvents;
       const storageCleanup = yield* StorageCleanup.StorageCleanup;
-      const forkThreadState = yield* ForkThreadStateStore.ForkThreadStateStore;
       const databaseStorage = yield* DatabaseStorage.DatabaseStorage;
       const serverSettings = yield* ServerSettings.ServerSettingsService;
       const hostEnvironment = yield* HostProcess.Environment;
@@ -2047,6 +2047,9 @@ export const layerWsRpc = (
       });
 
       const handlers = ServerWsRpcGroup.of({
+        [WS_METHODS.forkThreadStateSubscribe]: () => forkThreadState.subscribe,
+        [WS_METHODS.forkThreadSetFolder]: (input) =>
+          forkThreadState.setFolder(input.threadId, input.folderId),
         [WS_METHODS.serverGetStandupState]: (input) => standup.getState(input),
         [WS_METHODS.serverGenerateStandupSummary]: (input) => standup.generate(input),
         [WS_METHODS.serverUpdateStandupItems]: (input) => standup.updateItems(input),
@@ -2840,9 +2843,6 @@ export const layerWsRpc = (
           Effect.fnUntraced(function* (rule) {
             return yield* keybindings.removeKeybindingRule(rule);
           }),
-        [WS_METHODS.forkThreadStateSubscribe]: () => forkThreadState.subscribe,
-        [WS_METHODS.forkThreadSetFolder]: (input) =>
-          forkThreadState.setFolder(input.threadId, input.folderId),
         [WS_METHODS.serverRunStorageCleanup]: () => storageCleanup.runNow,
         [WS_METHODS.serverGetStorageCleanupReport]: () => storageCleanup.reports,
         [WS_METHODS.serverGetDatabaseStorage]: () => databaseStorage.status,

@@ -2630,8 +2630,6 @@ export const UpstreamWsRpcGroup = RpcGroup.make(
   WsServerRemoveKeybindingRpc,
   WsServerRunStorageCleanupRpc,
   WsServerGetStorageCleanupReportRpc,
-  WsForkThreadStateSubscribeRpc,
-  WsForkThreadSetFolderRpc,
   WsServerGetDatabaseStorageRpc,
   WsServerGetSettingsRpc,
   WsServerReclaimDatabaseSpaceRpc,
@@ -2862,6 +2860,8 @@ export const UpstreamWsRpcGroup = RpcGroup.make(
  * stays where upstream left it.
  */
 export const ForkWsRpcGroup = RpcGroup.make(
+  WsForkThreadStateSubscribeRpc,
+  WsForkThreadSetFolderRpc,
   WsServerGetStandupStateRpc,
   WsServerGenerateStandupSummaryRpc,
   WsServerUpdateStandupItemsRpc,
