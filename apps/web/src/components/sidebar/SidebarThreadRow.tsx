@@ -98,6 +98,10 @@ import { textDirection } from "~/textDirection";
 import { EnvironmentMachineIcon } from "../EnvironmentMachineIcon";
 import { factoryAttention, isFactoryGateUnseen } from "../factory/factory.logic";
 import {
+  isThreadAttentionUnseen,
+  resolveThreadAttention,
+} from "@t3tools/client-runtime/state/thread-attention";
+import {
   animateSidebarLayoutChanges,
   hasUnseenCompletion,
   resolveSidebarRowAccessibility,
@@ -817,6 +821,23 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
       isFactoryGateUnseen(attention.gateAt, lastVisitedAt)
     : hasUnseenCompletion({ ...thread, lastVisitedAt });
   const status = attention?.status ?? resolveSidebarRowStatus({ ...thread, lastVisitedAt });
+  // The phase behind an unseen row, so the highlight names what is waiting. Opening the
+  // thread clears it; the status label stays.
+  // A subagent's request waits on the user the same way a question does.
+  const threadAttention = attention
+    ? null
+    : resolveThreadAttention({
+        ...thread,
+        status: status === "request" ? "input" : status === "preparing" ? "working" : status,
+      });
+  const unseenPhase = attention
+    ? isUnread
+      ? "completed"
+      : null
+    : threadAttention !== null &&
+        isThreadAttentionUnseen({ attention: threadAttention, lastVisitedAt })
+      ? threadAttention.phase
+      : null;
   const lastVisitedDate = lastVisitedAt === undefined ? null : parseTimestampDate(lastVisitedAt);
   const wokeAtDate = props.wokeAt === null ? null : parseTimestampDate(props.wokeAt);
   const isWoke =
@@ -1072,6 +1093,13 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
     shouldRecede &&
       (status === "preparing" || status === "working") &&
       "opacity-70 transition-opacity hover:opacity-100 focus-within:opacity-100 motion-reduce:transition-none",
+    // An unseen row carries a bar, a wash, and a ring in the colour of what it wants.
+    unseenPhase !== null &&
+      "before:absolute before:inset-y-0 before:left-0 before:w-[4px] before:content-[''] ring-1 ring-inset",
+    unseenPhase === "waiting_for_approval" && "before:bg-warning bg-warning/15 ring-warning/35",
+    unseenPhase === "waiting_for_input" && "before:bg-info bg-info/15 ring-info/35",
+    unseenPhase === "failed" && "before:bg-error bg-error/15 ring-error/35",
+    unseenPhase === "completed" && "before:bg-success bg-success/15 ring-success/35",
     isFileDragOver && "ring-1 ring-inset ring-primary/70",
     isFileDragOver && !props.isActive && !isSelected && "bg-sidebar-row-hover",
     props.sortable?.isDragging &&
@@ -1128,7 +1156,7 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
       ref={isRegeneratingTitle ? observeVisibleAnimation : undefined}
       className={cn(
         "min-w-0 flex-1 text-start text-sm transition-opacity motion-reduce:transition-none",
-        shouldRecede ? "font-normal" : "font-medium",
+        unseenPhase !== null ? "font-semibold" : shouldRecede ? "font-normal" : "font-medium",
         isRegeneratingTitle
           ? "relative truncate text-muted-foreground"
           : variant !== "slim"
@@ -1412,7 +1440,9 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
               <span
                 className={cn(
                   "flex shrink-0 items-center transition-opacity",
-                  (!props.isActive || variantAction === "unsettle") &&
+                  // Live compact rows keep their colour; they are still the work.
+                  variantAction !== "settle" &&
+                    (!props.isActive || variantAction === "unsettle") &&
                     "opacity-40 grayscale group-focus-within/sidebar-row:opacity-100 group-focus-within/sidebar-row:grayscale-0 group-hover/sidebar-row:opacity-100 group-hover/sidebar-row:grayscale-0",
                 )}
               >
@@ -1480,8 +1510,9 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
                         </>
                       }
                     />
-                  ) : inFolder && topStatus ? (
-                    // Folder rows have no status line, so the status takes the time slot.
+                  ) : (inFolder || variantAction === "settle") && topStatus ? (
+                    // Folder rows and live compact rows have no status line, so the status
+                    // takes the time slot.
                     <span
                       className={cn(
                         "inline-flex items-center gap-1 text-xs font-medium",

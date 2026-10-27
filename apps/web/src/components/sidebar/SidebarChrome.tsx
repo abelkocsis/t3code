@@ -21,7 +21,10 @@ import {
 } from "../../navigationHistory";
 import { primaryServerKeybindingsAtom } from "../../state/server";
 import { cn } from "../../lib/utils";
+import { useThreadShells } from "../../state/entities";
 import { useIssuesSupported, usePullRequestsSupported } from "../../state/environments";
+import { useForkThreadStates } from "../../state/fork";
+import { collectFactoryTasks, countFactoryTasksWaiting } from "../factory/factory.logic";
 import { T3Wordmark } from "../T3Wordmark";
 import {
   resolveEnvironmentIdentificationPillLabel,
@@ -251,6 +254,30 @@ function SidebarUtilityItem({
   );
 }
 
+// Its own component so thread updates re-render this icon only, not the whole footer menu.
+function SidebarFactoryItem({ onClick }: { onClick: () => void }) {
+  const gt = useGT();
+  const threads = useThreadShells();
+  const states = useForkThreadStates();
+  const waiting = countFactoryTasksWaiting(collectFactoryTasks(threads, states));
+  return (
+    <SidebarUtilityItem
+      icon={<FactoryIcon />}
+      label={gt("Factory")}
+      onClick={onClick}
+      badge={waiting > 0}
+      {...(waiting > 0
+        ? {
+            badgeLabel:
+              waiting === 1
+                ? gt("Factory. 1 task waits on you")
+                : gt("Factory. {count} tasks wait on you", { count: waiting }),
+          }
+        : {})}
+    />
+  );
+}
+
 const SidebarUtilityMenu = memo(function SidebarUtilityMenu() {
   const navigate = useNavigate();
   const navigateToMainApp = useNavigateToMainApp();
@@ -342,7 +369,7 @@ const SidebarUtilityMenu = memo(function SidebarUtilityMenu() {
             label={gt("Usage")}
             onClick={handleUsageClick}
           />
-          <SidebarUtilityItem icon={<FactoryIcon />} label="Factory" onClick={handleFactoryClick} />
+          <SidebarFactoryItem onClick={handleFactoryClick} />
         </>
       )}
       <SidebarThreadUndoNotice />
