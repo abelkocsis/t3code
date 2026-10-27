@@ -618,7 +618,10 @@ export function useSettingsRestore(onRestored?: () => void) {
       ? [gt("Screen reader window title")]
       : []),
     ...(settings.usagePaceIncludesWeekends !== DEFAULT_UNIFIED_SETTINGS.usagePaceIncludesWeekends
-      ? ["Count weekends in usage pace"]
+      ? [gt("Count weekends in usage pace")]
+      : []),
+    ...(settings.usageBarsFillUsed !== DEFAULT_UNIFIED_SETTINGS.usageBarsFillUsed
+      ? [gt("Usage bars show what is used")]
       : []),
     ...(settings.responseStreamingMode !== DEFAULT_UNIFIED_SETTINGS.responseStreamingMode
       ? [gt("Response streaming")]
@@ -749,6 +752,7 @@ export function useSettingsRestore(onRestored?: () => void) {
       screenReaderAnnouncements: DEFAULT_UNIFIED_SETTINGS.screenReaderAnnouncements,
       screenReaderWindowTitle: DEFAULT_UNIFIED_SETTINGS.screenReaderWindowTitle,
       usagePaceIncludesWeekends: DEFAULT_UNIFIED_SETTINGS.usagePaceIncludesWeekends,
+      usageBarsFillUsed: DEFAULT_UNIFIED_SETTINGS.usageBarsFillUsed,
       environmentIdentificationMode: DEFAULT_UNIFIED_SETTINGS.environmentIdentificationMode,
       glassOpacity: DEFAULT_UNIFIED_SETTINGS.glassOpacity,
       panelAnimationDurationMs: DEFAULT_UNIFIED_SETTINGS.panelAnimationDurationMs,
@@ -1044,6 +1048,19 @@ export function GeneralSettingsPanel() {
                 updateSettings({ usagePaceIncludesWeekends: Boolean(checked) })
               }
               aria-label={gt("Count weekends in usage pace")}
+            />
+          }
+        />
+        <SettingsRow
+          {...setting("usage-bars-fill-used")}
+          description={gt(
+            "Usage limit bars fill with the quota you used. Off, they fill with what is left.",
+          )}
+          control={
+            <Switch
+              checked={settings.usageBarsFillUsed}
+              onCheckedChange={(checked) => updateSettings({ usageBarsFillUsed: Boolean(checked) })}
+              aria-label={gt("Usage bars show what is used")}
             />
           }
         />

@@ -521,6 +521,12 @@ export const SETTINGS_SEARCH_ITEMS = [
     searchTerms: ["limits weekly window marker pace weekday weekend saturday sunday quota"],
   },
   {
+    id: "usage-bars-fill-used",
+    title: msg("Usage bars show what is used"),
+    to: "/settings/general",
+    searchTerms: [msg("limits bar fill used spent remaining left direction quota")],
+  },
+  {
     id: "working-shelf",
     title: msg("Working section"),
     to: "/settings/general",

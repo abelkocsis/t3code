@@ -66,6 +66,18 @@ export function useLimitPaceOptions(): LimitPaceOptions {
   return { includeWeekends };
 }
 
+/** The percent a limit row shows, in the direction the user's bars fill. */
+function useLimitReading() {
+  const gt = useGT();
+  const fillUsed = usePrimarySettings((settings) => settings.usageBarsFillUsed);
+  return (window: ServerProviderUsageWindow) => {
+    const remaining = remainingPercent(window);
+    return fillUsed
+      ? gt("{used}% used", { used: 100 - remaining })
+      : gt("{remaining}% left", { remaining });
+  };
+}
+
 export function barColor(driver: ServerProvider["driver"]): string {
   const presentation = Object.values(PROVIDER_PRESENTATION).find(
     (entry) => entry.driverKind === driver,
@@ -143,31 +155,29 @@ function WindowBar({
   const gt = useGT();
   const m = useMessages();
   const paceOptions = useLimitPaceOptions();
+  const fillUsed = usePrimarySettings((settings) => settings.usageBarsFillUsed);
   const remaining = remainingPercent(window);
   const timeLeft = paceRemainingPercent(window, now, paceOptions);
-  const [barRef, paceMark] = usePaceMark(timeLeft);
+  // Filling with the quota spent, the even-spending mark moves with the time elapsed instead.
+  const filled = fillUsed ? 100 - remaining : remaining;
+  const mark = timeLeft === null ? null : fillUsed ? 100 - timeLeft : timeLeft;
+  const [barRef, paceMark] = usePaceMark(mark);
   const resetsIn = formatResetsIn(window, now, m);
   const resetsAt = window.resetsAt
     ? formatUpcomingTimestamp(window.resetsAt, timestampFormat, now, undefined, m)
     : null;
   const label = window.label;
-  const summary =
-    timeLeft === null
-      ? resetsIn
-        ? gt("{label}: {remaining}% left, {resetsIn}", { label, remaining, resetsIn })
-        : gt("{label}: {remaining}% left", { label, remaining })
-      : resetsIn
-        ? gt("{label}: {remaining}% left, {timeLeft}% of the window left, {resetsIn}", {
-            label,
-            remaining,
-            timeLeft,
-            resetsIn,
-          })
-        : gt("{label}: {remaining}% left, {timeLeft}% of the window left", {
-            label,
-            remaining,
-            timeLeft,
-          });
+  const percentText = fillUsed
+    ? gt("{filled}% used", { filled })
+    : gt("{filled}% left", { filled });
+  const markText =
+    mark === null
+      ? null
+      : fillUsed
+        ? gt("{mark}% of the window elapsed", { mark })
+        : gt("{mark}% of the window left", { mark });
+  const reading = [percentText, markText].filter(Boolean).join(" · ");
+  const summary = `${label}: ${[percentText, markText, resetsIn].filter(Boolean).join(", ")}`;
 
   return (
     <SharedTooltipTrigger
@@ -183,12 +193,8 @@ function WindowBar({
       label={
         <>
           <div className="flex flex-col gap-0.5">
-            <span className="text-foreground">
-              {timeLeft !== null
-                ? gt("{remaining}% left · {timeLeft}% of the window left", { remaining, timeLeft })
-                : gt("{remaining}% left", { remaining })}
-            </span>
-            {timeLeft !== null ? (
+            <span className="text-foreground">{reading}</span>
+            {mark !== null ? (
               <span className="text-muted-foreground">
                 <T>The line is where even spending would be.</T>
               </span>
@@ -207,10 +213,10 @@ function WindowBar({
       {/* Clip both layers so the gap exposes even a translucent composer surface. */}
       <div className="absolute inset-0" style={paceMark?.gap}>
         <div className="absolute inset-x-0 inset-y-1.5 rounded-full bg-muted" />
-        {remaining > 0 ? (
+        {filled > 0 ? (
           <div
             className="absolute inset-y-1.5 left-0 rounded-full"
-            style={{ width: `${remaining}%`, backgroundColor: color }}
+            style={{ width: `${filled}%`, backgroundColor: color }}
           />
         ) : null}
       </div>
@@ -242,6 +248,7 @@ export function LimitWindows({
   const gt = useGT();
   const m = useMessages();
   const paceOptions = useLimitPaceOptions();
+  const readLimit = useLimitReading();
   return (
     <div
       className={
@@ -258,7 +265,7 @@ export function LimitWindows({
             <span className="flex min-w-0 items-center gap-2 text-xs">
               <span className="truncate text-muted-foreground">{window.label}</span>
               <span className="ms-auto shrink-0 font-medium text-foreground tabular-nums">
-                {gt("{remaining}% left", { remaining: remainingPercent(window) })}
+                {readLimit(window)}
               </span>
             </span>
             <WindowBar color={color} window={window} now={now} />
