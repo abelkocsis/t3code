@@ -867,6 +867,13 @@ export const SETTINGS_SEARCH_ITEMS = [
     searchTerms: [msg("code factory task first message prompt template input")],
   },
   {
+    id: "daily-summary-instructions",
+    title: msg("Daily summary prompt"),
+    to: "/settings/general",
+    scope: "environment-defaults",
+    searchTerms: [msg("daily summary standup recap prompt rules instructions")],
+  },
+  {
     id: "factory-token-saving",
     title: msg("Factory token saving"),
     to: "/settings/general",

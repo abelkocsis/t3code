@@ -864,14 +864,15 @@ function AutoSettleDaysInput({
  * The prompt template is long, so it edits in a draft and commits on blur: a server round
  * trip per keystroke would make the field lag.
  */
-function FactoryPromptTemplateField({
+function PromptTemplateField({
+  label,
   value,
   onCommit,
 }: {
+  label: string;
   value: string;
   onCommit: (next: string) => void;
 }) {
-  const gt = useGT();
   const [draft, setDraft] = useState<string | null>(null);
   return (
     <Textarea
@@ -879,7 +880,7 @@ function FactoryPromptTemplateField({
       rows={8}
       value={draft ?? value}
       spellCheck={false}
-      aria-label={gt("Factory prompt template")}
+      aria-label={label}
       onChange={(event) => setDraft(event.target.value)}
       onBlur={() => {
         if (draft !== null && draft !== value) onCommit(draft);
@@ -1332,6 +1333,37 @@ export function GeneralSettingsPanel() {
           }
         />
       </SettingsSection>
+      <SettingsSection id="daily-summary" title={gt("Daily summary")}>
+        <SettingsRow
+          serverScoped
+          settingKeys={["dailySummaryInstructions"]}
+          {...setting("daily-summary-instructions")}
+          description={gt(
+            "The rules the model follows when it writes a daily summary. The output format and the day's evidence are added automatically.",
+          )}
+          resetAction={
+            settings.dailySummaryInstructions !==
+            DEFAULT_UNIFIED_SETTINGS.dailySummaryInstructions ? (
+              <SettingResetButton
+                ariaLabel={gt("Reset daily summary prompt")}
+                onClick={() =>
+                  updateSettings({
+                    dailySummaryInstructions: DEFAULT_UNIFIED_SETTINGS.dailySummaryInstructions,
+                  })
+                }
+              />
+            ) : null
+          }
+          control={
+            <PromptTemplateField
+              label={gt("Daily summary prompt")}
+              value={settings.dailySummaryInstructions}
+              onCommit={(next) => updateSettings({ dailySummaryInstructions: next })}
+            />
+          }
+        />
+      </SettingsSection>
+
       <SettingsSection id="factory" title={gt("Code factory")}>
         <SettingsRow
           serverScoped
@@ -1353,7 +1385,8 @@ export function GeneralSettingsPanel() {
             ) : null
           }
           control={
-            <FactoryPromptTemplateField
+            <PromptTemplateField
+              label={gt("Factory prompt template")}
               value={settings.factoryPromptTemplate}
               onCommit={(next) => updateSettings({ factoryPromptTemplate: next })}
             />
