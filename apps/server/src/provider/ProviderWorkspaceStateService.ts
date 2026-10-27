@@ -20,6 +20,11 @@ import { resolveClaudeHomePath } from "./Drivers/ClaudeHome.ts";
 import { deriveProviderInstanceConfigMap } from "./ProviderInstanceRegistryHydration.ts";
 import { workspaceStateLinks, type WorkspaceStateLink } from "./providerWorkspaceState.ts";
 
+class WorkspaceStateLinkError extends Schema.TaggedError<WorkspaceStateLinkError>()(
+  "WorkspaceStateLinkError",
+  { cause: Schema.Defect() },
+) {}
+
 const decodeClaudeSettings = Schema.decodeUnknownOption(ClaudeSettings);
 
 /**
@@ -87,7 +92,11 @@ export const make = Effect.gen(function* () {
       if (!(yield* fileSystem.exists(source))) return;
       if (yield* fileSystem.exists(destination)) return;
       yield* fileSystem.makeDirectory(path.dirname(destination), { recursive: true });
-      yield* Effect.tryPromise(() => NodeFSP.symlink(source, destination, linkType));
+      // Effect's FileSystem cannot make a junction, which Windows needs for a directory.
+      yield* Effect.tryPromise({
+        try: () => NodeFSP.symlink(source, destination, linkType),
+        catch: (cause) => new WorkspaceStateLinkError({ cause }),
+      });
       yield* Effect.logDebug("carried provider state into a new workspace", {
         driver: input.link.driver,
         state: input.link.label,

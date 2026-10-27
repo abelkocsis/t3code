@@ -2153,6 +2153,11 @@ export default function ChatView(props: ChatViewProps) {
     useRightPanelStore.getState().toggle(activeThreadRef, "standup");
   };
   const addStandupSurfaceStable = useStableCallback(addStandupSurface);
+  const addInstructionsSurface = () => {
+    if (!activeThreadRef) return;
+    useRightPanelStore.getState().toggle(activeThreadRef, "instructions");
+  };
+  const addInstructionsSurfaceStable = useStableCallback(addInstructionsSurface);
   // The thread's own change request, placed against the project it belongs to. Without a
   // project there is nothing to resolve it against, so the caller falls back to the browser.
   const activeProjectRepository = sourceControlClients.repositorySelector(
@@ -3505,6 +3510,12 @@ export default function ChatView(props: ChatViewProps) {
             : undefined,
       }}
       issuesSupported={serverConfig?.environment.capabilities.issues === true}
+      instructions={{
+        instanceId: activeProviderInstanceId,
+        driver: selectedProvider ?? null,
+        workspaceRoot: activeWorkspaceRoot ?? null,
+        worktreeBranch: activeThreadWorktreePath === null ? null : (activeThread.branch ?? null),
+      }}
       files={{
         projectId: activeProject?.id,
         projectName: activeProject?.title ?? null,
@@ -4315,6 +4326,7 @@ export default function ChatView(props: ChatViewProps) {
           onAddSideChat={sideChatsOffered ? openSideChatStable : undefined}
           onAddTodo={addTodoSurfaceStable}
           onAddStandup={addStandupSurfaceStable}
+          onAddInstructions={addInstructionsSurfaceStable}
           browserAvailable={canOperatePreview && browserAvailable}
           terminalAvailable={activeProject !== null && canOperateTerminal}
           diffAvailable={isServerThread && diffAvailable}

@@ -35,6 +35,7 @@ const RIGHT_PANEL_KINDS = [
   "linked-thread",
   "todo",
   "standup",
+  "instructions",
 ] as const;
 export type RightPanelKind = (typeof RIGHT_PANEL_KINDS)[number];
 
@@ -115,7 +116,9 @@ export type RightPanelSurface =
   | LinkedThreadSurface
   /** Environment-wide panels: the same list and summary on every thread of a server. */
   | { id: "todo"; kind: "todo" }
-  | { id: "standup"; kind: "standup" };
+  | { id: "standup"; kind: "standup" }
+  /** The thread provider's instructions file, in the checkout or in the provider's home. */
+  | { id: "instructions"; kind: "instructions" };
 
 export type ThreadSurface = { id: `thread:${string}`; kind: "thread"; threadId: ThreadId };
 
@@ -309,6 +312,8 @@ const singletonSurface = (
       return { id: "todo", kind };
     case "standup":
       return { id: "standup", kind };
+    case "instructions":
+      return { id: "instructions", kind };
   }
 };
 

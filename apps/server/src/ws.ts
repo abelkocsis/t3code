@@ -211,6 +211,7 @@ import * as ForkThreadStateStore from "./fork/ForkThreadStateStore.ts";
 import * as SlackReplyService from "./slack/SlackReplyService.ts";
 import * as StandupService from "./standup/StandupService.ts";
 import * as TodoStore from "./todos/TodoStore.ts";
+import * as AgentInstructionsService from "./fork/AgentInstructionsService.ts";
 import * as TerminalManager from "./terminal/Manager.ts";
 import { makePrepareTerminalLaunch } from "./workspace/restoreMissingWorktree.ts";
 import { terminalOutputStream, withOutputWindow } from "./terminal/OutputProtocol.ts";
@@ -1491,6 +1492,7 @@ export const layerWsRpc = (
       const slackReplies = yield* SlackReplyService.SlackReplyService;
       const standup = yield* StandupService.StandupService;
       const todos = yield* TodoStore.TodoStore;
+      const agentInstructions = yield* AgentInstructionsService.AgentInstructionsService;
 
       const providerSessionsV2 = yield* ProviderSessionManager.ProviderSessionManagerV2;
       const mcpAppRequests = yield* McpAppRequests.McpAppRequests;
@@ -2065,6 +2067,10 @@ export const layerWsRpc = (
         [WS_METHODS.serverSaveStandupSummary]: (input) => standup.save(input),
         [WS_METHODS.serverGetTodoList]: () => todos.read,
         [WS_METHODS.serverSetTodoList]: (input) => todos.write(input.items),
+        [WS_METHODS.forkReadGlobalAgentInstructions]: (input) =>
+          agentInstructions.readGlobal(input.instanceId),
+        [WS_METHODS.forkWriteGlobalAgentInstructions]: (input) =>
+          agentInstructions.writeGlobal(input.instanceId, input.contents),
         [WS_METHODS.issuesList]: (input) => issues.list(input),
         [WS_METHODS.issuesDetail]: (input) => issues.detail(input),
         [WS_METHODS.issuesComments]: (input) => issues.comments(input),
