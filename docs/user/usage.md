@@ -41,7 +41,7 @@ Usage aggregates history across Codex, Claude Code, Grok Build, OpenCode, Antigr
   - Pure API-key accounts generally do not report subscription limits.
 - **Mobile widget**: Add the **Subscription usage** widget on iOS or Android to monitor Codex and Claude quotas from your home screen.
 - **Pace**: A line across each bar marks where even spending would be, and the pace icon compares your spend against it. By default the line crosses a weekly window over all seven days. If you do not work weekends, turn off **Count weekends in usage pace** in **Settings → General**. The line then advances only from Monday to Friday, so it holds still over the weekend.
-- **Bar direction**: Each account's bars fill with the quota you used. To fill them with what is left instead, turn off **Usage bars show what is used** in **Settings → General**. The pooled bars always show what is left.
+- **Bar direction**: Each account's bars fill with the quota left. To fill them with the quota you used instead, turn on **Usage bars show what is used** in **Settings → General**. The pooled bars always show what is left.
 
 ## Connect a CLIProxyAPI hub
 

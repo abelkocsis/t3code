@@ -1054,7 +1054,7 @@ export function GeneralSettingsPanel() {
         <SettingsRow
           {...setting("usage-bars-fill-used")}
           description={gt(
-            "Usage limit bars fill with the quota you used. Off, they fill with what is left.",
+            "Usage limit bars fill with the quota you used. Off, they fill with what is left, as upstream does.",
           )}
           control={
             <Switch
