@@ -88,6 +88,18 @@ The server automatically links open PRs matching an unsettled thread's branch. O
 - **Command palette** (`Cmd/Ctrl+K`): Searches threads across connected environments by title, branch, PR, project, and message contents (use `"exact phrase"` for exact matches). On mobile, use the thread list search (or `Cmd+K` on iPad with a keyboard).
 - **Copy reference**: Copies the linked PR URL if one exists, otherwise a thread link that pastes into any composer as a thread chip. Use **Copy → Thread** (or **Copy thread** on mobile) to force a thread link, or **Thread ID** for scripts and the `t3` CLI.
 
+## Share a thread as a file
+
+On web and desktop, right-click a thread and choose **Export**, or search the
+command palette for "export". **For a human** saves your messages and the agent's
+answers as readable Markdown. **For an agent** also saves the branch, worktree,
+pull requests, model, plans, the latest to-do list, and a short record of commands
+and file changes, so another agent can continue the work. Long command output is
+shortened and file diffs are left out, so the receiving agent should read the
+branch itself. Attachments appear by name only.
+
+An export is a copy at that moment. T3 Code cannot import it back as a thread.
+
 ## Usage limits, subagents, and thread details
 
 - **Usage limits**: When a provider hits a rate/usage limit (**Limited**), press **Resume** in an empty composer after reset (or send a message). If the provider reports a reset time, choose **Resume at reset** or **Snooze until reset**—or enable defaults in **Settings → Threads** (**Resume after usage limits** / **Snooze until limits reset**).

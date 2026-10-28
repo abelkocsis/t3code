@@ -31,6 +31,9 @@ export type ThreadActionMenuId =
   | "copy-branch"
   | "copy-thread"
   | "copy-thread-id"
+  | "export"
+  | "export-human"
+  | "export-agent"
   | "factory:add"
   | "factory:remove"
   | "slack-thread"
@@ -160,6 +163,9 @@ export function threadActionRequiresOperate(action: ThreadActionMenuId): boolean
     "copy-branch",
     "copy-thread",
     "copy-thread-id",
+    "export",
+    "export-human",
+    "export-agent",
   ].includes(action);
 }
 
@@ -345,6 +351,15 @@ export function buildThreadActionMenuItems(
           icon: "message-square",
         },
         { id: "copy-thread-id", label: resolve(msg("Thread ID")), icon: "hash" },
+      ],
+    },
+    {
+      id: "export",
+      label: resolve(msg("Export", { $context: "submenu to save the thread as a file" })),
+      icon: "download",
+      children: [
+        { id: "export-human", label: resolve(msg("For a human…")) },
+        { id: "export-agent", label: resolve(msg("For an agent…")) },
       ],
     },
     { id: "project-settings", label: resolve(msg("Project settings")), icon: "settings" },

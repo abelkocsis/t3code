@@ -64,6 +64,7 @@ import { useLocation, useNavigate } from "@tanstack/react-router";
 import {
   ArrowLeftIcon,
   BugIcon,
+  DownloadIcon,
   ExternalLinkIcon,
   CalendarDaysIcon,
   ScrollTextIcon,
@@ -109,6 +110,7 @@ import type { LegendListRef } from "@legendapp/list/react";
 import { useAtomValue } from "@effect/atom-react";
 
 import { isDesktopLocalConnectionTarget } from "../connection/desktopLocal";
+import { useExportThread } from "../hooks/useExportThread";
 import { useDesktopLocalBootstraps } from "../connection/useDesktopLocalBootstraps";
 import { useHandleNewThread } from "../hooks/useHandleNewThread";
 import { useOpenPanelPullRequestUrl } from "../hooks/useOpenPanelPullRequestUrl";
@@ -769,6 +771,7 @@ function OpenCommandPaletteDialog(props: {
   const supportsThreadFind =
     environments.find((environment) => environment.environmentId === activeThread?.environmentId)
       ?.serverConfig?.threadFind === true;
+  const exportThread = useExportThread();
   const currentProjectEnvironmentId =
     activeThread?.environmentId ?? activeDraftThread?.environmentId ?? null;
   const currentProjectId = activeThread?.projectId ?? activeDraftThread?.projectId ?? null;
@@ -1447,6 +1450,27 @@ function OpenCommandPaletteDialog(props: {
       icon: <BugIcon className={ITEM_ICON_CLASS} />,
       run: () => startTriage(triageEnvironmentId),
     });
+  }
+
+  if (activeThread) {
+    actionItems.push(
+      {
+        kind: "action",
+        value: "action:export-thread-human",
+        title: gt("Export thread for a human"),
+        searchTerms: ["export", "share", "save", "transcript", "markdown", "download"],
+        icon: <DownloadIcon className={ITEM_ICON_CLASS} />,
+        run: () => exportThread(activeThread, "human"),
+      },
+      {
+        kind: "action",
+        value: "action:export-thread-agent",
+        title: gt("Export thread for an agent"),
+        searchTerms: ["export", "share", "save", "handoff", "transcript", "markdown", "download"],
+        icon: <DownloadIcon className={ITEM_ICON_CLASS} />,
+        run: () => exportThread(activeThread, "agent"),
+      },
+    );
   }
 
   if (activeThreadKey !== null && supportsThreadFind) {
