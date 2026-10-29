@@ -1,3 +1,4 @@
+import { BITSAFE_SETTING_LOCATIONS } from "./bitsafeSettingCatalog";
 import { HOSTED_APP_CHANNEL } from "~/branding";
 import { isElectron } from "~/env";
 import { isMacPlatform, isWindowsPlatform, normalizeSearchText } from "~/lib/utils";
@@ -18,6 +19,7 @@ import { commandLabel } from "./KeybindingsSettings.logic";
 import type { ResolvedSettingsScope } from "./settingsScope";
 
 export type SettingsPath =
+  | "/settings/bitsafe"
   | "/settings/projects"
   | "/settings/general"
   | "/settings/diagnostics"
@@ -112,6 +114,7 @@ export const SETTINGS_SECTION_LABELS: Readonly<Record<SettingsPath, string>> = {
   "/settings/scheduled-tasks": msg("Scheduled tasks"),
   "/settings/source-control": msg("Source control & issues"),
   "/settings/worktrees": msg("Worktrees"),
+  "/settings/bitsafe": msg("BitSafe"),
   "/settings/connections": msg("Environments"),
   "/settings/access": msg("Sharing & access"),
   "/settings/secrets": msg("Secrets"),
@@ -150,6 +153,7 @@ const ALL_SETTINGS_NAV_GROUPS: ReadonlyArray<SettingsNavGroup> = [
       "/settings/keybindings",
       "/settings/voice",
       "/settings/snap-shot",
+      "/settings/bitsafe",
     ],
   },
   {
@@ -893,6 +897,13 @@ export const SETTINGS_SEARCH_ITEMS = [
     searchTerms: [msg("code factory pull request browser panel open")],
   },
   {
+    id: "factory-ignore-ci-enabled",
+    title: msg("Enable Ignore CI in Code Factory"),
+    to: "/settings/general",
+    scope: "environment-defaults",
+    searchTerms: [msg("factory ignore ci checks failures bypass")],
+  },
+  {
     id: "proactive-panels",
     title: msg("Open pull requests and changes panels proactively"),
     to: "/settings/diffs",
@@ -903,8 +914,8 @@ export const SETTINGS_SEARCH_ITEMS = [
   {
     id: "pull-request-auto-merge",
     title: msg("Pull request auto-merge"),
-    to: "/settings/general",
-    searchTerms: ["pull request pr merge automatically auto merge blocked button"],
+    to: "/settings/diffs",
+    searchTerms: [msg("pull request pr merge automatically auto merge blocked button")],
   },
   {
     id: "skills-in-slash-menu",
@@ -1621,6 +1632,7 @@ export type SettingsSearchItemId = (typeof SETTINGS_SEARCH_ITEMS)[number]["id"];
 const SEARCH_ITEMS_BY_ID = new Map(SETTINGS_SEARCH_ITEMS.map((item) => [item.id, item] as const));
 
 const SETTINGS_CATEGORY_SCOPES: Readonly<Record<SettingsPath, SettingsSearchScope | null>> = {
+  "/settings/bitsafe": null,
   "/settings/diagnostics": "environment",
   "/settings/projects": "project",
   "/settings/general": null,
@@ -1814,6 +1826,7 @@ export function searchSettings(
       const title = normalizeSearchText(decodeMsg(item.title));
       const fields = [
         title,
+        ...(BITSAFE_SETTING_LOCATIONS[item.id] ? ["bitsafe feature"] : []),
         normalizeSearchText(SETTINGS_SECTION_LABELS[item.to]),
         // The labels as displayed, so search also works in the active language.
         normalizeSearchText(translate(item.title)),

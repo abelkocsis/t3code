@@ -2,9 +2,7 @@ import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
 import { m as resolveMessage } from "~/i18n/messages";
 import { useAtomValue } from "@effect/atom-react";
 import { NotificationSettings } from "./NotificationSettings";
-import { OverlaySettings } from "./OverlaySettings";
-import { UpstreamReleaseSection } from "./UpstreamReleaseSection";
-import { QuickRepliesSettings } from "./QuickRepliesSettings";
+import { BitSafeGeneralSettings } from "./BitSafeGeneralSettings";
 import { PRIVACY_POLICY_URL } from "../../legalLinks";
 import { CheckIcon } from "lucide-react";
 import { msg, T, useGT, useMessages } from "gt-react";
@@ -96,7 +94,6 @@ import { Input } from "../ui/input";
 import { Select, SelectItem, SelectPopup, SelectTrigger, SelectValue } from "../ui/select";
 import { Switch } from "../ui/switch";
 import { ScopedSwitch } from "./ScopedSwitch";
-import { Textarea } from "../ui/textarea";
 import { stackedThreadToast, toastManager } from "../ui/toast";
 import { Tooltip, TooltipPopup, TooltipTrigger } from "../ui/tooltip";
 import {
@@ -864,35 +861,6 @@ function AutoSettleDaysInput({
   );
 }
 
-/**
- * The prompt template is long, so it edits in a draft and commits on blur: a server round
- * trip per keystroke would make the field lag.
- */
-function PromptTemplateField({
-  label,
-  value,
-  onCommit,
-}: {
-  label: string;
-  value: string;
-  onCommit: (next: string) => void;
-}) {
-  const [draft, setDraft] = useState<string | null>(null);
-  return (
-    <Textarea
-      className="w-full sm:w-96"
-      rows={8}
-      value={draft ?? value}
-      spellCheck={false}
-      aria-label={label}
-      onChange={(event) => setDraft(event.target.value)}
-      onBlur={() => {
-        if (draft !== null && draft !== value) onCommit(draft);
-        setDraft(null);
-      }}
-    />
-  );
-}
 
 export function GeneralSettingsPanel() {
   const gt = useGT();
@@ -927,6 +895,7 @@ export function GeneralSettingsPanel() {
             />
           }
         />
+        <BitSafeGeneralSettings section="desktop" />
       </SettingsSection>
 
       <SettingsSection id="sidebar" title={gt("Sidebar")}>
@@ -1036,77 +1005,7 @@ export function GeneralSettingsPanel() {
             />
           }
         />
-        <SettingsRow
-          {...setting("usage-pace-weekends")}
-          description={gt(
-            "The even-spending mark on a weekly limit follows the whole week. Off, it only advances Monday to Friday.",
-          )}
-          control={
-            <Switch
-              checked={settings.usagePaceIncludesWeekends}
-              onCheckedChange={(checked) =>
-                updateSettings({ usagePaceIncludesWeekends: Boolean(checked) })
-              }
-              aria-label={gt("Count weekends in usage pace")}
-            />
-          }
-        />
-        <SettingsRow
-          {...setting("usage-bars-fill-used")}
-          description={gt(
-            "Usage limit bars fill with the quota you used. Off, they fill with what is left, as upstream does.",
-          )}
-          control={
-            <Switch
-              checked={settings.usageBarsFillUsed}
-              onCheckedChange={(checked) => updateSettings({ usageBarsFillUsed: Boolean(checked) })}
-              aria-label={gt("Usage bars show what is used")}
-            />
-          }
-        />
-        <SettingsRow
-          {...setting("compact-thread-rows")}
-          description={gt(
-            "Show every thread as a one-line row. Off, live threads keep the full card with branch and change counts.",
-          )}
-          resetAction={
-            settings.sidebarCompactThreadRows !==
-            DEFAULT_UNIFIED_SETTINGS.sidebarCompactThreadRows ? (
-              <SettingResetButton
-                ariaLabel={gt("Reset compact thread rows")}
-                onClick={() =>
-                  updateSettings({
-                    sidebarCompactThreadRows: DEFAULT_UNIFIED_SETTINGS.sidebarCompactThreadRows,
-                  })
-                }
-              />
-            ) : null
-          }
-          control={
-            <Switch
-              checked={settings.sidebarCompactThreadRows}
-              onCheckedChange={(checked) =>
-                updateSettings({ sidebarCompactThreadRows: Boolean(checked) })
-              }
-              aria-label={gt("Compact thread rows")}
-            />
-          }
-        />
-        <SettingsRow
-          {...setting("thread-details-card")}
-          description={gt(
-            "Show the thread details card with the machine, editor, project scripts and git actions, and its toggle in the title bar.",
-          )}
-          control={
-            <Switch
-              checked={settings.threadDetailsCardEnabled}
-              onCheckedChange={(checked) =>
-                updateSettings({ threadDetailsCardEnabled: Boolean(checked) })
-              }
-              aria-label={gt("Thread details card")}
-            />
-          }
-        />
+        <BitSafeGeneralSettings section="organization" />
       </SettingsSection>
 
       <SettingsSection id="confirmations" title={gt("Confirmations")}>
@@ -1255,6 +1154,7 @@ export function GeneralSettingsPanel() {
             }
           />
         ) : null}
+        <BitSafeGeneralSettings section="organization" />
       </SettingsSection>
 
       <SettingsSection id="display" title={gt("Display")}>
@@ -1302,8 +1202,7 @@ export function GeneralSettingsPanel() {
             </Select>
           }
         />
-        <OverlaySettings />
-        <QuickRepliesSettings />
+        <BitSafeGeneralSettings section="desktop" />
         <SettingsRow
           {...setting("time-format")}
           description={<T>System default follows your browser or OS clock preference.</T>}
@@ -1351,123 +1250,10 @@ export function GeneralSettingsPanel() {
         />
       </SettingsSection>
       <SettingsSection id="daily-summary" title={gt("Daily summary")}>
-        <SettingsRow
-          serverScoped
-          settingKeys={["dailySummaryInstructions"]}
-          {...setting("daily-summary-instructions")}
-          description={gt(
-            "The rules the model follows when it writes a daily summary. The output format and the day's evidence are added automatically.",
-          )}
-          resetAction={
-            settings.dailySummaryInstructions !==
-            DEFAULT_UNIFIED_SETTINGS.dailySummaryInstructions ? (
-              <SettingResetButton
-                ariaLabel={gt("Reset daily summary prompt")}
-                onClick={() =>
-                  updateSettings({
-                    dailySummaryInstructions: DEFAULT_UNIFIED_SETTINGS.dailySummaryInstructions,
-                  })
-                }
-              />
-            ) : null
-          }
-          control={
-            <PromptTemplateField
-              label={gt("Daily summary prompt")}
-              value={settings.dailySummaryInstructions}
-              onCommit={(next) => updateSettings({ dailySummaryInstructions: next })}
-            />
-          }
-        />
+        <BitSafeGeneralSettings section="text-generation" />
       </SettingsSection>
-
       <SettingsSection id="factory" title={gt("Code factory")}>
-        <SettingsRow
-          serverScoped
-          settingKeys={["factoryPromptTemplate"]}
-          {...setting("factory-prompt-template")}
-          description={gt(
-            "The first message of a factory task. {{input}} stands for the task input.",
-          )}
-          resetAction={
-            settings.factoryPromptTemplate !== DEFAULT_UNIFIED_SETTINGS.factoryPromptTemplate ? (
-              <SettingResetButton
-                ariaLabel={gt("Reset factory prompt template to default")}
-                onClick={() =>
-                  updateSettings({
-                    factoryPromptTemplate: DEFAULT_UNIFIED_SETTINGS.factoryPromptTemplate,
-                  })
-                }
-              />
-            ) : null
-          }
-          control={
-            <PromptTemplateField
-              label={gt("Factory prompt template")}
-              value={settings.factoryPromptTemplate}
-              onCommit={(next) => updateSettings({ factoryPromptTemplate: next })}
-            />
-          }
-        />
-        <SettingsRow
-          serverScoped
-          settingKeys={["factoryTokenSaving"]}
-          {...setting("factory-token-saving")}
-          description={gt(
-            "Keep watching pull requests and CI, but hold CI fixes, review replies, and rebases until you start them from the Factory page.",
-          )}
-          resetAction={
-            settings.factoryTokenSaving !== DEFAULT_UNIFIED_SETTINGS.factoryTokenSaving ? (
-              <SettingResetButton
-                ariaLabel={gt("Reset factory token saving to default")}
-                onClick={() =>
-                  updateSettings({
-                    factoryTokenSaving: DEFAULT_UNIFIED_SETTINGS.factoryTokenSaving,
-                  })
-                }
-              />
-            ) : null
-          }
-          control={
-            <ScopedSwitch
-              settingKeys={["factoryTokenSaving"]}
-              checked={settings.factoryTokenSaving}
-              onCheckedChange={(checked) =>
-                updateSettings({ factoryTokenSaving: Boolean(checked) })
-              }
-              aria-label={gt("Factory token saving")}
-            />
-          }
-        />
-        <SettingsRow
-          {...setting("factory-pull-request-opens-in-browser")}
-          description={gt(
-            "Open a factory task's pull request in the browser instead of the thread's panel.",
-          )}
-          resetAction={
-            settings.factoryPullRequestOpensInBrowser !==
-            DEFAULT_UNIFIED_SETTINGS.factoryPullRequestOpensInBrowser ? (
-              <SettingResetButton
-                ariaLabel={gt("Reset factory pull request target to default")}
-                onClick={() =>
-                  updateSettings({
-                    factoryPullRequestOpensInBrowser:
-                      DEFAULT_UNIFIED_SETTINGS.factoryPullRequestOpensInBrowser,
-                  })
-                }
-              />
-            ) : null
-          }
-          control={
-            <Switch
-              checked={settings.factoryPullRequestOpensInBrowser}
-              onCheckedChange={(checked) =>
-                updateSettings({ factoryPullRequestOpensInBrowser: Boolean(checked) })
-              }
-              aria-label={gt("Open factory pull requests in the browser")}
-            />
-          }
-        />
+        <BitSafeGeneralSettings section="factory" />
       </SettingsSection>
     </SettingsPageContainer>
   );
@@ -1491,35 +1277,6 @@ export function ChatSettingsPanel() {
   return (
     <SettingsPageContainer>
       <SettingsSection id="composer" title={gt("Composer")}>
-        <SettingsRow
-          {...setting("pull-request-auto-merge")}
-          description={gt(
-            "Offer auto-merge on pull requests whose merge is still blocked. An auto-merge that is already on always shows.",
-          )}
-          resetAction={
-            settings.pullRequestAutoMergeEnabled !==
-            DEFAULT_UNIFIED_SETTINGS.pullRequestAutoMergeEnabled ? (
-              <SettingResetButton
-                ariaLabel={gt("Reset pull request auto-merge to default")}
-                onClick={() =>
-                  updateSettings({
-                    pullRequestAutoMergeEnabled:
-                      DEFAULT_UNIFIED_SETTINGS.pullRequestAutoMergeEnabled,
-                  })
-                }
-              />
-            ) : null
-          }
-          control={
-            <Switch
-              checked={settings.pullRequestAutoMergeEnabled}
-              onCheckedChange={(checked) =>
-                updateSettings({ pullRequestAutoMergeEnabled: Boolean(checked) })
-              }
-              aria-label={gt("Pull request auto-merge")}
-            />
-          }
-        />
         <SettingsRow
           {...setting("composer-rich-text")}
           description={gt("Show formatted Markdown as you type.")}
@@ -1740,6 +1497,7 @@ export function ChatSettingsPanel() {
             </Select>
           }
         />
+        <BitSafeGeneralSettings section="behavior" />
       </SettingsSection>
 
       <SettingsSection id="activity" title={gt("Activity")}>
@@ -2118,6 +1876,7 @@ export function DiffsSettingsPanel() {
           }
         />
         <PullRequestLinksOpenInAppSetting />
+        <BitSafeGeneralSettings section="behavior" />
       </SettingsSection>
     </SettingsPageContainer>
   );
@@ -2731,7 +2490,7 @@ export function MaintenanceSettingsPanel() {
             />
           }
         />
-        <UpstreamReleaseSection />
+        <BitSafeGeneralSettings section="about" />
       </SettingsSection>
 
       <SettingsSection id="background" title={gt("Background activity")}>

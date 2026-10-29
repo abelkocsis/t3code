@@ -1,0 +1,328 @@
+import { useState } from "react";
+import { useGT } from "gt-react";
+import { DEFAULT_UNIFIED_SETTINGS } from "@t3tools/contracts/settings";
+import { Switch } from "../ui/switch";
+import { Textarea } from "../ui/textarea";
+import { SettingsRow, SettingResetButton } from "./settingsLayout";
+import { useSearchableSetting } from "./settingsSearch";
+import { useScopedSettings, useUpdateScopedSettings } from "./useScopedSettings";
+import { ScopedSwitch } from "./ScopedSwitch";
+import { OverlaySettings } from "./OverlaySettings";
+import { UpstreamReleaseSection } from "./UpstreamReleaseSection";
+import { QuickRepliesSettings } from "./QuickRepliesSettings";
+
+/**
+ * The prompt template is long, so it edits in a draft and commits on blur: a server round
+ * trip per keystroke would make the field lag.
+ */
+function PromptTemplateField({
+  label,
+  value,
+  onCommit,
+}: {
+  label: string;
+  value: string;
+  onCommit: (next: string) => void;
+}) {
+  const [draft, setDraft] = useState<string | null>(null);
+  return (
+    <Textarea
+      className="w-full sm:w-96"
+      rows={8}
+      value={draft ?? value}
+      spellCheck={false}
+      aria-label={label}
+      onChange={(event) => setDraft(event.target.value)}
+      onBlur={() => {
+        if (draft !== null && draft !== value) onCommit(draft);
+        setDraft(null);
+      }}
+    />
+  );
+}
+
+/** The fork's own settings rows, placed in their upstream sections and on the BitSafe page. */
+export function BitSafeGeneralSettings({
+  section,
+}: {
+  section: "organization" | "behavior" | "text-generation" | "factory" | "desktop" | "about";
+}) {
+  const gt = useGT();
+  const setting = useSearchableSetting();
+  const settings = useScopedSettings();
+  const updateSettings = useUpdateScopedSettings();
+  switch (section) {
+    case "organization":
+      return (
+        <>
+          <SettingsRow
+            {...setting("usage-pace-weekends")}
+            description={gt(
+              "The even-spending mark on a weekly limit follows the whole week. Off, it only advances Monday to Friday.",
+            )}
+            control={
+              <Switch
+                checked={settings.usagePaceIncludesWeekends}
+                onCheckedChange={(checked) =>
+                  updateSettings({ usagePaceIncludesWeekends: Boolean(checked) })
+                }
+                aria-label={gt("Count weekends in usage pace")}
+              />
+            }
+          />
+          <SettingsRow
+            {...setting("usage-bars-fill-used")}
+            description={gt(
+              "Usage limit bars fill with the quota you used. Off, they fill with what is left, as upstream does.",
+            )}
+            control={
+              <Switch
+                checked={settings.usageBarsFillUsed}
+                onCheckedChange={(checked) =>
+                  updateSettings({ usageBarsFillUsed: Boolean(checked) })
+                }
+                aria-label={gt("Usage bars show what is used")}
+              />
+            }
+          />
+          <SettingsRow
+            {...setting("compact-thread-rows")}
+            description={gt(
+              "Show every thread as a one-line row. Off, live threads keep the full card with branch and change counts.",
+            )}
+            resetAction={
+              settings.sidebarCompactThreadRows !==
+              DEFAULT_UNIFIED_SETTINGS.sidebarCompactThreadRows ? (
+                <SettingResetButton
+                  ariaLabel={gt("Reset compact thread rows")}
+                  onClick={() =>
+                    updateSettings({
+                      sidebarCompactThreadRows: DEFAULT_UNIFIED_SETTINGS.sidebarCompactThreadRows,
+                    })
+                  }
+                />
+              ) : null
+            }
+            control={
+              <Switch
+                checked={settings.sidebarCompactThreadRows}
+                onCheckedChange={(checked) =>
+                  updateSettings({ sidebarCompactThreadRows: Boolean(checked) })
+                }
+                aria-label={gt("Compact thread rows")}
+              />
+            }
+          />
+          <SettingsRow
+            {...setting("thread-details-card")}
+            description={gt(
+              "Show the thread details card with the machine, editor, project scripts and git actions, and its toggle in the title bar.",
+            )}
+            control={
+              <Switch
+                checked={settings.threadDetailsCardEnabled}
+                onCheckedChange={(checked) =>
+                  updateSettings({ threadDetailsCardEnabled: Boolean(checked) })
+                }
+                aria-label={gt("Thread details card")}
+              />
+            }
+          />
+        </>
+      );
+    case "behavior":
+      return (
+        <SettingsRow
+          {...setting("pull-request-auto-merge")}
+          description={gt(
+            "Offer auto-merge on pull requests whose merge is still blocked. An auto-merge that is already on always shows.",
+          )}
+          resetAction={
+            settings.pullRequestAutoMergeEnabled !==
+            DEFAULT_UNIFIED_SETTINGS.pullRequestAutoMergeEnabled ? (
+              <SettingResetButton
+                ariaLabel={gt("Reset pull request auto-merge to default")}
+                onClick={() =>
+                  updateSettings({
+                    pullRequestAutoMergeEnabled:
+                      DEFAULT_UNIFIED_SETTINGS.pullRequestAutoMergeEnabled,
+                  })
+                }
+              />
+            ) : null
+          }
+          control={
+            <Switch
+              checked={settings.pullRequestAutoMergeEnabled}
+              onCheckedChange={(checked) =>
+                updateSettings({ pullRequestAutoMergeEnabled: Boolean(checked) })
+              }
+              aria-label={gt("Pull request auto-merge")}
+            />
+          }
+        />
+      );
+    case "text-generation":
+      return (
+        <SettingsRow
+          serverScoped
+          settingKeys={["dailySummaryInstructions"]}
+          {...setting("daily-summary-instructions")}
+          description={gt(
+            "The rules the model follows when it writes a daily summary. The output format and the day's evidence are added automatically.",
+          )}
+          resetAction={
+            settings.dailySummaryInstructions !==
+            DEFAULT_UNIFIED_SETTINGS.dailySummaryInstructions ? (
+              <SettingResetButton
+                ariaLabel={gt("Reset daily summary prompt")}
+                onClick={() =>
+                  updateSettings({
+                    dailySummaryInstructions: DEFAULT_UNIFIED_SETTINGS.dailySummaryInstructions,
+                  })
+                }
+              />
+            ) : null
+          }
+          control={
+            <PromptTemplateField
+              label={gt("Daily summary prompt")}
+              value={settings.dailySummaryInstructions}
+              onCommit={(next) => updateSettings({ dailySummaryInstructions: next })}
+            />
+          }
+        />
+      );
+    case "factory":
+      return (
+        <>
+          <SettingsRow
+            serverScoped
+            settingKeys={["factoryPromptTemplate"]}
+            {...setting("factory-prompt-template")}
+            description={gt(
+              "The first message of a factory task. {{input}} stands for the task input.",
+            )}
+            resetAction={
+              settings.factoryPromptTemplate !== DEFAULT_UNIFIED_SETTINGS.factoryPromptTemplate ? (
+                <SettingResetButton
+                  ariaLabel={gt("Reset factory prompt template")}
+                  onClick={() =>
+                    updateSettings({
+                      factoryPromptTemplate: DEFAULT_UNIFIED_SETTINGS.factoryPromptTemplate,
+                    })
+                  }
+                />
+              ) : null
+            }
+            control={
+              <PromptTemplateField
+                label={gt("Factory prompt template")}
+                value={settings.factoryPromptTemplate}
+                onCommit={(next) => updateSettings({ factoryPromptTemplate: next })}
+              />
+            }
+          />
+          <SettingsRow
+            serverScoped
+            settingKeys={["factoryTokenSaving"]}
+            {...setting("factory-token-saving")}
+            description={gt(
+              "Keep watching pull requests and CI, but hold CI fixes, review replies, and rebases until you start them from the Factory page.",
+            )}
+            resetAction={
+              settings.factoryTokenSaving !== DEFAULT_UNIFIED_SETTINGS.factoryTokenSaving ? (
+                <SettingResetButton
+                  ariaLabel={gt("Reset factory token saving")}
+                  onClick={() =>
+                    updateSettings({
+                      factoryTokenSaving: DEFAULT_UNIFIED_SETTINGS.factoryTokenSaving,
+                    })
+                  }
+                />
+              ) : null
+            }
+            control={
+              <ScopedSwitch
+                settingKeys={["factoryTokenSaving"]}
+                checked={settings.factoryTokenSaving}
+                onCheckedChange={(checked) =>
+                  updateSettings({ factoryTokenSaving: Boolean(checked) })
+                }
+                aria-label={gt("Factory token saving")}
+              />
+            }
+          />
+          <SettingsRow
+            {...setting("factory-pull-request-opens-in-browser")}
+            description={gt(
+              "Open a factory task's pull request in the browser instead of the thread's panel.",
+            )}
+            resetAction={
+              settings.factoryPullRequestOpensInBrowser !==
+              DEFAULT_UNIFIED_SETTINGS.factoryPullRequestOpensInBrowser ? (
+                <SettingResetButton
+                  ariaLabel={gt("Reset factory pull request target to default")}
+                  onClick={() =>
+                    updateSettings({
+                      factoryPullRequestOpensInBrowser:
+                        DEFAULT_UNIFIED_SETTINGS.factoryPullRequestOpensInBrowser,
+                    })
+                  }
+                />
+              ) : null
+            }
+            control={
+              <Switch
+                checked={settings.factoryPullRequestOpensInBrowser}
+                onCheckedChange={(checked) =>
+                  updateSettings({ factoryPullRequestOpensInBrowser: Boolean(checked) })
+                }
+                aria-label={gt("Open factory pull requests in the browser")}
+              />
+            }
+          />
+          <SettingsRow
+            serverScoped
+            settingKeys={["factoryIgnoreCiEnabled"]}
+            {...setting("factory-ignore-ci-enabled")}
+            description={gt(
+              "Show Ignore CI on the Factory page. While active, CI results do not trigger fixes or block review stages. Disabling this setting restores CI handling.",
+            )}
+            control={
+              <ScopedSwitch
+                settingKeys={["factoryIgnoreCiEnabled"]}
+                checked={settings.factoryIgnoreCiEnabled}
+                onCheckedChange={(checked) =>
+                  updateSettings({
+                    factoryIgnoreCiEnabled: Boolean(checked),
+                    ...(!checked ? { factoryIgnoreCi: false } : {}),
+                  })
+                }
+                aria-label={gt("Enable Ignore CI in Code Factory")}
+              />
+            }
+            resetAction={
+              settings.factoryIgnoreCiEnabled ? (
+                <SettingResetButton
+                  ariaLabel={gt("Reset Ignore CI")}
+                  onClick={() =>
+                    updateSettings({ factoryIgnoreCiEnabled: false, factoryIgnoreCi: false })
+                  }
+                />
+              ) : null
+            }
+          />
+        </>
+      );
+    case "desktop":
+      return (
+        <>
+          <OverlaySettings />
+          <QuickRepliesSettings />
+        </>
+      );
+    case "about":
+      return <UpstreamReleaseSection />;
+  }
+}

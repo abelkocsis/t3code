@@ -1,3 +1,6 @@
+import { BITSAFE_SETTING_LOCATIONS, useBitSafeSettingsView } from "./bitsafeSettingCatalog";
+import { Link } from "@tanstack/react-router";
+import { Badge } from "../ui/badge";
 import { SettingsGroup } from "./SettingsGroup";
 import { AuthSettingsWriteScope } from "@t3tools/contracts";
 import { usePrimaryEnvironmentId, usePrimaryEnvironment } from "../../state/environments";
@@ -10,7 +13,7 @@ import {
   type ServerSettings,
 } from "@t3tools/contracts";
 import * as Equal from "effect/Equal";
-import { useGT } from "gt-react";
+import { useGT, useMessages } from "gt-react";
 import { useLocation, useNavigate } from "@tanstack/react-router";
 import { createContext, type ComponentPropsWithoutRef, type ReactNode, useContext } from "react";
 
@@ -347,6 +350,9 @@ export function SettingsRow({
 }) {
   const gt = useGT();
   const targetRef = useSettingsSearchTarget<HTMLDivElement>(rowProps.id);
+  const messages = useMessages();
+  const bitsafeLocation = rowProps.id ? BITSAFE_SETTING_LOCATIONS[rowProps.id] : undefined;
+  const bitsafeView = useBitSafeSettingsView();
   const primarySettingsAvailable = usePrimarySettingsAvailable();
   const context = useOptionalSettingsScope();
   const primaryEnvironmentId = usePrimaryEnvironmentId();
@@ -538,6 +544,11 @@ export function SettingsRow({
         <div className="min-w-0 flex-1 space-y-1">
           <div className="flex min-h-5 items-center gap-1.5">
             <h3 className="text-sm font-medium text-foreground">{title}</h3>
+            {bitsafeLocation && (
+              <Badge variant="outline" size="sm">
+                {gt("BitSafe feature")}
+              </Badge>
+            )}
             {renderedInheritance ? (
               <span
                 className={cn(
@@ -555,6 +566,16 @@ export function SettingsRow({
               {renderedReset}
             </span>
           </div>
+          {bitsafeLocation && bitsafeView && (
+            <Link
+              to={bitsafeLocation.to}
+              hash={bitsafeLocation.hash}
+              search={(previous) => previous}
+              className="text-xs text-muted-foreground underline"
+            >
+              {gt("Also in {label}", { label: messages(bitsafeLocation.label) })}
+            </Link>
+          )}
           {description ? (
             <p className="max-w-2xl text-pretty text-xs leading-normal text-muted-foreground">
               {description}
