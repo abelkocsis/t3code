@@ -132,15 +132,17 @@ export const make = Effect.gen(function* () {
   );
 
   return ProviderWorkspaceStateService.of({
-    linkForWorktree: (input) =>
-      linkForWorktree(input).pipe(
-        Effect.catchCause((cause) =>
-          Effect.logWarning("provider workspace state was not carried over", {
-            worktreePath: input.worktreePath,
-            cause,
-          }),
+    linkForWorktree: Effect.fn("ProviderWorkspaceStateService.linkForWorktree.guarded")(
+      (input: Parameters<typeof linkForWorktree>[0]) =>
+        linkForWorktree(input).pipe(
+          Effect.catchCause((cause) =>
+            Effect.logWarning("provider workspace state was not carried over", {
+              worktreePath: input.worktreePath,
+              cause,
+            }),
+          ),
         ),
-      ),
+    ),
   });
 });
 
