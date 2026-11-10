@@ -446,10 +446,10 @@ export const useUiStateStore = create<UiStateStore>((set) => ({
 // thread visits reach the main window through the server.
 if (!isThreadWindow) {
   // Only the main window saves UI state. A thread window reads it at start; its
-// thread visits reach the main window through the server.
-if (!isThreadWindow) {
-  useUiStateStore.subscribe((state) => debouncedPersistState.maybeExecute(state));
-}
+  // thread visits reach the main window through the server.
+  if (!isThreadWindow) {
+    useUiStateStore.subscribe((state) => debouncedPersistState.maybeExecute(state));
+  }
 }
 
 if (typeof window !== "undefined" && typeof window.addEventListener === "function") {

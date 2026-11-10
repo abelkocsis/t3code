@@ -1289,7 +1289,11 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
   const factoryIndicator = props.factory ? (
     <SharedTooltipTrigger
       render={
-        <span role="img" aria-label={gt("Factory task")} className="inline-flex shrink-0 items-center" />
+        <span
+          role="img"
+          aria-label={gt("Factory task")}
+          className="inline-flex shrink-0 items-center"
+        />
       }
       label={
         <>

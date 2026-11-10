@@ -44,6 +44,7 @@ export class TextGeneration extends Context.Service<TextGeneration, ProviderText
 ) {}
 
 type TextGenerationOp =
+  | "assessPullRequestComments"
   | "generateCommitMessage"
   | "generatePrContent"
   | "generateBranchName"
@@ -220,6 +221,26 @@ export const make = Effect.gen(function* () {
           service.generateTranscriptionPostProcessing({ ...input, modelSelection }),
       );
     }),
+    assessPullRequestComments: Effect.fn("TextGeneration.assessPullRequestComments")(
+      function (input) {
+        return resolveInstance(
+          registry,
+          "assessPullRequestComments",
+          input.modelSelection.instanceId,
+        ).pipe(
+          Effect.flatMap((service) =>
+            service.assessPullRequestComments
+              ? service.assessPullRequestComments(input)
+              : Effect.fail(
+                  new TextGenerationError({
+                    operation: "assessPullRequestComments",
+                    detail: "This provider does not support comment assessment.",
+                  }),
+                ),
+          ),
+        );
+      },
+    ),
     generateDailySummary: Effect.fn("TextGeneration.generateDailySummary")(function (input) {
       return generate(
         "generateDailySummary",

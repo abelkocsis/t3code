@@ -132,35 +132,68 @@ export function BitSafeGeneralSettings({
       );
     case "behavior":
       return (
-        <SettingsRow
-          {...setting("pull-request-auto-merge")}
-          description={gt(
-            "Offer auto-merge on pull requests whose merge is still blocked. An auto-merge that is already on always shows.",
-          )}
-          resetAction={
-            settings.pullRequestAutoMergeEnabled !==
-            DEFAULT_UNIFIED_SETTINGS.pullRequestAutoMergeEnabled ? (
-              <SettingResetButton
-                ariaLabel={gt("Reset pull request auto-merge to default")}
-                onClick={() =>
-                  updateSettings({
-                    pullRequestAutoMergeEnabled:
-                      DEFAULT_UNIFIED_SETTINGS.pullRequestAutoMergeEnabled,
-                  })
+        <>
+          <SettingsRow
+            {...setting("focused-pull-request-view")}
+            description={gt(
+              "Show prominent checks, unresolved conversations, and review actions. Applies to this device.",
+            )}
+            control={
+              <Switch
+                checked={settings.focusedPullRequestView}
+                onCheckedChange={(checked) =>
+                  updateSettings({ focusedPullRequestView: Boolean(checked) })
                 }
+                aria-label={gt("Focused pull request view")}
               />
-            ) : null
-          }
-          control={
-            <Switch
-              checked={settings.pullRequestAutoMergeEnabled}
-              onCheckedChange={(checked) =>
-                updateSettings({ pullRequestAutoMergeEnabled: Boolean(checked) })
-              }
-              aria-label={gt("Pull request auto-merge")}
-            />
-          }
-        />
+            }
+          />
+          <SettingsRow
+            {...setting("automatic-pr-comment-assessment")}
+            description={gt(
+              "Assess issues in PR comments while a thread and its focused pull request view are open. Uses the thread's model and effort.",
+            )}
+            control={
+              <Switch
+                checked={settings.automaticPrCommentAssessment}
+                disabled={!settings.focusedPullRequestView}
+                onCheckedChange={(checked) =>
+                  updateSettings({ automaticPrCommentAssessment: Boolean(checked) })
+                }
+                aria-label={gt("Automatically assess PR comments")}
+              />
+            }
+          />
+          <SettingsRow
+            {...setting("pull-request-auto-merge")}
+            description={gt(
+              "Offer auto-merge on pull requests whose merge is still blocked. An auto-merge that is already on always shows.",
+            )}
+            resetAction={
+              settings.pullRequestAutoMergeEnabled !==
+              DEFAULT_UNIFIED_SETTINGS.pullRequestAutoMergeEnabled ? (
+                <SettingResetButton
+                  ariaLabel={gt("Reset pull request auto-merge to default")}
+                  onClick={() =>
+                    updateSettings({
+                      pullRequestAutoMergeEnabled:
+                        DEFAULT_UNIFIED_SETTINGS.pullRequestAutoMergeEnabled,
+                    })
+                  }
+                />
+              ) : null
+            }
+            control={
+              <Switch
+                checked={settings.pullRequestAutoMergeEnabled}
+                onCheckedChange={(checked) =>
+                  updateSettings({ pullRequestAutoMergeEnabled: Boolean(checked) })
+                }
+                aria-label={gt("Pull request auto-merge")}
+              />
+            }
+          />
+        </>
       );
     case "text-generation":
       return (

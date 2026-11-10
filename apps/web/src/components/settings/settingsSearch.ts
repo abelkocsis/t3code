@@ -275,7 +275,9 @@ export const SETTINGS_SEARCH_ITEMS = [
     title: msg("Ignore matching gitignored files"),
     to: "/settings/worktrees",
     scope: "project-defaults",
-    searchTerms: [msg("gitignore patterns build output target dist ignored files cleanup worktree")],
+    searchTerms: [
+      msg("gitignore patterns build output target dist ignored files cleanup worktree"),
+    ],
   },
   {
     id: "storage-delete-now",
@@ -910,6 +912,18 @@ export const SETTINGS_SEARCH_ITEMS = [
     searchTerms: [
       msg("proactive automatically open diff pull request pr right panel agent completion"),
     ],
+  },
+  {
+    id: "automatic-pr-comment-assessment",
+    title: msg("Automatically assess PR comments"),
+    to: "/settings/diffs",
+    searchTerms: [msg("bitsafe issues resolved comments agent analysis")],
+  },
+  {
+    id: "focused-pull-request-view",
+    title: msg("Focused pull request view"),
+    to: "/settings/diffs",
+    searchTerms: [msg("bitsafe pr review checks conversations layout")],
   },
   {
     id: "pull-request-auto-merge",

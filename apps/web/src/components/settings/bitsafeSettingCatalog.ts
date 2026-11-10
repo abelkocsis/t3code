@@ -15,14 +15,36 @@ export const BITSAFE_SETTING_LOCATIONS: Readonly<
     }
   >
 > = {
-  "usage-pace-weekends": { to: "/settings/general", label: msg("General"), hash: "usage-pace-weekends" },
+  "usage-pace-weekends": {
+    to: "/settings/general",
+    label: msg("General"),
+    hash: "usage-pace-weekends",
+  },
   "usage-bars-fill-used": {
     to: "/settings/general",
     label: msg("General"),
     hash: "usage-bars-fill-used",
   },
-  "compact-thread-rows": { to: "/settings/general", label: msg("General"), hash: "compact-thread-rows" },
-  "thread-details-card": { to: "/settings/general", label: msg("General"), hash: "thread-details-card" },
+  "compact-thread-rows": {
+    to: "/settings/general",
+    label: msg("General"),
+    hash: "compact-thread-rows",
+  },
+  "thread-details-card": {
+    to: "/settings/general",
+    label: msg("General"),
+    hash: "thread-details-card",
+  },
+  "focused-pull-request-view": {
+    to: "/settings/diffs",
+    label: msg("Diffs & pull requests"),
+    hash: "focused-pull-request-view",
+  },
+  "automatic-pr-comment-assessment": {
+    to: "/settings/diffs",
+    label: msg("Diffs & pull requests"),
+    hash: "automatic-pr-comment-assessment",
+  },
   "pull-request-auto-merge": {
     to: "/settings/diffs",
     label: msg("Diffs & pull requests"),
@@ -49,7 +71,11 @@ export const BITSAFE_SETTING_LOCATIONS: Readonly<
     hash: "factory-pull-request-opens-in-browser",
   },
   "overlay-mode": { to: "/settings/general", label: msg("General"), hash: "overlay-mode" },
-  "overlay-idle-pill": { to: "/settings/general", label: msg("General"), hash: "overlay-idle-pill" },
+  "overlay-idle-pill": {
+    to: "/settings/general",
+    label: msg("General"),
+    hash: "overlay-idle-pill",
+  },
   "quick-replies": { to: "/settings/general", label: msg("General"), hash: "quick-replies" },
   "upstream-release": { to: "/settings/general", label: msg("General"), hash: "upstream-release" },
   "factory-ignore-ci-enabled": {

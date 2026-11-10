@@ -18,7 +18,8 @@ function ChatRouteLayout() {
   // A thread with its own window does not render here; ThreadWindowRouting
   // focuses that window and leaves the route.
   const threadPoppedOut =
-    shownTarget?.kind === "server" && poppedOutThreadKeys.has(scopedThreadKey(shownTarget.threadRef));
+    shownTarget?.kind === "server" &&
+    poppedOutThreadKeys.has(scopedThreadKey(shownTarget.threadRef));
   return (
     <>
       {shownTarget?.kind === "server" && !modalOpen && !threadPoppedOut ? (

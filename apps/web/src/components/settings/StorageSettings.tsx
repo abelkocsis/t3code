@@ -919,7 +919,7 @@ export function WorktreeCleanupSection({
                   }
                 />
               )}
-            {ignorePatternsRow}
+              {ignorePatternsRow}
             </AdvancedSettings>
           </>
         )}

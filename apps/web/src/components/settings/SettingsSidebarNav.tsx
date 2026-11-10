@@ -7,7 +7,8 @@ import {
   type ComponentType,
   type KeyboardEvent,
 } from "react";
-import { BlocksIcon,
+import {
+  BlocksIcon,
   ArchiveIcon,
   FlaskConicalIcon,
   BotIcon,

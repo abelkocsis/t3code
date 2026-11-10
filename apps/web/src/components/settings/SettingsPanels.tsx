@@ -861,7 +861,6 @@ function AutoSettleDaysInput({
   );
 }
 
-
 export function GeneralSettingsPanel() {
   const gt = useGT();
   const m = useMessages();

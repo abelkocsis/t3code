@@ -2804,8 +2804,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
               canTurnIntoProject: canTurnThreadIntoProject(threadRef),
               canRename: !fromSearch,
               isFactoryTask: factory !== null,
-              slackThreadLinked:
-                (forkThreadStates.get(threadKey)?.slackThread ?? null) !== null,
+              slackThreadLinked: (forkThreadStates.get(threadKey)?.slackThread ?? null) !== null,
               supports: {
                 settlement: configLoaded,
                 autoSettleOptOut: supportsAutoSettleOptOut,

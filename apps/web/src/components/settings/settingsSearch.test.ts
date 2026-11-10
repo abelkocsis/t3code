@@ -423,7 +423,10 @@ it("finds every BitSafe setting by branch and preserves its original destination
   for (const [id, location] of Object.entries(BITSAFE_SETTING_LOCATIONS)) {
     const result = results.find((item) => item.id === id);
     expect(result?.to, id).toBe(location.to);
-    expect(SETTINGS_SEARCH_ITEMS.some((item) => item.id === id), id).toBe(true);
+    expect(
+      SETTINGS_SEARCH_ITEMS.some((item) => item.id === id),
+      id,
+    ).toBe(true);
   }
   expect(results.some((item) => item.id === "word-wrap")).toBe(false);
 });

@@ -216,6 +216,7 @@ export function PullRequestPrimaryAction({
   perform,
   resolveConflicts,
   checksState = null,
+  prominent = false,
 }: {
   pullRequestKey: string;
   primaryAction: ReturnType<typeof resolvePullRequestPrimaryControl> | null;
@@ -230,6 +231,7 @@ export function PullRequestPrimaryAction({
   perform: PerformPullRequestAction;
   resolveConflicts: ReactNode;
   checksState?: PullRequestChecksState | null;
+  prominent?: boolean;
 }) {
   const gt = useGT();
   const inlineConfirm = useInlineActionConfirm(pullRequestKey);
@@ -359,15 +361,17 @@ export function PullRequestPrimaryAction({
           render={
             <span className="inline-flex shrink-0">
               <Button
-                size="xs"
+                size={prominent ? "sm" : "xs"}
                 variant={
-                  checksState === "passing"
+                  prominent
                     ? "success"
-                    : checksState === "pending"
-                      ? "warning"
-                      : checksState === "failing"
-                        ? "caution"
-                        : "outline"
+                    : checksState === "passing"
+                      ? "success"
+                      : checksState === "pending"
+                        ? "warning"
+                        : checksState === "failing"
+                          ? "caution"
+                          : "outline"
                 }
                 disabled={actionPending}
                 aria-disabled={mergeBlockedReason !== null || undefined}

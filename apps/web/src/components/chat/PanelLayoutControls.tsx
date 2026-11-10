@@ -197,16 +197,16 @@ function StepAwayToggle() {
       }
       side="bottom"
     >
-        <Toggle
-          className="shrink-0 [-webkit-app-region:no-drag]"
-          pressed={active}
-          onPressedChange={toggle}
-          aria-label={active ? "Leave step away mode" : "Step away mode"}
-          variant="ghost"
-          size="sm"
-        >
-          <CoffeeIcon className="size-4" />
-        </Toggle>
+      <Toggle
+        className="shrink-0 [-webkit-app-region:no-drag]"
+        pressed={active}
+        onPressedChange={toggle}
+        aria-label={active ? "Leave step away mode" : "Step away mode"}
+        variant="ghost"
+        size="sm"
+      >
+        <CoffeeIcon className="size-4" />
+      </Toggle>
     </SharedTooltipTrigger>
   );
 }
@@ -281,16 +281,16 @@ function OpenInWindowControl({ onOpen }: { onOpen: () => void }) {
       label="Open in new window"
       side="bottom"
     >
-        <Toggle
-          className="shrink-0 [-webkit-app-region:no-drag]"
-          pressed={false}
-          onPressedChange={onOpen}
-          aria-label="Open in new window"
-          variant="ghost"
-          size="sm"
-        >
-          <ExternalLinkIcon className="size-4" />
-        </Toggle>
+      <Toggle
+        className="shrink-0 [-webkit-app-region:no-drag]"
+        pressed={false}
+        onPressedChange={onOpen}
+        aria-label="Open in new window"
+        variant="ghost"
+        size="sm"
+      >
+        <ExternalLinkIcon className="size-4" />
+      </Toggle>
     </SharedTooltipTrigger>
   );
 }
