@@ -88,6 +88,8 @@ See [00_development.md](docs/operations/00_development.md) for setup, ports, see
 
 ## Pull requests
 
+- Sign every commit with `git commit -S`, including release changes in the Homebrew tap. GitHub's contents API does not guarantee signed commits.
+- Verify every pushed commit through GitHub's commit API: `commit.verification.verified` must be `true` before opening or merging its PR. Stop and fix any unsigned or unverified commit.
 - Never make a PR unless the developer explicitly asks you to do so.
 - `origin` is not always GitHub. Check `git remote get-url origin` before your first forge command and use that forge's CLI and skill. See [Forge mirror](docs/operations/00_development.md#forge-mirror-optional).
 - Conventional commit titles, plain language: `fix(web): new threads no longer spike CPU`.
