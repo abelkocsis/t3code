@@ -4700,14 +4700,17 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
       }
     }
     if (command.type === "thread.settle") {
-      const projection = yield* loadProjectionForCommand(
-        command,
-        ["runs", "runtimeRequests", "providerThreads", "turnItems"],
-        {
-          turnItemTypes: ["command_execution", "dynamic_tool", "subagent"],
-          turnItemStatuses: ["pending", "running", "waiting"],
-        },
-      );
+      const projection =
+        (yield* Ref.get(events)).length > 0
+          ? yield* getProjectionWithPendingEvents(command.threadId, events)
+          : yield* loadProjectionForCommand(
+              command,
+              ["runs", "runtimeRequests", "providerThreads", "turnItems"],
+              {
+                turnItemTypes: ["command_execution", "dynamic_tool", "subagent"],
+                turnItemStatuses: ["pending", "running", "waiting"],
+              },
+            );
       if (
         command.expectedLatestRunId !== undefined &&
         projection.runs.reduce<OrchestrationV2Run | undefined>(
@@ -4769,15 +4772,18 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
             runs: projection.runs,
           }),
         );
-      const blocker = blockingRequestExists
-        ? "is waiting on an approval or question. Answer it before settling."
-        : runningRunExists
-          ? "is still running. Stop it before settling."
-          : queuedMessageExists
-            ? "has a queued message. Send it or remove it from the queue before settling."
-            : awaitedSessionWorkExists
-              ? "is still running background agents or commands, and settling would end them. Wait for them to finish, or press Stop, then settle."
-              : null;
+      // A settle without an expected run is the user's: it stops the agent first, so running
+      // work does not block it. Auto-settle names the run and still waits for that work.
+      const blocker =
+        blockingRequestExists && command.expectedLatestRunId !== undefined
+          ? "is waiting on an approval or question. Answer it before settling."
+          : runningRunExists && command.expectedLatestRunId !== undefined
+            ? "is still running. Stop it before settling."
+            : queuedMessageExists
+              ? "has a queued message. Send it or remove it from the queue before settling."
+              : awaitedSessionWorkExists && command.expectedLatestRunId !== undefined
+                ? "is still running background agents or commands, and settling would end them. Wait for them to finish, or press Stop, then settle."
+                : null;
       if (blocker !== null) {
         return yield* new OrchestratorDispatchError({
           commandId: command.commandId,
@@ -16188,6 +16194,21 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
           },
         };
       }
+      case "thread.settle":
+        if (command.expectedLatestRunId === undefined) {
+          cancelUnsettledEffects = yield* dispatchThreadStop(
+            {
+              type: "thread.stop",
+              commandId: command.commandId,
+              threadId: command.threadId,
+              reason: "Thread settled.",
+            },
+            events,
+            effects,
+          );
+        }
+        yield* dispatchThreadMutation(command, events, effects);
+        break;
       case "thread.archive":
       case "thread.unarchive": {
         const parentArchivedAt = (yield* findThread(command.threadId))?.archivedAt ?? null;
