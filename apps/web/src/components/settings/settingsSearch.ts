@@ -886,6 +886,13 @@ export const SETTINGS_SEARCH_ITEMS = [
     searchTerms: [msg("daily summary standup recap prompt rules instructions")],
   },
   {
+    id: "daily-summary-learnings",
+    title: msg("Daily summary learned rules"),
+    to: "/settings/general",
+    scope: "environment-defaults",
+    searchTerms: [msg("daily summary standup learned rules learnings preferences taught")],
+  },
+  {
     id: "factory-token-saving",
     title: msg("Factory token saving"),
     to: "/settings/general",

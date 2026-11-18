@@ -51,7 +51,9 @@ type TextGenerationOp =
   | "generateThreadTitle"
   | "generateReviewGuide"
   | "generateTranscriptionPostProcessing"
-  | "generateDailySummary";
+  | "generateDailySummary"
+  | "instructDailySummary"
+  | "learnDailySummary";
 
 const resolveInstance = (
   registry: ProviderInstanceRegistry.ProviderInstanceRegistry["Service"],
@@ -247,6 +249,19 @@ export const make = Effect.gen(function* () {
         input.modelSelection,
         null,
         (service, modelSelection) => service.generateDailySummary({ ...input, modelSelection }),
+      );
+    }),
+    instructDailySummary: Effect.fn("TextGeneration.instructDailySummary")(function (input) {
+      return generate(
+        "instructDailySummary",
+        input.modelSelection,
+        null,
+        (service, modelSelection) => service.instructDailySummary({ ...input, modelSelection }),
+      );
+    }),
+    learnDailySummary: Effect.fn("TextGeneration.learnDailySummary")(function (input) {
+      return generate("learnDailySummary", input.modelSelection, null, (service, modelSelection) =>
+        service.learnDailySummary({ ...input, modelSelection }),
       );
     }),
     generateThreadTitle: Effect.fn("TextGeneration.generateThreadTitle")(function (input) {

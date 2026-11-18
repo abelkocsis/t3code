@@ -295,6 +295,10 @@ export const makeManagedCodexProvider = Effect.fn("makeManagedCodexProvider")(fu
       ),
     generateDailySummary: (value) =>
       protect("generateDailySummary", nativeGeneration.generateDailySummary(value)),
+    instructDailySummary: (value) =>
+      protect("instructDailySummary", nativeGeneration.instructDailySummary(value)),
+    learnDailySummary: (value) =>
+      protect("learnDailySummary", nativeGeneration.learnDailySummary(value)),
   };
   return {
     instanceId,

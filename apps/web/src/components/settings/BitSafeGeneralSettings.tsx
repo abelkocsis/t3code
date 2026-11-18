@@ -1,6 +1,10 @@
 import { useState } from "react";
 import { useGT } from "gt-react";
 import { DEFAULT_UNIFIED_SETTINGS } from "@t3tools/contracts/settings";
+import type { DailySummaryLearning } from "@t3tools/contracts";
+import { Plus, X } from "lucide-react";
+import { Button } from "../ui/button";
+import { Input } from "../ui/input";
 import { Switch } from "../ui/switch";
 import { Textarea } from "../ui/textarea";
 import { SettingsRow, SettingResetButton } from "./settingsLayout";
@@ -38,6 +42,92 @@ function PromptTemplateField({
         setDraft(null);
       }}
     />
+  );
+}
+
+/**
+ * The rules the daily summary learned. Each row is deletable on its own, and a
+ * typed rule joins the list with the `manual` origin.
+ */
+function LearnedRulesField({
+  rules,
+  onChange,
+}: {
+  rules: readonly DailySummaryLearning[];
+  onChange: (next: readonly DailySummaryLearning[]) => void;
+}) {
+  const gt = useGT();
+  const [draft, setDraft] = useState("");
+  const add = () => {
+    const text = draft.trim();
+    if (text.length === 0) return;
+    if (rules.some((rule) => rule.text.toLowerCase() === text.toLowerCase())) {
+      setDraft("");
+      return;
+    }
+    onChange([...rules, { text, addedAt: new Date().toISOString(), origin: "manual" }]);
+    setDraft("");
+  };
+  return (
+    <div className="flex w-full flex-col gap-1 sm:w-96">
+      {rules.length === 0 ? (
+        <p className="py-1 text-muted-foreground text-sm">
+          {gt(
+            "No learned rules yet. The daily summary panel offers them after you edit a summary.",
+          )}
+        </p>
+      ) : (
+        <ul className="flex flex-col gap-px">
+          {rules.map((rule, index) => (
+            <li
+              key={`${rule.addedAt}-${rule.text}`}
+              className="group flex items-start gap-1 py-0.5"
+            >
+              <span className="min-w-0 flex-1 text-sm leading-relaxed">
+                {rule.text}
+                <span className="ml-1 text-muted-foreground text-xs">
+                  {rule.origin === "learned"
+                    ? gt("learned")
+                    : rule.origin === "taught"
+                      ? gt("from the ask box")
+                      : gt("typed")}
+                  , {rule.addedAt.slice(0, 10)}
+                </span>
+              </span>
+              <span className="flex shrink-0 opacity-0 transition-opacity group-hover:opacity-100 has-focus-visible:opacity-100">
+                <Button
+                  variant="ghost"
+                  size="icon-sm"
+                  aria-label={gt("Delete this rule")}
+                  onClick={() => onChange(rules.filter((_, at) => at !== index))}
+                >
+                  <X className="size-3.5" />
+                </Button>
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+      <form
+        className="flex items-center gap-1"
+        onSubmit={(event) => {
+          event.preventDefault();
+          add();
+        }}
+      >
+        <Input
+          size="sm"
+          className="min-w-0 flex-1"
+          placeholder={gt("Add a rule")}
+          aria-label={gt("New rule")}
+          value={draft}
+          onChange={(event) => setDraft(event.target.value)}
+        />
+        <Button type="submit" variant="ghost" size="icon-sm" aria-label={gt("Add this rule")}>
+          <Plus className="size-4" />
+        </Button>
+      </form>
+    </div>
   );
 }
 
@@ -197,34 +287,50 @@ export function BitSafeGeneralSettings({
       );
     case "text-generation":
       return (
-        <SettingsRow
-          serverScoped
-          settingKeys={["dailySummaryInstructions"]}
-          {...setting("daily-summary-instructions")}
-          description={gt(
-            "The rules the model follows when it writes a daily summary. The output format and the day's evidence are added automatically.",
-          )}
-          resetAction={
-            settings.dailySummaryInstructions !==
-            DEFAULT_UNIFIED_SETTINGS.dailySummaryInstructions ? (
-              <SettingResetButton
-                ariaLabel={gt("Reset daily summary prompt")}
-                onClick={() =>
-                  updateSettings({
-                    dailySummaryInstructions: DEFAULT_UNIFIED_SETTINGS.dailySummaryInstructions,
-                  })
-                }
+        <>
+          <SettingsRow
+            serverScoped
+            settingKeys={["dailySummaryInstructions"]}
+            {...setting("daily-summary-instructions")}
+            description={gt(
+              "The rules the model follows when it writes a daily summary. The output format and the day's evidence are added automatically.",
+            )}
+            resetAction={
+              settings.dailySummaryInstructions !==
+              DEFAULT_UNIFIED_SETTINGS.dailySummaryInstructions ? (
+                <SettingResetButton
+                  ariaLabel={gt("Reset daily summary prompt")}
+                  onClick={() =>
+                    updateSettings({
+                      dailySummaryInstructions: DEFAULT_UNIFIED_SETTINGS.dailySummaryInstructions,
+                    })
+                  }
+                />
+              ) : null
+            }
+            control={
+              <PromptTemplateField
+                label={gt("Daily summary prompt")}
+                value={settings.dailySummaryInstructions}
+                onCommit={(next) => updateSettings({ dailySummaryInstructions: next })}
               />
-            ) : null
-          }
-          control={
-            <PromptTemplateField
-              label={gt("Daily summary prompt")}
-              value={settings.dailySummaryInstructions}
-              onCommit={(next) => updateSettings({ dailySummaryInstructions: next })}
-            />
-          }
-        />
+            }
+          />
+          <SettingsRow
+            serverScoped
+            settingKeys={["dailySummaryLearnings"]}
+            {...setting("daily-summary-learnings")}
+            description={gt(
+              "Rules the daily summary learned from your edits. They follow the prompt above and win where the two conflict. Resetting the prompt keeps them.",
+            )}
+            control={
+              <LearnedRulesField
+                rules={settings.dailySummaryLearnings}
+                onChange={(next) => updateSettings({ dailySummaryLearnings: next })}
+              />
+            }
+          />
+        </>
       );
     case "factory":
       return (
