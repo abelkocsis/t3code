@@ -66,6 +66,7 @@ import {
   PullRequestReviewOutcomeBadge,
   pullRequestReviewOutcomeLabel,
   PullRequestReviewOutcomeAvatarBadge,
+  PullRequestReviewOutcomeIcon,
   pullRequestReviewOutcomeRingClassName,
   pullRequestReviewOutcomeStaleLabel,
 } from "./pullRequestPresentation";
@@ -976,8 +977,10 @@ export const PullRequestSummaryTab = memo(function PullRequestSummaryTab({
                         render={
                           <span
                             className={cn(
-                              "relative rounded-full hover:z-10",
-                              entry.outcome
+                              focused
+                                ? "relative inline-flex items-center gap-1.5"
+                                : "relative rounded-full hover:z-10",
+                              entry.outcome && !focused
                                 ? pullRequestReviewOutcomeRingClassName(entry.outcome, entry.stale)
                                 : undefined,
                             )}
@@ -999,12 +1002,29 @@ export const PullRequestSummaryTab = memo(function PullRequestSummaryTab({
                           tooltip={false}
                           variant="avatar"
                         />
+                        {focused ? (
+                          <span className="ml-1.5 text-xs">
+                            {login} ·{" "}
+                            {entry.outcome
+                              ? entry.stale
+                                ? pullRequestReviewOutcomeStaleLabel(entry.outcome, resolve)
+                                : pullRequestReviewOutcomeLabel(entry.outcome, resolve)
+                              : gt("Pending")}
+                          </span>
+                        ) : null}
                         {entry.outcome ? (
                           <>
-                            <PullRequestReviewOutcomeAvatarBadge
-                              outcome={entry.outcome}
-                              stale={entry.stale}
-                            />
+                            {focused ? (
+                              <PullRequestReviewOutcomeIcon
+                                outcome={entry.outcome}
+                                {...(entry.stale ? { className: "opacity-50" } : {})}
+                              />
+                            ) : (
+                              <PullRequestReviewOutcomeAvatarBadge
+                                outcome={entry.outcome}
+                                stale={entry.stale}
+                              />
+                            )}
                             <span className="sr-only">
                               {entry.stale
                                 ? pullRequestReviewOutcomeStaleLabel(entry.outcome, resolve)
