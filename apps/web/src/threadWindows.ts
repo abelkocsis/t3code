@@ -72,35 +72,3 @@ export function windowStateStorage(storage: StateStorage): StateStorage {
   if (!isThreadWindow) return storage;
   return { getItem: (name) => storage.getItem(name), setItem: () => {}, removeItem: () => {} };
 }
-
-export type ThreadWindowMessage = {
-  readonly kind: "composer-draft";
-  readonly threadKey: string;
-  /** The saved form of the draft, or null when the composer is empty. */
-  readonly draft: unknown;
-};
-
-const CHANNEL_NAME = "t3code:thread-windows";
-
-const channel =
-  bridge !== undefined && typeof BroadcastChannel !== "undefined"
-    ? new BroadcastChannel(CHANNEL_NAME)
-    : null;
-
-/** Sends a change from a thread window to the main window, which saves it. */
-export function postToMainWindow(message: ThreadWindowMessage): void {
-  if (!isThreadWindow) return;
-  // A BroadcastChannel reaches only same-origin windows; it takes no target origin.
-  // oxlint-disable-next-line unicorn/require-post-message-target-origin
-  channel?.postMessage(message);
-}
-
-/** Runs in the main window for every change a thread window sends. */
-export function onThreadWindowMessage(
-  listener: (message: ThreadWindowMessage) => void,
-): () => void {
-  if (!canOpenThreadWindows || channel === null) return () => {};
-  const handle = (event: MessageEvent<ThreadWindowMessage>) => listener(event.data);
-  channel.addEventListener("message", handle);
-  return () => channel.removeEventListener("message", handle);
-}

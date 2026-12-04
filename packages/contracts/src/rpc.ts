@@ -2690,7 +2690,7 @@ export class RpcScopeAuthorization extends RpcMiddleware.Service<RpcScopeAuthori
   { error: EnvironmentAuthorizationError },
 ) {}
 
-export const UpstreamWsRpcGroup = RpcGroup.make(
+const UpstreamWsRpcGroup = RpcGroup.make(
   WsIssuesListRpc,
   WsIssuesDetailRpc,
   WsIssuesCommentsRpc,
@@ -2956,7 +2956,7 @@ export const UpstreamWsRpcGroup = RpcGroup.make(
 ).middleware(RpcScopeAuthorization);
 
 /** Separate handler groups keep TypeScript below its type-instantiation depth limit. */
-export const ForkWsRpcGroup = RpcGroup.make(
+const ForkWsRpcGroup = RpcGroup.make(
   WsForkThreadSetFactoryRpc,
   WsSourceControlSearchIssuesRpc,
   WsSourceControlIssueDetailsRpc,

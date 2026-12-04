@@ -96,7 +96,7 @@ export const MAX_SIDEBAR_AUTO_SETTLE_AFTER_DAYS = 90;
  * One sidebar folder. Threads point at the id, so a rename is a single write
  * here and a folder with no threads still exists until it is deleted.
  */
-export const THREAD_FOLDER_NAME_MAX_LENGTH = 48;
+const THREAD_FOLDER_NAME_MAX_LENGTH = 48;
 export const SidebarFolder = Schema.Struct({
   id: ThreadFolderId,
   name: TrimmedNonEmptyString.check(Schema.isMaxLength(THREAD_FOLDER_NAME_MAX_LENGTH)),

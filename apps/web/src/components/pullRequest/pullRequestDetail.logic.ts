@@ -129,21 +129,11 @@ export type PullRequestMergeBlocker =
   | "behind"
   | "branch-rules";
 
-export const PULL_REQUEST_MERGE_BLOCKER_LABELS: Record<PullRequestMergeBlocker, string> = {
-  "changes-requested": "Changes requested",
-  "review-required": "Review required",
-  "checks-failing": "Checks failing",
-  "checks-running": "Checks running",
-  behind: "Branch out of date",
-  "branch-rules": "Blocked by branch rules",
-};
-
 /**
- * Drafts and conflicts have their own header controls, so they are not listed here. Only a host
- * that reports its merge state can say a merge is blocked: everywhere else the list stays empty
- * and the header offers Merge, which the host refuses if it must. Under a block, the review
- * decision and the checks narrow down which rule is holding it; a block neither explains is
- * still a block.
+ * Drafts and conflicts have their own header controls. Only a host that reports its merge state
+ * can say a merge is blocked; elsewhere the list stays empty and the host refuses if it must.
+ * Under a block, the review decision and the checks narrow down the rule; an unexplained block
+ * is still a block.
  */
 export function resolvePullRequestMergeBlockers(input: {
   readonly state: PullRequestState;
