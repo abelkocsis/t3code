@@ -12,6 +12,7 @@ import {
   displayLimitWindows,
   hubRoutes,
   instanceHubs,
+  type LimitPaceOptions,
   type LimitPoolWindow,
 } from "@t3tools/shared/usageLimits";
 import { limitsNotice } from "@t3tools/shared/usageLimitsCopy";
@@ -29,6 +30,7 @@ export function resolveThreadDetailsLimits(
   providers: readonly ServerProvider[],
   sources: UsageLimitSourceSnapshots,
   now: number,
+  paceOptions?: LimitPaceOptions,
 ): ThreadDetailsLimits | null {
   const provider = providers.find((entry) => entry.instanceId === providerInstanceId);
   if (!provider) return null;
@@ -42,7 +44,12 @@ export function resolveThreadDetailsLimits(
   const hubs = instanceHubs(provider, sources);
   if (limitsNotice(own) === null || hubs.length === 0) return { kind: "instance", limits: own };
   // An instance sent to a hub reads no limits of its own; its hub pools the accounts it spends.
-  return hubPool(provider.driver, model, providers, hubs, now) ?? { kind: "instance", limits: own };
+  return (
+    hubPool(provider.driver, model, providers, hubs, now, paceOptions) ?? {
+      kind: "instance",
+      limits: own,
+    }
+  );
 }
 
 export function resolveThreadHttpQuotas(
@@ -78,6 +85,7 @@ function hubPool(
   providers: readonly ServerProvider[],
   sources: UsageLimitSourceSnapshots,
   now: number,
+  paceOptions?: LimitPaceOptions,
 ): ThreadDetailsLimits | null {
   const routes = hubRoutes(sources, driver, model);
   const routed = sources.map((source) => ({
@@ -107,7 +115,7 @@ function hubPool(
       },
     ],
   ]);
-  const pools = collectLimitPools(collectLimitAccounts(presentations), now);
+  const pools = collectLimitPools(collectLimitAccounts(presentations), now, paceOptions);
   return pools.length > 0 ? { kind: "pool", windows: pools.flatMap(displayLimitWindows) } : null;
 }
 

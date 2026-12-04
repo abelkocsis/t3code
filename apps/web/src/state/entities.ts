@@ -399,6 +399,13 @@ export function readEnvironmentSupportsSlackThreads(environmentId: EnvironmentId
   );
 }
 
+export function readEnvironmentSupportsThreadFolders(environmentId: EnvironmentId): boolean {
+  return (
+    appAtomRegistry.get(environmentServerConfigsAtom).get(environmentId)?.environment.capabilities
+      .threadFolders === true
+  );
+}
+
 export function readEnvironmentSupportsAutoSettleOptOut(environmentId: EnvironmentId): boolean {
   return (
     appAtomRegistry.get(environmentServerConfigsAtom).get(environmentId)?.environment.capabilities

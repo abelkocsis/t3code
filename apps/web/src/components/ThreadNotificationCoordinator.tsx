@@ -301,7 +301,8 @@ export function startThreadNotifications(
           ? `${status}:${requestId}`
           : `${thread.latestRun?.runId ?? ""}:${status}`;
       const completed =
-        status === "ready" &&
+        (status === "ready" ||
+          (status === "waiting" && (rawThread.pendingBackgroundTasks?.length ?? 0) > 0)) &&
         (fromFactory !== null
           ? fromFactory.gateAt !== null
           : thread.latestRun?.status === "completed");

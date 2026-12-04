@@ -1,6 +1,12 @@
 import { threadKey } from "@t3tools/client-runtime/state/entities";
 import { describe, expect, it, vi } from "vite-plus/test";
-import { EnvironmentId, ProjectId, ProviderInstanceId, ThreadId } from "@t3tools/contracts";
+import {
+  EnvironmentId,
+  ProjectId,
+  ProviderInstanceId,
+  ThreadFolderId,
+  ThreadId,
+} from "@t3tools/contracts";
 import type { Thread } from "../types";
 import { makeThreadFixture } from "../test-fixtures";
 import {
@@ -105,7 +111,41 @@ describe("reduceCommandPaletteUiState", () => {
     expect(state).toMatchObject({
       mode: "command",
       openIntent: { kind: "add-project" },
-      session: 2,
+    });
+    expect(reduceCommandPaletteUiState(state, { _tag: "OpenNewThreadIn" })).toMatchObject({
+      open: true,
+      mode: "command",
+      openIntent: { kind: "new-thread-in" },
+    });
+    const folderId = ThreadFolderId.make("folder_reviewing");
+    expect(reduceCommandPaletteUiState(state, { _tag: "OpenNewThreadIn", folderId })).toMatchObject(
+      {
+        open: true,
+        mode: "command",
+        openIntent: { kind: "new-thread-in", folderId },
+      },
+    );
+  });
+
+  it("preserves the mode on close and resets it on open", () => {
+    const filesOpen = reduceCommandPaletteUiState(
+      { open: false, mode: "command", openIntent: null, session: 0 },
+      {
+        _tag: "ToggleMode",
+        mode: "files",
+      },
+    );
+
+    expect(reduceCommandPaletteUiState(filesOpen, { _tag: "SetOpen", open: false })).toMatchObject({
+      open: false,
+      mode: "files",
+      openIntent: null,
+    });
+    expect(reduceCommandPaletteUiState(filesOpen, { _tag: "SetOpen", open: true })).toMatchObject({
+      open: true,
+      mode: "command",
+      openIntent: null,
+      session: 0,
     });
   });
 });

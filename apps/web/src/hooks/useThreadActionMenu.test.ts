@@ -40,7 +40,21 @@ vi.mock("./useExportThread", () => ({ useExportThread: () => vi.fn() }));
 vi.mock("../components/factory/useFactoryMembership", () => ({
   useFactoryMembership: () => ({ addToFactory: vi.fn(), removeFromFactory: vi.fn() }),
 }));
-vi.mock("../state/fork", () => ({ useForkThreadStates: () => new Map() }));
+vi.mock("../state/fork", () => ({
+  useForkThreadStates: () => new Map(),
+  useSetThreadFolder: () => vi.fn(),
+}));
+vi.mock("../components/FolderNameDialog", () => ({ requestFolderName: vi.fn() }));
+vi.mock("./useThreadFolders", () => ({
+  useThreadFolders: () => ({
+    folders: [],
+    supported: true,
+    createFolder: vi.fn(),
+    renameFolder: vi.fn(),
+    moveFolder: vi.fn(),
+    deleteFolder: vi.fn(),
+  }),
+}));
 vi.mock("../lib/threadWindowActions", () => ({ openThreadInWindow: vi.fn() }));
 vi.mock("../threadWindows", () => ({
   canOpenThreadWindows: false,
@@ -63,6 +77,7 @@ vi.mock("../state/entities", () => ({
   readEnvironmentServerConfigLoaded: () => true,
   readEnvironmentSupportsAutoSettleOptOut: () => true,
   readEnvironmentSupportsSlackThreads: () => false,
+  readEnvironmentSupportsThreadFolders: () => true,
   readThreadShell: () => ({
     id: "thread",
     environmentId: "secondary",

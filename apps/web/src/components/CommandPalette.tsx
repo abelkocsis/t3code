@@ -53,6 +53,7 @@ import {
   AuthFilesystemReadScope,
   type DesktopWslState,
   type EnvironmentId,
+  type ThreadId,
   type FilesystemBrowseResult,
   SourceControlProviderKind,
   PRIMARY_LOCAL_ENVIRONMENT_ID,
@@ -113,6 +114,9 @@ import { isDesktopLocalConnectionTarget } from "../connection/desktopLocal";
 import { useExportThread } from "../hooks/useExportThread";
 import { useDesktopLocalBootstraps } from "../connection/useDesktopLocalBootstraps";
 import { useHandleNewThread } from "../hooks/useHandleNewThread";
+import { useThreadFolders } from "../hooks/useThreadFolders";
+import { useSetThreadFolder } from "../state/fork";
+import { requestFolderName } from "./FolderNameDialog";
 import { useOpenPanelPullRequestUrl } from "../hooks/useOpenPanelPullRequestUrl";
 import { copyThreadReference } from "../lib/copyThreadReference";
 import { moveDraftToProject } from "../lib/moveDraftToProject";
@@ -524,6 +528,19 @@ function OpenCommandPaletteDialog(props: {
   const settingsSearchItems = useCommandPaletteSettingsItems(deferredQuery.trim().length > 0);
   const { activeDraftThread, activeThread, defaultProjectRef, handleNewThread } =
     useHandleNewThread();
+  const threadFolders = useThreadFolders();
+  const setThreadFolder = useSetThreadFolder();
+  // Set by a folder's "New thread in folder"; the picked project's thread joins it.
+  const newThreadFolderId =
+    props.openIntent?.kind === "new-thread-in" ? (props.openIntent.folderId ?? null) : null;
+  const joinNewThreadFolder = async (
+    created: { threadId: ThreadId } | null,
+    environmentId: EnvironmentId,
+  ) => {
+    const folderId = newThreadFolderId;
+    if (created === null || folderId === null) return;
+    await setThreadFolder(environmentId, created.threadId, folderId);
+  };
   const paletteRouteTarget = useThreadRouteTarget();
   const projects = useProjects();
   const referenceThreadRef =
@@ -957,11 +974,10 @@ function OpenCommandPaletteDialog(props: {
                 member.id === contextualProjectRef.projectId &&
                 isPickableProjectMember(member),
             );
-          await handleNewThread(
-            contextualProjectIsEligible
-              ? contextualProjectRef
-              : scopeProjectRef(project.environmentId, project.id),
-          );
+          const projectRef = contextualProjectIsEligible
+            ? contextualProjectRef
+            : scopeProjectRef(project.environmentId, project.id);
+          await joinNewThreadFolder(await handleNewThread(projectRef), projectRef.environmentId);
         },
       });
       if (scratchTargetEnvironmentId === null) return projectItems;
@@ -985,7 +1001,11 @@ function OpenCommandPaletteDialog(props: {
           title: gt("No project"),
           icon: <MessageSquareDashedIcon className={ITEM_ICON_CLASS} />,
           shortcutCommand: "chat.newWithoutProject" as const,
-          run: () => startScratchThread(scratchTargetEnvironmentId),
+          run: async () =>
+            joinNewThreadFolder(
+              await startScratchThread(scratchTargetEnvironmentId),
+              scratchTargetEnvironmentId,
+            ),
         },
         ...projectItems.slice(noProjectIndex),
       ];
@@ -1436,7 +1456,9 @@ function OpenCommandPaletteDialog(props: {
       title: gt("New thread without a project"),
       icon: <MessageSquareDashedIcon className={ITEM_ICON_CLASS} />,
       shortcutCommand: "chat.newWithoutProject",
-      run: () => startScratchThread(scratchTargetEnvironmentId),
+      run: async () => {
+        await startScratchThread(scratchTargetEnvironmentId);
+      },
     });
   }
 
@@ -1894,6 +1916,25 @@ function OpenCommandPaletteDialog(props: {
       await navigate({ to: "/factory" });
     },
   });
+
+  if (threadFolders.supported) {
+    actionItems.push({
+      kind: "action",
+      value: "action:new-folder",
+      searchTerms: ["new folder", "folder", "group", "sidebar"],
+      title: gt("New folder"),
+      icon: <FolderIcon className={ITEM_ICON_CLASS} />,
+      run: async () => {
+        const name = await requestFolderName({
+          title: gt("New folder"),
+          description: gt("Group threads in the sidebar under one heading."),
+          confirmLabel: gt("Create"),
+          takenNames: threadFolders.folders.map((folder) => folder.name),
+        });
+        if (name !== null) await threadFolders.createFolder(name);
+      },
+    });
+  }
 
   actionItems.push({
     kind: "action",

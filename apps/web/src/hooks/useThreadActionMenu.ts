@@ -1,6 +1,7 @@
 import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
 import { scopedThreadKey, scopeProjectRef } from "@t3tools/client-runtime/environment";
 import { requestCustomSnooze } from "../components/CustomSnoozeDialog";
+import { requestFolderName } from "../components/FolderNameDialog";
 import { openGuestShareDialog } from "../components/chat/guestShareDialogState";
 import { openSlackThreadDialog } from "../components/slack/SlackThreadDialog";
 import {
@@ -12,6 +13,7 @@ import {
 import { canSnooze, effectiveSnoozed } from "@t3tools/client-runtime/state/thread-settled";
 import {
   AuthOrchestrationOperateScope,
+  ThreadFolderId,
   type ScopedThreadRef,
   type ThreadId,
   type ContextMenuSource,
@@ -38,6 +40,7 @@ import {
   readEnvironmentServerConfigLoaded,
   readEnvironmentSupportsAutoSettleOptOut,
   readEnvironmentSupportsSlackThreads,
+  readEnvironmentSupportsThreadFolders,
   readThreadShell,
   useProjects,
 } from "../state/entities";
@@ -60,7 +63,8 @@ import { openThreadInWindow } from "../lib/threadWindowActions";
 import { canOpenThreadWindows, isThreadWindow, popBackThreadWindow } from "../threadWindows";
 import { useFactoryMembership } from "../components/factory/useFactoryMembership";
 import { factoryOf } from "../components/factory/factory.logic";
-import { useForkThreadStates } from "../state/fork";
+import { useForkThreadStates, useSetThreadFolder } from "../state/fork";
+import { useThreadFolders } from "./useThreadFolders";
 
 function failureToast(title: string, error: unknown) {
   toastManager.add(
@@ -110,6 +114,8 @@ export function useThreadActionMenu(input: {
   const forkThreadStates = useForkThreadStates();
   const { addToFactory, removeFromFactory } = useFactoryMembership();
   const exportThread = useExportThread();
+  const threadFolders = useThreadFolders();
+  const setThreadFolder = useSetThreadFolder();
   const confirmThreadDelete = useClientSettings((s) => s.confirmThreadDelete);
   const confirmThreadArchive = useClientSettings((s) => s.confirmThreadArchive);
   const timestampFormat = useClientSettings((s) => s.timestampFormat);
@@ -140,6 +146,7 @@ export function useThreadActionMenu(input: {
       autoSettleOptOut: readEnvironmentSupportsAutoSettleOptOut(threadRef.environmentId),
       snooze: configLoaded,
       pinning: configLoaded,
+      folders: readEnvironmentSupportsThreadFolders(threadRef.environmentId),
       slackThreads: readEnvironmentSupportsSlackThreads(threadRef.environmentId),
       titleRegeneration: configLoaded,
     };
@@ -155,6 +162,8 @@ export function useThreadActionMenu(input: {
       projectFilter: null,
       threadWindowAction: isThreadWindow ? "pop-back" : canOpenThreadWindows ? "open" : null,
       isPinned: thread.pinnedAt != null,
+      folderId: forkThreadStates.get(scopedThreadKey(threadRef))?.folderId ?? null,
+      folders: threadFolders.folders,
       isSettled: supports.settlement && thread.settledOverride === "settled",
       autoSettleEnabled: thread.autoSettleDisabledAt == null,
       isSnoozed: supports.snooze && effectiveSnoozed(thread, { now: now.toISOString() }),
@@ -183,6 +192,21 @@ export function useThreadActionMenu(input: {
           m(msg("Thread action unavailable")),
           new Error(m(msg("This connection cannot change threads."))),
         );
+        return;
+      }
+      const moveToFolder = async (folderId: ThreadFolderId | null) => {
+        const result = await setThreadFolder(threadRef.environmentId, threadRef.threadId, folderId);
+        if (result._tag === "Failure" && !isAtomCommandInterrupted(result)) {
+          failureToast(
+            folderId === null
+              ? m(msg("Failed to remove from folder"))
+              : m(msg("Failed to move to folder")),
+            squashAtomCommandFailure(result),
+          );
+        }
+      };
+      if (action.startsWith("folder:set:")) {
+        await moveToFolder(ThreadFolderId.make(action.slice("folder:set:".length)));
         return;
       }
       if (action.startsWith("snooze:")) {
@@ -260,6 +284,21 @@ export function useThreadActionMenu(input: {
           return;
         case "unsnooze":
           await reportFailure(m(msg("Failed to wake thread")), () => unsnoozeThread(threadRef));
+          return;
+        case "folder:new": {
+          const name = await requestFolderName({
+            title: m(msg("New folder")),
+            description: m(msg("Group threads in the sidebar under one heading.")),
+            confirmLabel: m(msg("Create")),
+            takenNames: threadFolders.folders.map((folder) => folder.name),
+          });
+          if (name === null) return;
+          const folderId = await threadFolders.createFolder(name);
+          if (folderId !== null) await moveToFolder(folderId);
+          return;
+        }
+        case "folder:clear":
+          await moveToFolder(null);
           return;
         case "slack-thread":
           openSlackThreadDialog([threadRef]);
