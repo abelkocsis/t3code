@@ -1037,6 +1037,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
   });
   const boringSidebarEnabled = useClientSettings((settings) => settings.boringSidebarEnabled);
   const folderRowsMultiline = useClientSettings((settings) => settings.boringSidebarMultilineRows);
+  const compactThreadRows = useClientSettings((settings) => settings.sidebarCompactThreadRows);
   const newThreadContext = useHandleNewThread();
   // Row callbacks capture only the handler; the rest of the context changes with the route.
   const { handleNewThread } = newThreadContext;
@@ -3625,7 +3626,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                         ? folderRowsMultiline
                           ? "folder-multiline"
                           : "folder"
-                        : isCard
+                        : isCard && !compactThreadRows
                           ? "card"
                           : "slim";
                       return (
