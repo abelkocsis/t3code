@@ -347,7 +347,11 @@ const SidebarUtilityMenu = memo(function SidebarUtilityMenu() {
             onClick={handleSettingsClick}
             badge={upstreamRelease?.isBehind === true}
             {...(upstreamRelease?.isBehind === true
-              ? { badgeLabel: `Settings. Upstream ${upstreamRelease.latest.tag} is out` }
+              ? {
+                  badgeLabel: gt("Settings. Upstream {tag} is out", {
+                    tag: upstreamRelease.latest.tag,
+                  }),
+                }
               : {})}
           />
           {pullRequestsSupported ? (

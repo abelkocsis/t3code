@@ -1,15 +1,7 @@
 /**
- * The day's evidence, and how it is written into a prompt.
- *
- * Everything here is pure. The collectors fill these records from the
- * projections, the worktrees, the pull request hosts and the CLI transcripts;
- * this module only shapes them and decides what the model is allowed to see.
- *
- * Every list is capped. A busy day can hold hundreds of turns, and an uncapped
- * prompt would cost more than the summary is worth and would push the earliest
+ * Pure shaping of the day's evidence into a prompt. Every list is capped: an
+ * uncapped prompt costs more than the summary is worth and pushes the earliest
  * work out of the model's attention.
- *
- * @module standupFacts
  */
 
 export const FACT_LIMITS = {
@@ -73,15 +65,10 @@ export interface StandupFacts {
 }
 
 /**
- * The `git log` arguments that list only the user's own commits in a window.
- *
- * `--all` walks fetched remote branches too, so the worktree holds the whole
- * team's commits. Each identity value becomes one `--author` match, and git
- * ORs them. `--fixed-strings` keeps a dot in an email address literal. The
- * `refs/t3/*` checkpoints are T3 Code's own commits, never the user's.
- *
- * With no identity there is nothing to match against, so the log stays
- * unfiltered rather than empty.
+ * `--all` walks remote branches, so the log holds the whole team's commits and
+ * git ORs the `--author` matches. `--fixed-strings` keeps a dot in an email
+ * literal. `refs/t3/*` checkpoints are never the user's. No identity leaves
+ * the log unfiltered rather than empty.
  */
 export function buildCommitLogArgs(input: {
   readonly identity: ReadonlyArray<string>;
@@ -121,19 +108,10 @@ function mentionsName(text: string, name: string): boolean {
 }
 
 /**
- * The reasons one generated bullet is not supported by the day's evidence.
- *
- * The prompt forbids invention, and a model still invents. The two claims a
- * reader acts on are the place and the number: a repository name tells them
- * where to look, and a pull request number tells them what to open. Both are
- * checkable against the evidence, so both are checked here, and an item that
- * fails is dropped rather than shown.
- *
- * `knownNames` holds every project in the environment, not only the day's, so
- * a repository the user did not touch that day is recognised as a place and
- * rejected. A name absent from that list cannot be judged and is left alone.
- *
- * An empty result means the bullet is supported.
+ * The prompt forbids invention and a model still invents, so repository names
+ * and PR numbers are checked against the evidence. `knownNames` holds every
+ * project, not only the day's, so an untouched repository is rejected; an
+ * unknown name cannot be judged and is left alone. Empty means supported.
  */
 export function findUnsupportedClaims(input: {
   readonly text: string;

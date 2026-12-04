@@ -1,3 +1,4 @@
+import { msg } from "gt-react";
 import { expect, it } from "vite-plus/test";
 import { focusedReviewStatus } from "./focusedReviewStatus";
 it.each([
@@ -13,6 +14,6 @@ it.each([
   (hasReview, unresolvedThreads, commentIssues, pending, unavailable, label, clear) => {
     expect(
       focusedReviewStatus({ hasReview, unresolvedThreads, commentIssues, pending, unavailable }),
-    ).toEqual({ label, clear });
+    ).toEqual({ label: msg(label), clear });
   },
 );

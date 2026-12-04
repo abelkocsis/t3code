@@ -1,12 +1,6 @@
 /**
- * To-do list contract.
- *
- * One ordered list per environment, typed by the user. Nothing derives it and
- * nothing reacts to it, so the whole list travels on every read and every
- * write: it is a handful of short lines, and replacing it outright keeps
- * reordering, editing and ticking off on one code path.
- *
- * @module todos
+ * One ordered list per environment. The whole list travels on every read and
+ * write, so reordering, editing and ticking off share one code path.
  */
 import * as Schema from "effect/Schema";
 

@@ -37,6 +37,7 @@ function ThreadWindowRouteLock({ threadRef }: { threadRef: ScopedThreadRef }) {
   const onOwnThread =
     routeThreadRef !== null && scopedThreadKey(routeThreadRef) === scopedThreadKey(threadRef);
 
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- keeps the router of a thread window on its own thread and hands other routes to the main window
   useEffect(() => {
     if (onOwnThread || WINDOW_LOCAL_PATHS.has(location.pathname)) return;
     showInMainWindow(location.href);
@@ -64,10 +65,12 @@ function MainWindowThreadRouting() {
   const poppedOutRouteThreadKey =
     routeThreadKey !== null && poppedOutThreadKeys.has(routeThreadKey) ? routeThreadKey : null;
 
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- subscribes to show-in-main-window requests from thread windows while mounted
   useEffect(() => onShowInMainWindow((href) => void navigate({ href })), [navigate]);
 
   // Every way into a thread (sidebar, palette, notifications, links) lands on
   // its route, so the route is where a popped-out thread turns into a focus.
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- focuses the Electron thread window and moves the router off its route
   useEffect(() => {
     const threadRef =
       poppedOutRouteThreadKey === null ? null : parseScopedThreadKey(poppedOutRouteThreadKey);

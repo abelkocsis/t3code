@@ -1,5 +1,6 @@
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/models";
 import { squashAtomCommandFailure } from "@t3tools/client-runtime/state/runtime";
+import { msg } from "gt-react";
 
 import { stackedThreadToast, toastManager } from "../components/ui/toast";
 import {
@@ -8,6 +9,7 @@ import {
   threadExportFilename,
   type ThreadExportKind,
 } from "../lib/threadExport";
+import { m } from "../i18n/messages";
 import { downloadPlanAsTextFile } from "../proposedPlan";
 import { useProjects } from "../state/entities";
 import { orchestrationEnvironment } from "../state/orchestration";
@@ -30,8 +32,8 @@ export function useExportThread() {
       toastManager.add(
         stackedThreadToast({
           type: "error",
-          title: "Failed to export thread",
-          description: error instanceof Error ? error.message : "An error occurred.",
+          title: m(msg("Failed to export thread")),
+          description: error instanceof Error ? error.message : m(msg("An error occurred.")),
         }),
       );
       return;

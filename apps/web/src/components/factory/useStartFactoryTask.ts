@@ -11,8 +11,10 @@ import { resolveProjectSettings } from "@t3tools/shared/projectSettings";
 import { RegistryContext } from "@effect/atom-react";
 import * as Option from "effect/Option";
 import { AsyncResult } from "effect/reactivity";
+import { msg } from "gt-react";
 import { useContext } from "react";
 
+import { m } from "../../i18n/messages";
 import { newMessageId, newThreadId } from "../../lib/utils";
 import { useServerConfigs } from "../../state/entities";
 import { useSetThreadFactory } from "../../state/fork";
@@ -53,7 +55,7 @@ export function useStartFactoryTask(): (
     const modelSelection =
       options?.modelSelection ?? settings.defaultModelSelection ?? project.defaultModelSelection;
     if (!modelSelection) {
-      return { ok: false, title: "Pick a default model for the project first" };
+      return { ok: false, title: m(msg("Pick a default model for the project first")) };
     }
     // The live git status stream never settles, so this takes its first reading.
     const statusAtom = vcsEnvironment.status({
@@ -70,7 +72,7 @@ export function useStartFactoryTask(): (
       ? (Option.getOrNull(AsyncResult.value(registry.get(statusAtom)))?.refName ?? null)
       : null;
     if (!baseBranch) {
-      return { ok: false, title: "The project is not on a git branch" };
+      return { ok: false, title: m(msg("The project is not on a git branch")) };
     }
     const createdAt = new Date().toISOString();
     const threadId = newThreadId();
@@ -127,19 +129,19 @@ export function useStartFactoryTask(): (
     if (result._tag === "Failure") {
       const detail = readableFailure(
         squashAtomCommandFailure(result),
-        "Check the project branch and the default model.",
+        m(msg("Check the project branch and the default model.")),
       );
       // A failed worktree leaves the thread in place with a failed run. Flag it anyway, so it
       // shows on the page with its error instead of surfacing as a stray sidebar thread.
       await flag(detail);
-      return { ok: false, title: "Could not start the task", detail };
+      return { ok: false, title: m(msg("Could not start the task")), detail };
     }
     const flagged = await flag(null);
     if (flagged._tag === "Failure") {
       return {
         ok: false,
-        title: "The task started but is not listed here",
-        detail: "Find it in the sidebar.",
+        title: m(msg("The task started but is not listed here")),
+        detail: m(msg("Find it in the sidebar.")),
       };
     }
     return { ok: true };

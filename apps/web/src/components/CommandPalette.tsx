@@ -1622,8 +1622,8 @@ function OpenCommandPaletteDialog(props: {
       kind: "action",
       value: "action:open-in-window",
       searchTerms: ["window", "pop out", "popout", "new window", "detach", "side by side"],
-      title: "Open in new window",
-      description: "Show this thread in its own window",
+      title: gt("Open in new window"),
+      description: gt("Show this thread in its own window"),
       icon: <ExternalLinkIcon className={ITEM_ICON_CLASS} />,
       run: async () => {
         openThreadInWindow(threadRef);
@@ -1853,8 +1853,8 @@ function OpenCommandPaletteDialog(props: {
       kind: "action",
       value: "action:open-todos",
       searchTerms: ["todo", "to-do", "todos", "task list", "next", "backlog"],
-      title: "To-do list",
-      description: "Your ordered list of what to do next",
+      title: gt("To-do list"),
+      description: gt("Your ordered list of what to do next"),
       icon: <ListChecksIcon className={ITEM_ICON_CLASS} />,
       run: async () => {
         useRightPanelStore.getState().open(panelRef, "todo");
@@ -1864,8 +1864,8 @@ function OpenCommandPaletteDialog(props: {
       kind: "action",
       value: "action:open-standup",
       searchTerms: ["standup", "daily summary", "what did i do", "yesterday", "recap", "report"],
-      title: "Daily summary",
-      description: "What you worked on, ready to paste into standup",
+      title: gt("Daily summary"),
+      description: gt("What you worked on, ready to paste into standup"),
       icon: <CalendarDaysIcon className={ITEM_ICON_CLASS} />,
       run: async () => {
         useRightPanelStore.getState().open(panelRef, "standup");
@@ -1875,8 +1875,8 @@ function OpenCommandPaletteDialog(props: {
       kind: "action",
       value: "action:open-instructions",
       searchTerms: ["instructions", "agents.md", "claude.md", "rules", "memory", "prompt"],
-      title: "Agent instructions",
-      description: "The CLAUDE.md or AGENTS.md this thread's agent reads",
+      title: gt("Agent instructions"),
+      description: gt("The CLAUDE.md or AGENTS.md this thread's agent reads"),
       icon: <ScrollTextIcon className={ITEM_ICON_CLASS} />,
       run: async () => {
         useRightPanelStore.getState().open(panelRef, "instructions");
@@ -1888,7 +1888,7 @@ function OpenCommandPaletteDialog(props: {
     kind: "action",
     value: "action:factory",
     searchTerms: ["factory", "code factory", "tasks", "issues", "review", "autonomous"],
-    title: "Open factory",
+    title: gt("Open factory"),
     icon: <FactoryIcon className={ITEM_ICON_CLASS} />,
     run: async () => {
       await navigate({ to: "/factory" });

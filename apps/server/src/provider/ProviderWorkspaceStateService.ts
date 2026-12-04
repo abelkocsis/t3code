@@ -28,17 +28,9 @@ class WorkspaceStateLinkError extends Schema.TaggedError<WorkspaceStateLinkError
 const decodeClaudeSettings = Schema.decodeUnknownOption(ClaudeSettings);
 
 /**
- * Carries a provider's project-scoped state into a new workspace.
- *
- * A worktree is a new path, and a provider that files its project state under
- * that path starts empty there: the memory a user built up over a repository
- * disappears the moment work moves into a fresh workspace. This links the new
- * path's directory at the old one so the two share it, rather than copying,
- * which would fork the memory again on the first write.
- *
- * Best-effort throughout. There is nothing here a user asked for directly, and
- * a thread that starts without its memory is worse off but still working, so
- * every failure is a warning in the log.
+ * Links the worktree's state directory at the project's rather than copying,
+ * which would fork the memory on the first write. Best-effort throughout: a
+ * thread without its memory still works, so every failure is a log warning.
  */
 export class ProviderWorkspaceStateService extends Context.Service<
   ProviderWorkspaceStateService,

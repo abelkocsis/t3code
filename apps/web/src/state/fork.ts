@@ -50,7 +50,7 @@ export function useForkThreadStates(): ReadonlyMap<string, ForkThreadState> {
     if (result._tag !== "Success") return;
     const environmentId = environmentIds[index]!;
     result.value.forEach((state, threadId) => {
-      merged ??= new Map();
+      if (merged === null) merged = new Map();
       merged.set(scopedThreadKey(scopeThreadRef(environmentId, threadId)), state);
     });
   });

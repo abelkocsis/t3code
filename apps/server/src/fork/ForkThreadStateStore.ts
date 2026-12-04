@@ -1,13 +1,7 @@
 /**
- * The fork's per-thread row: which folder a thread sits in, which Slack thread
- * it is linked to, and its code-factory task state when it runs as one.
- *
- * Writes go to `fork_thread_state` and then to a PubSub, so every client
- * subscribed over the wire sees the row change. The table is small, one row
- * per thread the fork has touched, so a subscription starts with the whole
+ * Writes go to `fork_thread_state` and then to a PubSub. The table holds one
+ * row per thread the fork has touched, so a subscription starts with the whole
  * table rather than a cursor.
- *
- * @module ForkThreadStateStore
  */
 import * as Context from "effect/Context";
 import * as DateTime from "effect/DateTime";

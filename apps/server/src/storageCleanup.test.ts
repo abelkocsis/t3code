@@ -1380,7 +1380,7 @@ describe("subagent worktree ownership", () => {
     Effect.gen(function* () {
       yield* TestClock.setTime(NOW_MS);
       const fixture = yield* cleanupFixture({
-        ...DEFAULT_SERVER_SETTINGS.storageCleanup,
+        ...OFF_CLEANUP,
         worktreeSettledAfterDays: scenario === "immediate" ? 0 : 8,
       });
       const root = shell({
@@ -3345,7 +3345,7 @@ describe("storage cleanup reports and local file policies", () => {
       Effect.gen(function* () {
         yield* TestClock.setTime(NOW_MS);
         const fixture = yield* cleanupFixture({
-          ...DEFAULT_SERVER_SETTINGS.storageCleanup,
+          ...OFF_CLEANUP,
           worktreeAfterDays: days,
           worktreeOnDelete: true,
         });
@@ -3788,58 +3788,58 @@ describe("storage cleanup reports and local file policies", () => {
           outcome: "removed",
           reason: "No commits beyond the project branch",
         });
-        it.live.each([
-          [["dist/"], "removed"],
-          [["build/"], "kept"],
-          [[], "kept"],
-        ] as const)(
-          "lets ignored files matching %j through when any local file keeps",
-          ([patterns, outcome]) =>
-            runCleanupTest(
-              Effect.gen(function* () {
-                const { service, fs, worktree, setPolicy, setSettings } = yield* cleanupFixture();
-                setPolicy("any-local-files");
-                setSettings({
-                  storageCleanup: {
-                    ...OFF_CLEANUP,
-                    worktreeAfterDays: 8,
-                    worktreeKeepWhen: "any-local-files",
-                    worktreeIgnorePatterns: [...patterns],
-                  },
-                });
-                yield* fs.makeDirectory(`${worktree}/dist`);
-                yield* fs.writeFileString(`${worktree}/dist/out.js`, "built\n");
-                const report = yield* service.runNow;
-                yield* service.drain;
-                expect(report.entries[0]).toMatchObject({ outcome, path: worktree });
-                if (outcome === "kept")
-                  expect(report.entries[0]?.reason).toContain("ignored files (dist/)");
-                expect(yield* fs.exists(worktree)).toBe(outcome === "kept");
-              }),
-            ),
-        );
-        it.live("keeps a worktree whose other ignored files fall outside the patterns", () =>
-          runCleanupTest(
-            Effect.gen(function* () {
-              const { service, fs, worktree, setSettings } = yield* cleanupFixture();
-              setSettings({
-                storageCleanup: {
-                  ...OFF_CLEANUP,
-                  worktreeAfterDays: 8,
-                  worktreeKeepWhen: "any-local-files",
-                  worktreeIgnorePatterns: ["dist/"],
-                },
-              });
-              yield* fs.makeDirectory(`${worktree}/dist`);
-              yield* fs.writeFileString(`${worktree}/dist/out.js`, "built\n");
-              yield* fs.writeFileString(`${worktree}/.env`, "secret\n");
-              const report = yield* service.runNow;
-              expect(report.entries[0]).toMatchObject({ outcome: "kept" });
-              expect(report.entries[0]?.reason).toContain("ignored files (.env)");
-              expect(yield* fs.exists(worktree)).toBe(true);
-            }),
-          ),
-        );
+      }),
+    ),
+  );
+  it.live.each([
+    [["dist/"], "removed"],
+    [["build/"], "kept"],
+    [[], "kept"],
+  ] as const)(
+    "lets ignored files matching %j through when any local file keeps",
+    ([patterns, outcome]) =>
+      runCleanupTest(
+        Effect.gen(function* () {
+          const { service, fs, worktree, setPolicy, setSettings } = yield* cleanupFixture();
+          setPolicy("any-local-files");
+          setSettings({
+            storageCleanup: {
+              ...OFF_CLEANUP,
+              worktreeAfterDays: 8,
+              worktreeKeepWhen: "any-local-files",
+              worktreeIgnorePatterns: [...patterns],
+            },
+          });
+          yield* fs.makeDirectory(`${worktree}/dist`);
+          yield* fs.writeFileString(`${worktree}/dist/out.js`, "built\n");
+          const report = yield* service.runNow;
+          yield* service.drain;
+          expect(report.entries[0]).toMatchObject({ outcome, path: worktree });
+          if (outcome === "kept")
+            expect(report.entries[0]?.reason).toContain("ignored files (dist/)");
+          expect(yield* fs.exists(worktree)).toBe(outcome === "kept");
+        }),
+      ),
+  );
+  it.live("keeps a worktree whose other ignored files fall outside the patterns", () =>
+    runCleanupTest(
+      Effect.gen(function* () {
+        const { service, fs, worktree, setSettings } = yield* cleanupFixture();
+        setSettings({
+          storageCleanup: {
+            ...OFF_CLEANUP,
+            worktreeAfterDays: 8,
+            worktreeKeepWhen: "any-local-files",
+            worktreeIgnorePatterns: ["dist/"],
+          },
+        });
+        yield* fs.makeDirectory(`${worktree}/dist`);
+        yield* fs.writeFileString(`${worktree}/dist/out.js`, "built\n");
+        yield* fs.writeFileString(`${worktree}/.env`, "secret\n");
+        const report = yield* service.runNow;
+        expect(report.entries[0]).toMatchObject({ outcome: "kept" });
+        expect(report.entries[0]?.reason).toContain("ignored files (.env)");
+        expect(yield* fs.exists(worktree)).toBe(true);
       }),
     ),
   );
@@ -3877,7 +3877,7 @@ describe("storage cleanup reports and local file policies", () => {
       runCleanupTest(
         Effect.gen(function* () {
           const { service, fs, repo, worktree, command, setThreads } = yield* cleanupFixture({
-            ...DEFAULT_SERVER_SETTINGS.storageCleanup,
+            ...OFF_CLEANUP,
             worktreeUnchanged: true,
           });
           setThreads([

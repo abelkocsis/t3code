@@ -334,6 +334,8 @@ function createTextGeneration(
     generateTranscriptionPostProcessing: () =>
       Effect.succeed({ transcription: "processed transcript" }),
     generateDailySummary: () => Effect.succeed({ items: [] }),
+    instructDailySummary: () => Effect.succeed({ reply: "" }),
+    learnDailySummary: () => Effect.succeed({ rules: [] }),
     ...overrides,
   };
 
@@ -386,6 +388,8 @@ function createTextGeneration(
     generateTranscriptionPostProcessing: (input) =>
       implementation.generateTranscriptionPostProcessing(input),
     generateDailySummary: (input) => implementation.generateDailySummary(input),
+    instructDailySummary: (input) => implementation.instructDailySummary(input),
+    learnDailySummary: (input) => implementation.learnDailySummary(input),
   };
 }
 

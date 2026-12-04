@@ -1,13 +1,7 @@
 /**
- * To-do list right-panel surface.
- *
- * The list belongs to the environment, not to the thread it is opened from, so
- * it reads the same on every thread and on every device connected to the same
- * server.
- *
- * The order is the priority: the user drags the next thing to the top. Ticking
- * an item off moves it to a Done section rather than deleting it, so a
- * mis-click costs one click back.
+ * The list belongs to the environment, not the thread it opens from. Ticking an
+ * item off moves it to Done rather than deleting it, so a mis-click costs one
+ * click back.
  */
 import {
   DndContext,
@@ -21,6 +15,7 @@ import { restrictToParentElement, restrictToVerticalAxis } from "@dnd-kit/modifi
 import { SortableContext, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import type { EnvironmentId, TodoItem } from "@t3tools/contracts";
+import { T, useGT } from "gt-react";
 import { Check, GripVertical, Plus, Undo2, X } from "lucide-react";
 import { useState } from "react";
 
@@ -31,6 +26,7 @@ import { cn } from "~/lib/utils";
 import { useTodos } from "~/state/todos";
 
 export function TodoPanel({ environmentId }: { environmentId: EnvironmentId | null }) {
+  const gt = useGT();
   const todos = useTodos(environmentId);
   const [draft, setDraft] = useState("");
 
@@ -63,7 +59,7 @@ export function TodoPanel({ environmentId }: { environmentId: EnvironmentId | nu
 
           {todos.open.length === 0 && todos.done.length === 0 && !todos.isLoading ? (
             <p className="px-1 py-2 text-muted-foreground text-sm">
-              Nothing on the list. Type the next thing below.
+              <T>Nothing on the list. Type the next thing below.</T>
             </p>
           ) : null}
 
@@ -89,10 +85,10 @@ export function TodoPanel({ environmentId }: { environmentId: EnvironmentId | nu
           {todos.done.length > 0 ? (
             <div className="mt-3 flex items-center justify-between gap-2 px-1">
               <span className="font-medium text-muted-foreground text-xs uppercase tracking-wide">
-                Done
+                <T>Done</T>
               </span>
               <Button variant="ghost" size="sm" onClick={() => void todos.clearDone()}>
-                Clear done
+                <T>Clear done</T>
               </Button>
             </div>
           ) : null}
@@ -120,11 +116,11 @@ export function TodoPanel({ environmentId }: { environmentId: EnvironmentId | nu
         <Input
           size="sm"
           className="min-w-0 flex-1"
-          placeholder="Add a to-do"
+          placeholder={gt("Add a to-do")}
           value={draft}
           onChange={(event) => setDraft(event.target.value)}
         />
-        <Button type="submit" variant="ghost" size="icon-sm" aria-label="Add this to-do">
+        <Button type="submit" variant="ghost" size="icon-sm" aria-label={gt("Add this to-do")}>
           <Plus className="size-4" />
         </Button>
       </form>
@@ -154,6 +150,7 @@ function TodoRow({
     id: item.itemId,
     disabled: item.done,
   });
+  const gt = useGT();
   const [draft, setDraft] = useState<string | null>(null);
 
   const commit = () => {
@@ -178,7 +175,7 @@ function TodoRow({
           item.done && "invisible",
           isDragging && "cursor-grabbing opacity-100",
         )}
-        aria-label="Reorder this to-do"
+        aria-label={gt("Reorder this to-do")}
         {...attributes}
         {...listeners}
       >
@@ -188,7 +185,7 @@ function TodoRow({
         variant="ghost"
         size="icon-sm"
         className="shrink-0"
-        aria-label={item.done ? "Put this to-do back" : "Mark this to-do done"}
+        aria-label={item.done ? gt("Put this to-do back") : gt("Mark this to-do done")}
         onClick={onToggle}
       >
         {item.done ? <Undo2 className="size-3.5" /> : <Check className="size-3.5" />}
@@ -208,7 +205,7 @@ function TodoRow({
         <input
           autoFocus
           className="min-w-0 flex-1 rounded-sm bg-transparent text-sm leading-relaxed outline-none"
-          aria-label="Edit this to-do"
+          aria-label={gt("Edit this to-do")}
           value={draft}
           onChange={(event) => setDraft(event.target.value)}
           onBlur={commit}
@@ -219,7 +216,12 @@ function TodoRow({
         />
       )}
       <span className="flex shrink-0 opacity-0 transition-opacity group-hover:opacity-100 has-focus-visible:opacity-100">
-        <Button variant="ghost" size="icon-sm" aria-label="Delete this to-do" onClick={onRemove}>
+        <Button
+          variant="ghost"
+          size="icon-sm"
+          aria-label={gt("Delete this to-do")}
+          onClick={onRemove}
+        >
           <X className="size-3.5" />
         </Button>
       </span>

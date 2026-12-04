@@ -8,7 +8,9 @@ import {
   renderFactoryPrompt,
   type ThreadFactory,
 } from "@t3tools/contracts";
+import { msg } from "gt-react";
 
+import { m } from "../../i18n/messages";
 import { useThreadActions } from "../../hooks/useThreadActions";
 import { newMessageId } from "../../lib/utils";
 import { useServerConfigs } from "../../state/entities";
@@ -41,15 +43,15 @@ export function useFactoryMembership(): {
     if (flagged._tag === "Failure") {
       toastManager.add({
         type: "error",
-        title: "Could not add the thread to the Factory",
-        description: readableFailure(squashAtomCommandFailure(flagged), "Try again."),
+        title: m(msg("Could not add the thread to the Factory")),
+        description: readableFailure(squashAtomCommandFailure(flagged), m(msg("Try again."))),
       });
       return;
     }
     if (!askAgent) {
       toastManager.add({
         type: "success",
-        title: "Added to the Factory",
+        title: m(msg("Added to the Factory")),
         description: FACTORY_PHASE_LABELS[factory.phase],
       });
       return;
@@ -74,18 +76,18 @@ export function useFactoryMembership(): {
     if (sent._tag === "Failure") {
       toastManager.add({
         type: "error",
-        title: "Added to the Factory, but the agent did not get the message",
+        title: m(msg("Added to the Factory, but the agent did not get the message")),
         description: readableFailure(
           squashAtomCommandFailure(sent),
-          "Ask the agent for its phase from the Factory page.",
+          m(msg("Ask the agent for its phase from the Factory page.")),
         ),
       });
       return;
     }
     toastManager.add({
       type: "success",
-      title: "Added to the Factory",
-      description: "The agent works out which phase the task is in.",
+      title: m(msg("Added to the Factory")),
+      description: m(msg("The agent works out which phase the task is in.")),
     });
   };
 
@@ -94,8 +96,8 @@ export function useFactoryMembership(): {
     if (cleared._tag === "Failure") {
       toastManager.add({
         type: "error",
-        title: "Could not remove the task from the Factory",
-        description: readableFailure(squashAtomCommandFailure(cleared), "Try again."),
+        title: m(msg("Could not remove the task from the Factory")),
+        description: readableFailure(squashAtomCommandFailure(cleared), m(msg("Try again."))),
       });
       return;
     }
@@ -105,8 +107,8 @@ export function useFactoryMembership(): {
     }
     toastManager.add({
       type: "success",
-      title: "Removed from the Factory",
-      description: "The thread stays in the sidebar.",
+      title: m(msg("Removed from the Factory")),
+      description: m(msg("The thread stays in the sidebar.")),
     });
   };
 

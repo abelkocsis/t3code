@@ -197,6 +197,7 @@ function agentItemBlock(item: OrchestrationV2TurnItem): string | null {
             ? "\n\n(output not included)"
             : ""
           : `\n\n${fenced(truncate(item.output.trimEnd()))}`;
+      // oxlint-disable-next-line t3code/no-untranslated-copy -- Markdown export file stays English
       return `- Command${exit}:\n\n${fenced(truncate(item.input), "sh")}${output}`;
     }
     case "file_change": {
@@ -206,14 +207,18 @@ function agentItemBlock(item: OrchestrationV2TurnItem): string | null {
           : ` (+${item.additions ?? 0} −${item.deletions ?? 0})`;
       const paths = item.changes?.map((change) => `${change.operation} ${change.path}`);
       return paths && paths.length > 0
-        ? `- File change${counts}: ${paths.join(", ")}`
-        : `- Edited \`${item.fileName}\`${counts}`;
+        ? // oxlint-disable-next-line t3code/no-untranslated-copy -- Markdown export file stays English
+          `- File change${counts}: ${paths.join(", ")}`
+        : // oxlint-disable-next-line t3code/no-untranslated-copy -- Markdown export file stays English
+          `- Edited \`${item.fileName}\`${counts}`;
     }
     case "file_search":
+      // oxlint-disable-next-line t3code/no-untranslated-copy -- Markdown export file stays English
       return `- Searched files${item.pattern ? ` for \`${item.pattern}\`` : ""}`;
     case "web_search": {
       const urls = (item.results ?? []).flatMap((result) => (result.url ? [result.url] : []));
       const query = item.patterns?.join("; ");
+      // oxlint-disable-next-line t3code/no-untranslated-copy -- Markdown export file stays English
       return `- Searched the web${query ? ` for "${query}"` : ""}${
         urls.length > 0 ? `: ${urls.slice(0, 5).join(", ")}` : ""
       }`;
@@ -222,6 +227,7 @@ function agentItemBlock(item: OrchestrationV2TurnItem): string | null {
       const name = item.toolName ?? item.title ?? "tool";
       const output =
         item.output === undefined ? "" : `\n\n${fenced(truncate(unknownToText(item.output)))}`;
+      // oxlint-disable-next-line t3code/no-untranslated-copy -- Markdown export file stays English
       return `- Tool \`${name}\`:\n\n${fenced(truncate(unknownToText(item.input)), "json")}${output}`;
     }
     case "subagent": {
@@ -232,17 +238,21 @@ function agentItemBlock(item: OrchestrationV2TurnItem): string | null {
       const answers = item.questionAnswer?.answers ?? {};
       const lines = item.questions.map((question) => {
         const answer = answers[question.id];
+        // oxlint-disable-next-line t3code/no-untranslated-copy -- Markdown export file stays English
         return `- ${question.question}\n  Answer: ${answer === undefined ? "(none)" : answerText(answer)}`;
       });
       return `### Agent asked the user\n\n${lines.join("\n")}`;
     }
     case "error":
+      // oxlint-disable-next-line t3code/no-untranslated-copy -- Markdown export file stays English
       return `- Error (${item.failure.class}): ${item.failure.message}`;
     case "compaction":
       return item.summary ? `### Context compaction summary\n\n${item.summary.trim()}` : null;
     case "handoff":
+      // oxlint-disable-next-line t3code/no-untranslated-copy -- Markdown export file stays English
       return `- Provider handoff to ${item.toProviderInstanceId}${item.toModel ? `, model ${item.toModel}` : ""}`;
     case "fork":
+      // oxlint-disable-next-line t3code/no-untranslated-copy -- Markdown export file stays English
       return `- Forked here from thread ${
         item.source.type === "run" ? item.source.threadId : "another thread"
       }`;

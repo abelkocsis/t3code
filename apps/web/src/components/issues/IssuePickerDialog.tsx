@@ -20,10 +20,12 @@ import { SourceControlProviderKind } from "@t3tools/contracts";
 import { createModelSelection } from "@t3tools/shared/model";
 import { resolveProjectSettings } from "@t3tools/shared/projectSettings";
 import { CircleDotIcon, LoaderCircleIcon, SearchIcon } from "lucide-react";
+import { msg, T, useGT, Var } from "gt-react";
 import { useEffect, useRef, useState } from "react";
 
 import { useComposerDraftStore } from "../../composerDraftStore";
 import { useNewThreadHandler } from "../../hooks/useHandleNewThread";
+import { m } from "../../i18n/messages";
 import { useEnvironmentSettings } from "../../hooks/useSettings";
 import { newProjectId } from "../../lib/utils";
 import { getCustomModelOptionsByInstance, selectsPlanAgent } from "../../modelSelection";
@@ -70,7 +72,7 @@ import {
 } from "./issuePicker.logic";
 
 function errorMessage(error: unknown): string {
-  return error instanceof Error ? error.message : "An error occurred.";
+  return error instanceof Error ? error.message : m(msg("An error occurred."));
 }
 
 /** How long the field stays quiet before a search runs. */
@@ -86,17 +88,10 @@ type Phase = "idle" | "searching" | "loading" | "starting";
 /** `pick` chooses the issues; `compose` edits the first message built from them. */
 type Step = "pick" | "compose";
 
-/**
- * Pick GitHub issues and open a thread on them.
- *
- * The search spans every repository the account can read, because a user who
- * starts from an issue often has no project for it yet. The chosen issue names
- * the repository; a project whose git remote names that repository is reused,
- * and the repository is cloned when there is none.
- *
- * With `onPick`, the dialog only picks: one issue, handed to the caller instead
- * of a thread. The Factory page uses this to fill its task field.
- */
+// The search spans every repository the account can read: a user who starts
+// from an issue often has no project for it yet. A project whose git remote
+// names the chosen repository is reused; otherwise the repository is cloned.
+// With `onPick` the dialog hands one issue to the caller instead of starting a thread.
 export function IssuePickerDialog({
   open,
   onOpenChange,
@@ -108,6 +103,7 @@ export function IssuePickerDialog({
   readonly environmentId: EnvironmentId;
   readonly onPick?: ((issue: SourceControlIssueSummary) => void) | undefined;
 }) {
+  const gt = useGT();
   const { environments } = useEnvironments();
   const projects = useProjects();
   const handleNewThread = useNewThreadHandler();
@@ -168,7 +164,7 @@ export function IssuePickerDialog({
   const workspaceItems: ReadonlyArray<{ readonly value: WorkspaceChoice; readonly label: string }> =
     [
       ...repositoryProjects.map((project) => ({ value: project.id, label: project.title })),
-      { value: CLONE_CHOICE, label: "Clone a fresh copy" },
+      { value: CLONE_CHOICE, label: gt("Clone a fresh copy") },
     ];
   // A bare number is the only entry the locked repository changes the meaning
   // of, so it is the only case that lets a selection change rerun the search.
@@ -229,9 +225,11 @@ export function IssuePickerDialog({
   // every render, so the effect reads the latest one through a ref rather than
   // listing it and restarting the timer on each keystroke's re-render.
   const runSearchRef = useRef(runSearch);
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- keeps the ref the debounce timer reads at the latest search closure without restarting that timer
   useEffect(() => {
     runSearchRef.current = runSearch;
   });
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- debounce timer: the search runs after the field stays quiet
   useEffect(() => {
     if (!open) return;
     const timer = setTimeout(() => {
@@ -386,15 +384,24 @@ export function IssuePickerDialog({
     >
       <DialogPopup className="sm:max-w-2xl">
         <DialogHeader>
-          <DialogTitle>{onPick ? "Pick a GitHub issue" : "Start from a GitHub issue"}</DialogTitle>
+          <DialogTitle>
+            {onPick ? gt("Pick a GitHub issue") : gt("Start from a GitHub issue")}
+          </DialogTitle>
           <DialogDescription>
             {onPick
-              ? "Search every repository you can read, or paste an issue link."
+              ? gt("Search every repository you can read, or paste an issue link.")
               : step === "compose"
-                ? "This is the thread's first message. Edit it as you like; Start work puts it in the composer."
+                ? gt(
+                    "This is the thread's first message. Edit it as you like; Start work puts it in the composer.",
+                  )
                 : repository === null
-                  ? "Search every repository you can read, or paste an issue link. Picking an issue locks the list to its repository."
-                  : `Picking more issues from ${repository}. A different repository starts the selection again.`}
+                  ? gt(
+                      "Search every repository you can read, or paste an issue link. Picking an issue locks the list to its repository.",
+                    )
+                  : gt(
+                      "Picking more issues from {repository}. A different repository starts the selection again.",
+                      { repository },
+                    )}
           </DialogDescription>
         </DialogHeader>
         {step === "pick" ? (
@@ -406,7 +413,9 @@ export function IssuePickerDialog({
                     <SearchIcon aria-hidden />
                   </InputGroupAddon>
                   <InputGroupInput
-                    placeholder="Search open issues, or paste a link, owner/repo or owner/repo#123"
+                    placeholder={gt(
+                      "Search open issues, or paste a link, owner/repo or owner/repo#123",
+                    )}
                     value={query}
                     onChange={(event) => setQuery(event.target.value)}
                     autoFocus
@@ -416,9 +425,9 @@ export function IssuePickerDialog({
                   <Switch
                     checked={assignedToViewer}
                     onCheckedChange={(checked) => setAssignedToViewer(Boolean(checked))}
-                    aria-label="Only issues assigned to me"
+                    aria-label={gt("Only issues assigned to me")}
                   />
-                  Assigned to me
+                  <T>Assigned to me</T>
                 </label>
               </div>
 
@@ -427,7 +436,7 @@ export function IssuePickerDialog({
                   <p className="p-4 text-sm text-muted-foreground">{failure}</p>
                 ) : issues.length === 0 ? (
                   <p className="p-4 text-sm text-muted-foreground">
-                    {phase === "searching" ? "Searching…" : "No open issues match."}
+                    {phase === "searching" ? gt("Searching…") : gt("No open issues match.")}
                   </p>
                 ) : (
                   <ul>
@@ -450,8 +459,10 @@ export function IssuePickerDialog({
               </div>
               {truncated ? (
                 <p className="text-xs text-muted-foreground">
-                  Showing the {SEARCH_ROWS} most recently updated. Narrow the search, or type
-                  owner/repo to search one repository.
+                  <T>
+                    Showing the <Var>{SEARCH_ROWS}</Var> most recently updated. Narrow the search,
+                    or type owner/repo to search one repository.
+                  </T>
                 </p>
               ) : null}
             </div>
@@ -461,31 +472,38 @@ export function IssuePickerDialog({
             <div className="flex flex-col gap-3">
               <div className="flex flex-col gap-1.5 text-sm">
                 <span className="flex flex-col gap-0.5">
-                  <span>First message</span>
+                  <span>
+                    <T>First message</T>
+                  </span>
                   <span className="text-xs text-muted-foreground">
-                    Your instructions come first; the issues follow. Both can be edited.
+                    <T>Your instructions come first; the issues follow. Both can be edited.</T>
                   </span>
                 </span>
                 <Textarea
                   value={instructionsText}
                   onChange={(event) => setInstructions(event.target.value)}
                   rows={4}
-                  aria-label="Instructions for the agent"
+                  aria-label={gt("Instructions for the agent")}
                 />
                 <Textarea
                   value={sections}
                   onChange={(event) => setSections(event.target.value)}
                   rows={10}
-                  aria-label="The issues, as the agent will read them"
+                  aria-label={gt("The issues, as the agent will read them")}
                 />
               </div>
 
               {repositoryProjects.length > 0 ? (
                 <div className="flex flex-col gap-1.5 text-sm">
                   <span className="flex flex-col gap-0.5">
-                    <span>Repository</span>
+                    <span>
+                      <T>Repository</T>
+                    </span>
                     <span className="text-xs text-muted-foreground">
-                      You already have {repository} as a project. Work there, or clone a fresh copy.
+                      <T>
+                        You already have <Var>{repository}</Var> as a project. Work there, or clone
+                        a fresh copy.
+                      </T>
                     </span>
                   </span>
                   <Select
@@ -495,7 +513,7 @@ export function IssuePickerDialog({
                       setWorkspaceChoice(value as WorkspaceChoice);
                     }}
                   >
-                    <SelectTrigger aria-label="Repository to work in">
+                    <SelectTrigger aria-label={gt("Repository to work in")}>
                       <SelectValue />
                     </SelectTrigger>
                     <SelectPopup>
@@ -516,9 +534,14 @@ export function IssuePickerDialog({
                   className="mt-0.5"
                 />
                 <span className="flex flex-col gap-0.5">
-                  <span>Work in a fresh workspace</span>
+                  <span>
+                    <T>Work in a fresh workspace</T>
+                  </span>
                   <span className="text-xs text-muted-foreground">
-                    A separate checkout, so the work never touches your own copy of the repository.
+                    <T>
+                      A separate checkout, so the work never touches your own copy of the
+                      repository.
+                    </T>
                   </span>
                 </span>
               </label>
@@ -529,7 +552,7 @@ export function IssuePickerDialog({
           {step === "pick" ? (
             <>
               <Button variant="ghost" onClick={close}>
-                Cancel
+                <T>Cancel</T>
               </Button>
               <Button
                 onClick={() => (onPick ? pick() : void compose())}
@@ -557,7 +580,7 @@ export function IssuePickerDialog({
                 onClick={() => setStep("pick")}
                 disabled={phase === "starting"}
               >
-                Back
+                <T>Back</T>
               </Button>
               <Button onClick={() => void start()} disabled={phase === "starting"}>
                 {phase === "starting" ? (
@@ -672,12 +695,26 @@ function IssueRow({
             <span className="truncate">
               {issue.repository}#{issue.number}
             </span>
-            {issue.state === "closed" ? <span>Closed</span> : null}
+            {issue.state === "closed" ? (
+              <span>
+                <T>Closed</T>
+              </span>
+            ) : null}
             {issue.labels.slice(0, 4).map((label) => (
               <IssueLabel key={label.name} name={label.name} color={label.color} />
             ))}
-            {issue.commentCount > 0 ? <span>{issue.commentCount} comments</span> : null}
-            {resets ? <span className="text-warning">Replaces the current selection</span> : null}
+            {issue.commentCount > 0 ? (
+              <span>
+                <T>
+                  <Var>{issue.commentCount}</Var> comments
+                </T>
+              </span>
+            ) : null}
+            {resets ? (
+              <span className="text-warning">
+                <T>Replaces the current selection</T>
+              </span>
+            ) : null}
           </span>
           {issue.summary.length > 0 ? (
             <span className="line-clamp-1 text-2xs text-secondary-label">{issue.summary}</span>

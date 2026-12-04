@@ -2167,7 +2167,7 @@ export function PullRequestDetailPanel({
                 ) : (
                   <CircleXIcon className="size-5 shrink-0 text-destructive" />
                 )}
-                {reviewStatus.label}
+                {resolve(reviewStatus.label)}
               </div>
               <button
                 type="button"

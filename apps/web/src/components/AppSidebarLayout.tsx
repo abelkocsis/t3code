@@ -424,6 +424,7 @@ function SidebarControl({ showSidebar }: { readonly showSidebar: boolean }) {
 // A thread window has no sidebar. Its titlebar control sits where the sidebar
 // toggle would be, and puts the thread back in the main window.
 function PopBackControl() {
+  const gt = useGT();
   return (
     <div
       className="fixed left-[var(--workspace-controls-left)] top-[var(--workspace-controls-top)] z-50 ml-px flex h-[var(--workspace-topbar-height)] items-center [-webkit-app-region:no-drag]"
@@ -434,11 +435,11 @@ function PopBackControl() {
           <Button
             size="icon-sm"
             variant="ghost"
-            aria-label="Pop back to main window"
+            aria-label={gt("Pop back to main window")}
             onClick={popBackThreadWindow}
           />
         }
-        label="Pop back to main window"
+        label={gt("Pop back to main window")}
         side="bottom"
       >
         <SquareArrowDownLeftIcon className="size-4" />

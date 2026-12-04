@@ -23,7 +23,7 @@ vi.mock("electron", () => ({
   },
 }));
 vi.mock("electron-updater", () => ({
-  AppImageUpdater: class {},
+  AppImageUpdater: vi.fn(),
   autoUpdater: {
     checkForUpdates: electron.checkForUpdates,
     downloadUpdate: electron.downloadUpdate,

@@ -184,6 +184,7 @@ export const PanelLayoutControls = memo(function PanelLayoutControls({
  * offered and doing nothing.
  */
 function StepAwayToggle() {
+  const gt = useGT();
   const active = useStepAwayStore((state) => state.active);
   const toggle = useStepAwayStore((state) => state.toggle);
   if (!isElectron) return null;
@@ -192,8 +193,8 @@ function StepAwayToggle() {
       render={<span className="flex shrink-0" />}
       label={
         active
-          ? "Leave step away mode"
-          : "Step away mode: a large overlay you can read from across the room"
+          ? gt("Leave step away mode")
+          : gt("Step away mode: a large overlay you can read from across the room")
       }
       side="bottom"
     >
@@ -201,7 +202,7 @@ function StepAwayToggle() {
         className="shrink-0 [-webkit-app-region:no-drag]"
         pressed={active}
         onPressedChange={toggle}
-        aria-label={active ? "Leave step away mode" : "Step away mode"}
+        aria-label={active ? gt("Leave step away mode") : gt("Step away mode")}
         variant="ghost"
         size="sm"
       >
@@ -212,12 +213,8 @@ function StepAwayToggle() {
 }
 
 /**
- * Opens the to-do list, which spans the whole environment rather than the
- * thread it is opened from. A second press closes the panel while the list is
- * the tab on screen.
- *
- * It sits next to step away rather than only inside the right panel's "+" menu
- * because the list is what the user reaches for between threads.
+ * The to-do list spans the whole environment, not the thread it is opened from.
+ * A second press closes the panel while the list is the tab on screen.
  */
 function TodoToggle({ open, onOpen }: { open: boolean; onOpen: () => void }) {
   const gt = useGT();
@@ -242,11 +239,8 @@ function TodoToggle({ open, onOpen }: { open: boolean; onOpen: () => void }) {
 }
 
 /**
- * Opens the daily summary beside the thread, and closes the panel when the
- * summary is the tab on screen. Like the to-do list it spans every project in
- * the environment, so it lives in this row and not in the thread's own tabs.
- * Offered on the web as well as the desktop, unlike step away, because nothing
- * about it needs an Electron window.
+ * The daily summary spans every project in the environment, so it lives in this
+ * row and not in the thread's own tabs. A second press closes the panel.
  */
 function StandupToggle({ open, onOpen }: { open: boolean; onOpen: () => void }) {
   const gt = useGT();
@@ -275,17 +269,18 @@ function StandupToggle({ open, onOpen }: { open: boolean; onOpen: () => void }) 
  * it uses the row's toggle so that it looks like its neighbours.
  */
 function OpenInWindowControl({ onOpen }: { onOpen: () => void }) {
+  const gt = useGT();
   return (
     <SharedTooltipTrigger
       render={<span className="flex shrink-0" />}
-      label="Open in new window"
+      label={gt("Open in new window")}
       side="bottom"
     >
       <Toggle
         className="shrink-0 [-webkit-app-region:no-drag]"
         pressed={false}
         onPressedChange={onOpen}
-        aria-label="Open in new window"
+        aria-label={gt("Open in new window")}
         variant="ghost"
         size="sm"
       >

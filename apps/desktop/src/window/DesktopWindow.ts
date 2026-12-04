@@ -489,10 +489,6 @@ export const make = Effect.gen(function* () {
     Effect.flatMap(withoutSplash),
     Effect.map(withoutThreadWindows),
   );
-  const focusedMainWindow = electronWindow.focusedMainOrFirst.pipe(
-    Effect.flatMap(withoutSplash),
-    Effect.map(withoutThreadWindows),
-  );
 
   const zoomWindow = Effect.fn("desktop.window.zoomWindow")(function* (
     window: Electron.BrowserWindow,

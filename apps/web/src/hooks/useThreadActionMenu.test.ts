@@ -35,6 +35,18 @@ function recordEffect(action: string) {
 }
 
 vi.mock("../components/CustomSnoozeDialog", () => ({ requestCustomSnooze: vi.fn() }));
+vi.mock("../components/slack/SlackThreadDialog", () => ({ openSlackThreadDialog: vi.fn() }));
+vi.mock("./useExportThread", () => ({ useExportThread: () => vi.fn() }));
+vi.mock("../components/factory/useFactoryMembership", () => ({
+  useFactoryMembership: () => ({ addToFactory: vi.fn(), removeFromFactory: vi.fn() }),
+}));
+vi.mock("../state/fork", () => ({ useForkThreadStates: () => new Map() }));
+vi.mock("../lib/threadWindowActions", () => ({ openThreadInWindow: vi.fn() }));
+vi.mock("../threadWindows", () => ({
+  canOpenThreadWindows: false,
+  isThreadWindow: false,
+  popBackThreadWindow: vi.fn(),
+}));
 vi.mock("react", () => ({
   useCallback: (callback: unknown) => callback,
   useMemo: (factory: () => unknown) => factory(),
@@ -50,6 +62,7 @@ vi.mock("../state/session", () => ({
 vi.mock("../state/entities", () => ({
   readEnvironmentServerConfigLoaded: () => true,
   readEnvironmentSupportsAutoSettleOptOut: () => true,
+  readEnvironmentSupportsSlackThreads: () => false,
   readThreadShell: () => ({
     id: "thread",
     environmentId: "secondary",

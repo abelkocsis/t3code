@@ -317,9 +317,9 @@ export const SETTINGS_SEARCH_ITEMS = [
   },
   {
     id: "upstream-release",
-    title: "Upstream release",
+    title: msg("Upstream release"),
     to: "/settings/general",
-    searchTerms: ["fork base tag rebase upstream t3code stable update"],
+    searchTerms: [msg("fork base tag rebase upstream t3code stable update")],
   },
   {
     id: "project-defaults",
@@ -522,9 +522,9 @@ export const SETTINGS_SEARCH_ITEMS = [
   },
   {
     id: "usage-pace-weekends",
-    title: "Count weekends in usage pace",
+    title: msg("Count weekends in usage pace"),
     to: "/settings/general",
-    searchTerms: ["limits weekly window marker pace weekday weekend saturday sunday quota"],
+    searchTerms: [msg("limits weekly window marker pace weekday weekend saturday sunday quota")],
   },
   {
     id: "usage-bars-fill-used",
@@ -824,21 +824,21 @@ export const SETTINGS_SEARCH_ITEMS = [
   },
   {
     id: "overlay-mode",
-    title: "Overlay mode",
+    title: msg("Overlay mode"),
     to: "/settings/general",
-    searchTerms: ["overlay floating window always on top unseen threads step away desktop"],
+    searchTerms: [msg("overlay floating window always on top unseen threads step away desktop")],
   },
   {
     id: "overlay-idle-pill",
-    title: "Overlay pill when nothing needs you",
+    title: msg("Overlay pill when nothing needs you"),
     to: "/settings/general",
-    searchTerms: ["overlay pill idle resting bar desktop"],
+    searchTerms: [msg("overlay pill idle resting bar desktop")],
   },
   {
     id: "quick-replies",
-    title: "Quick replies",
+    title: msg("Quick replies"),
     to: "/settings/general",
-    searchTerms: ["quick reply chip composer shortcut go continue commit phrase"],
+    searchTerms: [msg("quick reply chip composer shortcut go continue commit phrase")],
   },
   {
     id: "time-format",

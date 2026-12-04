@@ -245,7 +245,6 @@ export function LimitWindows({
   readonly compact?: boolean;
 }) {
   const color = normalizeProviderAccentColor(accentColor) ?? barColor(driver);
-  const gt = useGT();
   const m = useMessages();
   const paceOptions = useLimitPaceOptions();
   const readLimit = useLimitReading();

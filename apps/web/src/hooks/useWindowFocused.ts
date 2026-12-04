@@ -14,6 +14,7 @@ function readFocused(): boolean {
 export function useWindowFocused(): boolean {
   const [focused, setFocused] = useState(readFocused);
 
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- listens to window focus and document visibility while mounted
   useEffect(() => {
     const sync = () => {
       setFocused(readFocused());

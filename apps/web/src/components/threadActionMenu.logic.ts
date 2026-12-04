@@ -198,9 +198,21 @@ export function buildThreadActionMenuItems(
         ]
       : []),
     ...(state.threadWindowAction === "open"
-      ? [{ id: "open-in-window" as const, label: "Open in new window", icon: "external-link" }]
+      ? [
+          {
+            id: "open-in-window" as const,
+            label: resolve(msg("Open in new window")),
+            icon: "external-link",
+          },
+        ]
       : state.threadWindowAction === "pop-back"
-        ? [{ id: "pop-back" as const, label: "Pop back to main window", icon: "app-window" }]
+        ? [
+            {
+              id: "pop-back" as const,
+              label: resolve(msg("Pop back to main window")),
+              icon: "app-window",
+            },
+          ]
         : []),
     ...(state.supports.pinning
       ? [
@@ -323,8 +335,8 @@ export function buildThreadActionMenuItems(
         ]
       : []),
     state.isFactoryTask
-      ? { id: "factory:remove", label: "Remove from Factory", icon: "folder-tree" }
-      : { id: "factory:add", label: "Add to Factory", icon: "folder-tree" },
+      ? { id: "factory:remove", label: resolve(msg("Remove from Factory")), icon: "folder-tree" }
+      : { id: "factory:add", label: resolve(msg("Add to Factory")), icon: "folder-tree" },
     {
       id: "copy",
       label: resolve(msg("Copy", { $context: "submenu of things to copy" })),

@@ -1,13 +1,12 @@
 // @effect-diagnostics globalDate:off -- Compares a client-local hide deadline against the current time.
+import { mFallback, msg } from "gt-i18n";
+import type { MFunctionType } from "gt-i18n/types";
+
 import type { AttentionPhase } from "./threadAttention.ts";
 
 /**
- * How the overlay window presents itself.
- *
- * "full" lists the threads the user has not seen. "pill" is the resting state:
- * a small bar proving the overlay is alive without covering the screen.
- * "hidden" puts nothing on screen at all. "stepAway" is the same content at a
- * size that reads from across a room, for a user who has left the machine.
+ * "full" lists the unseen threads, "pill" is the resting bar, "hidden" shows nothing,
+ * and "stepAway" is the same content at a size that reads from across a room.
  */
 export type OverlayMode = "hidden" | "pill" | "full" | "stepAway";
 
@@ -53,20 +52,9 @@ export interface OverlayVisibilityInput {
 }
 
 /**
- * What the overlay should show right now.
- *
- * The order of the rules is the design. Step away is a request the user just
- * made, so it outranks the standing switch and every hide: someone walking
- * away from the machine wants the window whatever they set an hour ago.
- *
- * After that, the user's own switch outranks everything, a temporary hide
- * outranks the content, and looking at T3 Code outranks having something to
- * report — the sidebar already says it, so a floating window over the app
- * would only repeat itself.
- *
- * Step away deliberately ignores focus. The user often leaves with T3 Code in
- * front of them, so hiding on focus would hide the window at the moment it is
- * turned on, which is the one thing it must not do.
+ * Rule order is the design: step away outranks the switch and every hide, and ignores
+ * focus, because the user often leaves with T3 Code in front. Then the switch outranks
+ * everything, a temporary hide outranks the content, and app focus outranks content.
  */
 export function resolveOverlayState(input: OverlayVisibilityInput): OverlayState {
   const hidden: OverlayState = { mode: "hidden", items: [], workingCount: 0, dismissedCount: 0 };
@@ -139,14 +127,17 @@ export function resolveOverlayHideUntil(duration: OverlayHideDuration, now: Date
 }
 
 /** The overlay menu's hide choices, worded like the app's snooze menu. */
-export function resolveOverlayHideChoices(now: Date): readonly OverlayHideChoice[] {
+export function resolveOverlayHideChoices(
+  now: Date,
+  resolve: MFunctionType = mFallback,
+): readonly OverlayHideChoice[] {
   const inAnHour = new Date(now.getTime() + HOUR_MS);
   const tomorrow = new Date(now);
   tomorrow.setDate(tomorrow.getDate() + 1);
   tomorrow.setHours(MORNING_HOUR, 0, 0, 0);
   return [
-    { id: "hour", label: "For 1 hour", whenLabel: timeOfDayLabel(inAnHour) },
-    { id: "tomorrow", label: "Until tomorrow", whenLabel: timeOfDayLabel(tomorrow) },
-    { id: "indefinitely", label: "Until I turn it back on", whenLabel: null },
+    { id: "hour", label: resolve(msg("For 1 hour")), whenLabel: timeOfDayLabel(inAnHour) },
+    { id: "tomorrow", label: resolve(msg("Until tomorrow")), whenLabel: timeOfDayLabel(tomorrow) },
+    { id: "indefinitely", label: resolve(msg("Until I turn it back on")), whenLabel: null },
   ];
 }

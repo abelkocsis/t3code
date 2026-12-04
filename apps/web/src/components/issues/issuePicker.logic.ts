@@ -5,15 +5,8 @@ export function issueKey(issue: { readonly repository: string; readonly number: 
   return `${issue.repository}#${issue.number}`;
 }
 
-/**
- * Add or remove an issue from the selection.
- *
- * One selection means one thread, one branch and one pull request, so it can
- * only ever hold issues from a single repository. Picking one from elsewhere
- * starts the selection again rather than being refused: a user who clicks a
- * row in another repository has changed their mind, and a row that silently
- * does nothing reads as a broken list.
- */
+// A selection holds issues from one repository only (one thread, one branch, one PR).
+// Picking an issue from another repository restarts the selection instead of refusing.
 export function toggleIssueSelection(
   selected: ReadonlyArray<SourceControlIssueSummary>,
   issue: SourceControlIssueSummary,
@@ -46,15 +39,8 @@ export function selectionWouldReset(
   );
 }
 
-/**
- * What one entry in the search box asks for.
- *
- * `search` runs a free-text search, scoped to one repository when the entry
- * named one. `issue` names a single issue outright, so it is read directly
- * rather than searched for: a search sorted by activity only shows the most
- * recent rows, and an issue the user can already point at must never hide
- * behind that cut.
- */
+// `issue` is read directly, not searched: a search sorted by activity only shows
+// the most recent rows and must not hide an issue the user pointed at.
 export type IssueLookup =
   | {
       readonly kind: "search";
@@ -76,16 +62,9 @@ export function isBareIssueNumber(raw: string): boolean {
   return NUMBER_ONLY.test(raw.trim());
 }
 
-/**
- * Read the search box.
- *
- * Accepted shapes, in this order: an issue link, `owner/name#123`, a
- * repository link, `owner/name` on its own or followed by search words, and a
- * bare `#123` while the selection has locked a repository. Anything else is
- * free text. A path-like search term such as `src/app` is read as a
- * repository too; GitHub then reports that it cannot be found, which tells the
- * user what happened.
- */
+// Shapes, in order: issue link, `owner/name#123`, repository link, `owner/name`
+// with optional search words, bare `#123` while a repository is locked, else free
+// text. A path-like term such as `src/app` is read as a repository on purpose.
 export function parseIssueLookup(raw: string, lockedRepository: string | null): IssueLookup {
   const text = raw.trim();
   const issueUrl = ISSUE_URL.exec(text);
@@ -124,14 +103,8 @@ export function parseIssueLookup(raw: string, lockedRepository: string | null): 
   return { kind: "search", query: text, repository: null };
 }
 
-/**
- * The instruction that opens the thread's first message.
- *
- * It explicitly holds the agent back, because the instruction that follows is
- * the user's own and they have not written it yet. Without the hold, a capable
- * agent reads a bug report as a request to fix it and starts editing before
- * anyone has agreed what to do.
- */
+// Holds the agent back: without it, a capable agent reads a bug report as a
+// request to fix it and starts editing before the user has said what to do.
 export function defaultIssueInstructions(issueCount: number): string {
   const plural = issueCount === 1 ? "this issue" : "these issues";
   return [
@@ -147,7 +120,7 @@ export function buildIssueSections(issues: ReadonlyArray<SourceControlIssueDetai
     .map((issue) => {
       const labels = issue.labels.map((label) => label.name).join(", ");
       return [
-        `## ${issue.repository}#${issue.number} — ${issue.title}`,
+        `## ${issue.repository}#${issue.number}: ${issue.title}`,
         issue.url,
         labels.length > 0 ? `Labels: ${labels}` : null,
         "",

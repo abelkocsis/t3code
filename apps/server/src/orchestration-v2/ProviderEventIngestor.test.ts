@@ -264,6 +264,8 @@ it.effect("takes a hub's reset for an unreset usage_limit, then refreshes the sn
         generateReviewGuide: () => Effect.die("unused"),
         generateTranscriptionPostProcessing: () => Effect.die("unused"),
         generateDailySummary: () => Effect.die("unused"),
+        instructDailySummary: () => Effect.die("unused"),
+        learnDailySummary: () => Effect.die("unused"),
       },
       snapshot: {
         refreshUsage: Deferred.succeed(refreshed, undefined).pipe(Effect.asVoid),

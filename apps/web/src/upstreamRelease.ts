@@ -2,15 +2,8 @@ import { compareSemverVersions } from "@t3tools/shared/semver";
 
 import { UPSTREAM_BASE_TAG, UPSTREAM_REPOSITORY } from "./upstreamBase";
 
-/**
- * Whether upstream has published a stable release newer than the one this fork
- * is built on.
- *
- * Matched by tag shape rather than by excluding names, for the reason
- * `scripts/fork-update.sh` gives: upstream also publishes nightly and preview
- * tags, and this fork publishes its own `-bitsafe` ones, so an exclude list has
- * to grow for each.
- */
+// Matched by tag shape, not by an exclude list: upstream publishes nightly and
+// preview tags and this fork publishes `-bitsafe` ones (see scripts/fork-update.sh).
 const STABLE_TAG_PATTERN = /^v\d+\.\d+\.\d+$/;
 
 export interface UpstreamRelease {

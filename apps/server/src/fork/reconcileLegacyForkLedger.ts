@@ -1,16 +1,8 @@
 /**
- * Removes the old fork's rows from upstream's migration ledger.
- *
- * The fork on v0.0.45 recorded its own migrations in `effect_sql_migrations`
- * (one briefly as id 55, later 900 to 910). Upstream's migrator skips every id
- * at or below the highest recorded one, so those rows would hide upstream's
- * 55 to 67 forever and the server refuses to start. The columns and repairs
- * those migrations made stay in the v1 tables, where the fork's own import
- * (`ForkMigrations.ts`) still reads them, so dropping the rows loses nothing.
- * The fork now records itself in `fork_sql_migrations` and never touches this
- * ledger again.
- *
- * @module reconcileLegacyForkLedger
+ * Fork rows in `effect_sql_migrations` (id 55, then 900 to 910) make upstream's
+ * migrator skip ids at or below them, so the server refuses to start. Their
+ * columns stay in the v1 tables and `ForkMigrations.ts` reads them, so
+ * dropping the rows loses nothing.
  */
 import * as Effect from "effect/Effect";
 import * as SqlClient from "effect/sql/SqlClient";

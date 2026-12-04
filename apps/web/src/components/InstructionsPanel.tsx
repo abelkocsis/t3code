@@ -9,6 +9,7 @@ import {
 } from "@t3tools/contracts";
 import * as Option from "effect/Option";
 import { AsyncResult, Atom } from "effect/reactivity";
+import { T, useGT, Var } from "gt-react";
 import { useState } from "react";
 
 import { Button } from "~/components/ui/button";
@@ -51,6 +52,7 @@ export interface InstructionsPanelProps {
  * reach the agent.
  */
 export function InstructionsPanel(props: InstructionsPanelProps) {
+  const gt = useGT();
   const { environmentId, instanceId, driver, workspaceRoot, worktreeBranch } = props;
   const globalFileName = driver === null ? null : agentInstructionsFileName(driver);
   const [selectedScope, setScope] = useState<InstructionsScope>("agents");
@@ -135,7 +137,10 @@ export function InstructionsPanel(props: InstructionsPanelProps) {
   if (fileName === null || instanceId === null || globalInput === null) {
     return (
       <p className="p-3 text-muted-foreground text-sm">
-        Instructions can be edited for Claude and Codex threads. This thread uses another provider.
+        <T>
+          Instructions can be edited for Claude and Codex threads. This thread uses another
+          provider.
+        </T>
       </p>
     );
   }
@@ -154,14 +159,14 @@ export function InstructionsPanel(props: InstructionsPanelProps) {
     if (draft === null) return;
     setSaving(true);
     setSaveError(null);
-    try {
+    const persist = async () => {
       if (scope === "global") {
         const written = await writeGlobal({
           environmentId,
           input: { instanceId, contents: draft },
         });
         if (written._tag !== "Success") {
-          setSaveError("The global file could not be saved.");
+          setSaveError(gt("The global file could not be saved."));
           return;
         }
         await refreshGlobal(globalInput);
@@ -172,27 +177,26 @@ export function InstructionsPanel(props: InstructionsPanelProps) {
           input: { cwd: repoInput.input.cwd, relativePath: fileName, contents: draft },
         });
         if (written._tag !== "Success") {
-          setSaveError(`${fileName} could not be saved.`);
+          setSaveError(gt("{fileName} could not be saved.", { fileName }));
           return;
         }
         await refreshRepo(repoInput);
       }
       setDraft(null);
-    } finally {
-      setSaving(false);
-    }
+    };
+    await persist().finally(() => setSaving(false));
   };
 
   const fixClaude = async () => {
     if (repoInput === null || file === null) return;
     setSaving(true);
     setSaveError(null);
-    try {
+    const run = async (): Promise<string | null> => {
       const agents = await refreshRepo({
         environmentId,
         input: { cwd: repoInput.input.cwd, relativePath: "AGENTS.md", allowMissing: true },
       });
-      if (agents._tag !== "Success") throw new Error("AGENTS.md could not be read.");
+      if (agents._tag !== "Success") return gt("AGENTS.md could not be read.");
       const extra = (draft ?? file.contents)
         .split("\n")
         .filter((line) => line.trim() !== "@AGENTS.md")
@@ -208,32 +212,33 @@ export function InstructionsPanel(props: InstructionsPanelProps) {
           },
         });
         if (written._tag !== "Success")
-          throw new Error("AGENTS.md could not be saved. CLAUDE.md was left unchanged.");
+          return gt("AGENTS.md could not be saved. CLAUDE.md was left unchanged.");
       }
       const written = await writeRepo({
         environmentId,
         input: { cwd: repoInput.input.cwd, relativePath: "CLAUDE.md", contents: "@AGENTS.md\n" },
       });
-      if (written._tag !== "Success") throw new Error("CLAUDE.md could not be saved.");
+      if (written._tag !== "Success") return gt("CLAUDE.md could not be saved.");
       setDraft(null);
       await refreshRepo(repoInput);
-    } catch (error) {
-      setSaveError(
-        error instanceof Error ? error.message : "The instructions could not be updated.",
-      );
-    } finally {
-      setSaving(false);
-    }
+      return null;
+    };
+    const failure = await run()
+      .catch((error: unknown) =>
+        error instanceof Error ? error.message : gt("The instructions could not be updated."),
+      )
+      .finally(() => setSaving(false));
+    if (failure !== null) setSaveError(failure);
   };
 
   const location =
     scope === "global"
-      ? "Every thread of this provider on this server."
+      ? gt("Every thread of this provider on this server.")
       : worktreeBranch !== null
-        ? `This worktree only (${worktreeBranch}).`
+        ? gt("This worktree only ({worktreeBranch}).", { worktreeBranch })
         : scope === "agents"
-          ? "This repository, for all agents"
-          : "This repository, for Claude agents only";
+          ? gt("This repository, for all agents")
+          : gt("This repository, for Claude agents only");
 
   return (
     <div className="flex h-full min-w-0 flex-col">
@@ -248,7 +253,9 @@ export function InstructionsPanel(props: InstructionsPanelProps) {
               disabled={saving}
               onClick={() => setScope(tab)}
             >
-              This repo - {tab === "agents" ? "AGENTS.md" : "CLAUDE.md"}
+              <T>
+                This repo - <Var>{tab === "agents" ? "AGENTS.md" : "CLAUDE.md"}</Var>
+              </T>
             </Button>
           ))}
           <Button
@@ -258,14 +265,14 @@ export function InstructionsPanel(props: InstructionsPanelProps) {
             disabled={saving}
             onClick={() => setScope("global")}
           >
-            Global
+            <T>Global</T>
           </Button>
           <span className="min-w-0 flex-1" />
           <Button size="xs" variant="ghost" disabled={saving} onClick={reload}>
-            Reload
+            <T>Reload</T>
           </Button>
           <Button size="xs" disabled={draft === null || saving} onClick={() => void save()}>
-            Save
+            <T>Save</T>
           </Button>
         </div>
         <p className="min-w-0 truncate px-1 text-muted-foreground text-xs">
@@ -282,17 +289,23 @@ export function InstructionsPanel(props: InstructionsPanelProps) {
       file.contents.trim() !== "" ? (
         <div className="px-3 py-2 text-sm text-caution" role="alert">
           <p>
-            ⚠ Different agents might read different instructions. CLAUDE.md should contain only
-            @AGENTS.md.
+            <T>
+              ⚠ Different agents might read different instructions. CLAUDE.md should contain only
+              @AGENTS.md.
+            </T>
           </p>
-          <p>The fix moves additional instructions into AGENTS.md and makes CLAUDE.md import it.</p>
+          <p>
+            <T>
+              The fix moves additional instructions into AGENTS.md and makes CLAUDE.md import it.
+            </T>
+          </p>
           <Button
             size="xs"
             variant="outline"
             disabled={saving || draft !== null}
             onClick={() => void fixClaude()}
           >
-            Fix instructions
+            <T>Fix instructions</T>
           </Button>
         </div>
       ) : null}
@@ -300,12 +313,22 @@ export function InstructionsPanel(props: InstructionsPanelProps) {
         <p className="shrink-0 px-3 py-2 text-destructive text-sm">{saveError}</p>
       ) : null}
       {result._tag === "Failure" ? (
-        <p className="px-3 py-2 text-destructive text-sm">{fileName} could not be read.</p>
+        <p className="px-3 py-2 text-destructive text-sm">
+          <T>
+            <Var>{fileName}</Var> could not be read.
+          </T>
+        </p>
       ) : file === null ? (
-        <p className="px-3 py-2 text-muted-foreground text-sm">Loading…</p>
+        <p className="px-3 py-2 text-muted-foreground text-sm">
+          <T>Loading…</T>
+        </p>
       ) : !file.contents.trim() && draft === null && !creating[scope] ? (
         <div className="p-3 text-sm">
-          <p>{fileName} is empty or does not exist.</p>
+          <p>
+            <T>
+              <Var>{fileName}</Var> is empty or does not exist.
+            </T>
+          </p>
           <Button
             size="xs"
             onClick={() => {
@@ -313,7 +336,9 @@ export function InstructionsPanel(props: InstructionsPanelProps) {
               setDraft(scope === "claude" ? "@AGENTS.md\n" : "");
             }}
           >
-            Create {fileName}
+            <T>
+              Create <Var>{fileName}</Var>
+            </T>
           </Button>
         </div>
       ) : (
@@ -324,9 +349,15 @@ export function InstructionsPanel(props: InstructionsPanelProps) {
           wrap="off"
           value={draft ?? file.contents}
           spellCheck={false}
-          aria-label={`${fileName}, ${scope === "global" ? "global" : "this repo"}`}
+          aria-label={
+            scope === "global"
+              ? gt("{fileName}, global", { fileName })
+              : gt("{fileName}, this repo", { fileName })
+          }
           placeholder={
-            file.exists ? undefined : `No ${fileName} yet. Write one and save to create it.`
+            file.exists
+              ? undefined
+              : gt("No {fileName} yet. Write one and save to create it.", { fileName })
           }
           onChange={(event) => setDraft(event.target.value)}
           onKeyDown={(event) => {

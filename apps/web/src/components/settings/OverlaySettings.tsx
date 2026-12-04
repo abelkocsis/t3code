@@ -1,4 +1,5 @@
 import { DEFAULT_CLIENT_SETTINGS } from "@t3tools/contracts";
+import { T, useGT, Var } from "gt-react";
 
 import { isElectron } from "../../env";
 import { updateClientSettings, useClientSettings } from "../../hooks/useSettings";
@@ -11,6 +12,7 @@ import { useSearchableSetting } from "./settingsSearch";
  * window, so a browser tab has nothing these settings could drive.
  */
 export function OverlaySettings() {
+  const gt = useGT();
   const setting = useSearchableSetting();
   const overlayModeEnabled = useClientSettings((settings) => settings.overlayModeEnabled);
   const overlayHiddenUntil = useClientSettings((settings) => settings.overlayHiddenUntil);
@@ -21,17 +23,23 @@ export function OverlaySettings() {
     <>
       <SettingsRow
         {...setting("overlay-mode")}
-        description="A small window that floats over your other apps and lists the threads you have not looked at. It hides while you are in T3 Code."
+        description={gt(
+          "A small window that floats over your other apps and lists the threads you have not looked at. It hides while you are in T3 Code.",
+        )}
         status={
           overlayHiddenUntil === null ? null : (
-            <span>Hidden until {formatHiddenUntil(overlayHiddenUntil)}.</span>
+            <span>
+              <T>
+                Hidden until <Var>{formatHiddenUntil(gt, overlayHiddenUntil)}</Var>.
+              </T>
+            </span>
           )
         }
         resetAction={
           overlayModeEnabled !== DEFAULT_CLIENT_SETTINGS.overlayModeEnabled ||
           overlayHiddenUntil !== null ? (
             <SettingResetButton
-              ariaLabel="Reset overlay mode to default"
+              ariaLabel={gt("Reset overlay mode to default")}
               onClick={() =>
                 void updateClientSettings({
                   overlayModeEnabled: DEFAULT_CLIENT_SETTINGS.overlayModeEnabled,
@@ -52,17 +60,19 @@ export function OverlaySettings() {
                 ...(checked ? { overlayHiddenUntil: null } : {}),
               })
             }
-            aria-label="Overlay mode"
+            aria-label={gt("Overlay mode")}
           />
         }
       />
       <SettingsRow
         {...setting("overlay-idle-pill")}
-        description="With this off the overlay stays off screen until something needs you, instead of resting as a small bar."
+        description={gt(
+          "With this off the overlay stays off screen until something needs you, instead of resting as a small bar.",
+        )}
         resetAction={
           overlayShowIdlePill !== DEFAULT_CLIENT_SETTINGS.overlayShowIdlePill ? (
             <SettingResetButton
-              ariaLabel="Reset idle pill to default"
+              ariaLabel={gt("Reset idle pill to default")}
               onClick={() =>
                 void updateClientSettings({
                   overlayShowIdlePill: DEFAULT_CLIENT_SETTINGS.overlayShowIdlePill,
@@ -78,7 +88,7 @@ export function OverlaySettings() {
             onCheckedChange={(checked) =>
               void updateClientSettings({ overlayShowIdlePill: Boolean(checked) })
             }
-            aria-label="Show the overlay pill when nothing needs you"
+            aria-label={gt("Show the overlay pill when nothing needs you")}
           />
         }
       />
@@ -86,9 +96,9 @@ export function OverlaySettings() {
   );
 }
 
-function formatHiddenUntil(value: string): string {
+function formatHiddenUntil(gt: ReturnType<typeof useGT>, value: string): string {
   const parsed = new Date(value);
-  if (Number.isNaN(parsed.getTime())) return "later";
+  if (Number.isNaN(parsed.getTime())) return gt("later");
   return parsed.toLocaleString(undefined, {
     weekday: "short",
     hour: "numeric",

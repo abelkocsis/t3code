@@ -65,9 +65,7 @@ import {
   type ContextMenuSource,
   ProjectId,
   type ScopedThreadRef,
-  type ThreadFactory,
   type ThreadId,
-  type SlackThreadRef,
 } from "@t3tools/contracts";
 import {
   resolveListedAncestorThreadRef,
@@ -973,7 +971,6 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
   const confirmThreadDelete = useClientSettings((s) => s.confirmThreadDelete);
   const confirmThreadArchive = useClientSettings((s) => s.confirmThreadArchive);
   const timestampFormat = useClientSettings((s) => s.timestampFormat);
-  const compactThreadRows = useClientSettings((s) => s.sidebarCompactThreadRows);
   const projectGroupingSettings = useClientSettings(selectProjectGroupingSettings);
   const forkThreadStates = useForkThreadStates();
   const { addToFactory, removeFromFactory } = useFactoryMembership();
@@ -2851,9 +2848,6 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
               );
             }
             return;
-          case "open-in-window":
-            openThreadInWindow(threadRef);
-            return;
           case "project-settings":
             if (threadProjectGroup)
               openProjectSettings(threadProjectGroup, {
@@ -3432,25 +3426,28 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                     <span className="flex flex-col gap-0.5">
                       <span>
                         {newThreadShortcutLabel
-                          ? `New thread (${newThreadShortcutLabel})`
-                          : "New thread"}
+                          ? gt("New thread ({shortcut})", { shortcut: newThreadShortcutLabel })
+                          : gt("New thread")}
                       </span>
                       <span className="text-muted-foreground">
-                        New thread in current project: Shift+click
                         {newThreadInProjectShortcutLabel
-                          ? ` (${newThreadInProjectShortcutLabel})`
-                          : ""}
+                          ? gt("New thread in current project: Shift+click ({shortcut})", {
+                              shortcut: newThreadInProjectShortcutLabel,
+                            })
+                          : gt("New thread in current project: Shift+click")}
                       </span>
                     </span>
                   ) : newThreadShortcutLabel ? (
-                    `New thread (${newThreadShortcutLabel})`
+                    gt("New thread ({shortcut})", { shortcut: newThreadShortcutLabel })
                   ) : (
-                    "New thread"
+                    gt("New thread")
                   )
                 }
               >
                 <SquarePenIcon />
-                <span className="truncate">New thread</span>
+                <span className="truncate">
+                  <T>New thread</T>
+                </span>
               </SharedTooltipTrigger>
             </div>
           </SidebarGroup>

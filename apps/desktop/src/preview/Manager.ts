@@ -468,6 +468,9 @@ const decodePageShortcutKeys = Schema.decodeUnknownOption(
 // about:blank inherits relaxed guest preferences; external editor schemes must reach the OS handler.
 const POPUP_PROTOCOLS = new Set(["http:", "https:"]);
 
+const isPopupUrl = (rawUrl: string): boolean =>
+  POPUP_PROTOCOLS.has(URL.parse(rawUrl)?.protocol ?? "");
+
 // Main-process loadURL bypasses Chromium's renderer-side restrictions on local and inline URLs.
 const IN_PLACE_DENIED_PROTOCOLS = new Set([
   "about:",
@@ -1673,6 +1676,7 @@ const makeNativeOperations = Effect.fn("PreviewManager.makeOperations")(function
       const forwarded = findForwardedShortcut(keys.value);
       if (!forwarded || !PAGE_FIRST_FORWARDED_COMMANDS.has(forwarded.command)) return;
       host.send(MENU_ACTION_CHANNEL, forwarded.command);
+    };
     const contextMenu = (_event: Electron.Event, params: Electron.ContextMenuParams): void => {
       runFork(
         Effect.flatMap(Ref.get(mainWindowRef), (window) =>

@@ -1,11 +1,7 @@
 /**
- * Reads and writes a provider's global instructions file, such as `~/.claude/CLAUDE.md`.
- *
- * The file lives in the provider's home directory, outside every workspace, so the project
- * file RPCs refuse it. This service resolves the path from the provider instance on its own;
- * a client names the instance, never a path, so it cannot reach any other file.
- *
- * @module AgentInstructionsService
+ * The global instructions file (such as `~/.claude/CLAUDE.md`) lives outside
+ * every workspace, so the project file RPCs refuse it. The path is resolved
+ * from the provider instance; a client never names a path.
  */
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";

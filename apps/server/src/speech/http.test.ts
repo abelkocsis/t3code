@@ -67,6 +67,8 @@ const dependencies = Layer.mergeAll(
       generateReviewGuide: () => Effect.die("not used"),
       generateTranscriptionPostProcessing: () => Effect.die("not used"),
       generateDailySummary: () => Effect.die("not used"),
+      instructDailySummary: () => Effect.die("not used"),
+      learnDailySummary: () => Effect.die("not used"),
     }),
   ),
 );
@@ -408,6 +410,8 @@ effectIt.effect("tells the client why transcript cleanup failed", () =>
           generateThreadTitle: () => Effect.die("not used"),
           generateReviewGuide: () => Effect.die("not used"),
           generateDailySummary: () => Effect.die("not used"),
+          instructDailySummary: () => Effect.die("not used"),
+          learnDailySummary: () => Effect.die("not used"),
           generateTranscriptionPostProcessing: () =>
             Effect.fail(
               new TextGenerationError({

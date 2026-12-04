@@ -2,6 +2,7 @@ import { useAtomValue } from "@effect/atom-react";
 import type { EnvironmentId, TodoItem, TodoList } from "@t3tools/contracts";
 import * as Option from "effect/Option";
 import { AsyncResult, Atom } from "effect/reactivity";
+import { useGT } from "gt-react";
 import { useState } from "react";
 
 import { serverEnvironment } from "./server";
@@ -43,6 +44,7 @@ function partitionTodos(items: readonly TodoItem[]): {
 }
 
 export function useTodos(environmentId: EnvironmentId | null): TodoView {
+  const gt = useGT();
   /** The list the panel just sent, shown until the server echoes it. */
   const [pending, setPending] = useState<readonly TodoItem[] | null>(null);
 
@@ -65,12 +67,9 @@ export function useTodos(environmentId: EnvironmentId | null): TodoView {
   const writeItems = async (next: readonly TodoItem[]) => {
     if (environmentId === null) return;
     setPending(next);
-    try {
-      await runSetList({ environmentId, input: { items: next } });
-      await refreshList({ environmentId, input: {} });
-    } finally {
-      setPending(null);
-    }
+    await runSetList({ environmentId, input: { items: next } })
+      .then(() => refreshList({ environmentId, input: {} }))
+      .finally(() => setPending(null));
   };
 
   const addItem = (text: string) => {
@@ -109,7 +108,7 @@ export function useTodos(environmentId: EnvironmentId | null): TodoView {
     open,
     done,
     isLoading: result.waiting && pending === null,
-    error: result._tag === "Failure" ? "The to-do list could not be read." : null,
+    error: result._tag === "Failure" ? gt("The to-do list could not be read.") : null,
     addItem,
     editItem,
     setItemDone,

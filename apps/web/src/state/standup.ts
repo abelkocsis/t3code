@@ -10,6 +10,7 @@ import type {
 } from "@t3tools/contracts";
 import * as Option from "effect/Option";
 import { AsyncResult, Atom } from "effect/reactivity";
+import { useGT } from "gt-react";
 import { useState } from "react";
 
 import { useServerConfigs } from "./entities";
@@ -108,6 +109,7 @@ function escapeHtml(text: string): string {
 }
 
 export function useStandup(environmentId: EnvironmentId | null): StandupView {
+  const gt = useGT();
   const timeZone = REPORTING_TIME_ZONE;
   const [requestedDay, setRequestedDay] = useState<StandupDay | null>(null);
   const [isGenerating, setIsGenerating] = useState(false);
@@ -159,11 +161,9 @@ export function useStandup(environmentId: EnvironmentId | null): StandupView {
   const generate = async () => {
     if (environmentId === null || day === null) return;
     setIsGenerating(true);
-    try {
-      await runGenerate({ environmentId, input: { day, timeZone } });
-    } finally {
-      setIsGenerating(false);
-    }
+    await runGenerate({ environmentId, input: { day, timeZone } }).finally(() =>
+      setIsGenerating(false),
+    );
     await reload();
   };
 
@@ -275,7 +275,7 @@ export function useStandup(environmentId: EnvironmentId | null): StandupView {
     hasWork: state?.hasWork ?? false,
     isLoading: result.waiting,
     isGenerating,
-    error: result._tag === "Failure" ? "The daily summary could not be read." : null,
+    error: result._tag === "Failure" ? gt("The daily summary could not be read.") : null,
     text,
     showDay: (next) => setRequestedDay(StandupDay.make(next)),
     generate,

@@ -18,14 +18,10 @@ export interface WorkspaceStateLink {
 }
 
 /**
- * Claude Code names a project directory after the absolute path it ran in,
- * with every separator and dot replaced by `-`: `/Users/me/code/app` becomes
- * `-Users-me-code-app`. A worktree is a different path, so it is a different
- * directory, which is why a fresh workspace starts with no memory.
- *
- * This mirrors a convention Claude Code owns rather than one it promises, so
- * callers treat a miss as "nothing to carry" rather than an error. A link
- * written under a name Claude Code no longer uses is orphaned and inert.
+ * Claude Code names a project directory after its absolute path with every
+ * separator and dot replaced by `-` (`/Users/me/code/app` becomes
+ * `-Users-me-code-app`). The convention is owned, not promised, so callers
+ * treat a miss as "nothing to carry" rather than an error.
  */
 export function claudeProjectDirectoryName(absolutePath: string): string {
   return absolutePath.replaceAll(/[/\\.]/gu, "-");
@@ -40,15 +36,10 @@ export interface WorkspaceStateInput {
 }
 
 /**
- * What a driver keeps per project path, and therefore loses when the path
- * changes.
- *
- * Only Claude Code is carried. It keys durable project state to a directory
- * named after the path, so a worktree cannot see it. Codex keeps its memories
- * in a SQLite database inside its own home, which one workspace does not hide
- * from another. Cursor, Grok, OpenCode and Antigravity are left alone because
- * nothing has been confirmed about where they keep project state — that is an
- * open question, not a finding that they are unaffected.
+ * Only Claude Code is carried: it keys project state to a directory named
+ * after the path. Codex keeps memories in one SQLite database per home. Where
+ * Cursor, Grok, OpenCode and Antigravity keep project state is unconfirmed,
+ * an open question rather than a finding that they are unaffected.
  */
 export function workspaceStateLinks(input: WorkspaceStateInput): ReadonlyArray<WorkspaceStateLink> {
   const { driver, projectPath, worktreePath } = input;

@@ -57,7 +57,7 @@ export const BITSAFE_SETTING_LOCATIONS: Readonly<
   },
   "daily-summary-learnings": {
     to: "/settings/general",
-    label: "General",
+    label: msg("General"),
     hash: "daily-summary-learnings",
   },
   "factory-prompt-template": {

@@ -5,14 +5,7 @@ import { memo } from "react";
 import { cn } from "~/lib/utils";
 import { ComposerBanner } from "./ComposerBanner";
 
-/**
- * The saved replies, offered while the draft is empty.
- *
- * A click sends the reply's text at once, which is the point: these are the
- * answers that get typed over and over once an agent stops. Shift-click puts
- * the text in the composer instead, for the times the reply needs a sentence
- * added to it.
- */
+// A click sends the reply at once; shift-click only inserts it into the composer.
 export const ComposerQuickReplies = memo(function ComposerQuickReplies({
   replies,
   onSelect,

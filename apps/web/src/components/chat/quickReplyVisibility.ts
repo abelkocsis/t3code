@@ -11,14 +11,9 @@ export function offeredQuickReplies(
   return isDraftThread ? replies.filter((reply) => reply.showInNewThread === true) : replies;
 }
 
-/**
- * When the composer offers its saved quick replies.
- *
- * The chips are an alternative to typing, so they show only while the draft is
- * empty and nothing else owns the space above the composer. A pending question
- * or approval answers through its own panel, and a reply sent into that panel
- * would be read as a custom answer rather than a message.
- */
+// Chips show only while the draft is empty and nothing else owns the space above
+// the composer: a reply sent into a pending question or approval panel would be
+// read as a custom answer rather than a message.
 export interface QuickRepliesVisibilityInput {
   readonly replyCount: number;
   readonly hasSendableContent: boolean;

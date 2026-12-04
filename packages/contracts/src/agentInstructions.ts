@@ -1,12 +1,7 @@
 /**
- * Agent instructions contract.
- *
- * Each provider reads its own instructions file: one in the repository and one in the
- * provider's home directory. The repository file goes through the ordinary project file
- * RPCs, because it lives inside a known workspace. The global file lives outside every
- * workspace, so the server resolves its path itself and the client never sends one.
- *
- * @module agentInstructions
+ * The global instructions file lives outside every workspace, so the server
+ * resolves its path and the client never sends one. The repository file goes
+ * through the ordinary project file RPCs.
  */
 import * as Schema from "effect/Schema";
 

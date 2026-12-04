@@ -21,15 +21,8 @@ export interface GitHubIssueSearchQueryInput {
   readonly repository: string | null;
 }
 
-/**
- * The `q` of one `GET search/issues` call.
- *
- * Only open issues: this search exists to start work, and a closed issue is
- * not work. `is:issue` leaves pull requests out, which the search endpoint
- * otherwise mixes in; the decoder drops any that arrive anyway. The user's
- * own text comes last, so a qualifier they type cannot be read as the
- * filter's value.
- */
+// `is:issue` leaves out the pull requests the search endpoint otherwise mixes in.
+// The user's text comes last so a qualifier they type cannot become a filter value.
 export function buildGitHubIssueSearchQuery(input: GitHubIssueSearchQueryInput): string {
   const parts = ["is:issue", "is:open"];
   if (input.assignedToViewer) {
@@ -137,14 +130,7 @@ export function repositoryFromApiUrl(url: string | null | undefined): string | n
   return match?.[1] ?? null;
 }
 
-/**
- * The first prose of an issue body as one line.
- *
- * Markdown structure is stripped rather than rendered: a picker row is a
- * single line of plain text, and a heading marker or a table pipe reaching it
- * reads as noise. Anything past the bound is cut on a word where one is near,
- * so the preview does not end mid-word.
- */
+// Markdown markers are stripped, not rendered: the picker row is one line of plain text.
 export function summarizeIssueBody(body: string | null | undefined): string {
   const collapsed = (body ?? "")
     .replace(/```[\s\S]*?```/gu, " ")

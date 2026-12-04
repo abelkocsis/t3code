@@ -17,16 +17,17 @@ import {
   factoryInputRepository,
 } from "@t3tools/contracts";
 import { visibleThreadPullRequests } from "@t3tools/shared/threadPullRequests";
+import { msg } from "gt-react";
 
 export type FactoryTaskState = "waiting" | "working" | "idle" | "snoozed" | "error" | "done";
 
 export const FACTORY_TASK_STATE_LABELS: Record<FactoryTaskState, string> = {
-  waiting: "Waiting on you",
-  working: "Working",
-  idle: "Idle",
-  snoozed: "Snoozed",
-  error: "Error",
-  done: "Done",
+  waiting: msg("Waiting on you"),
+  working: msg("Working"),
+  idle: msg("Idle"),
+  snoozed: msg("Snoozed"),
+  error: msg("Error"),
+  done: msg("Done"),
 };
 
 /** A snoozed task is parked on purpose, so it never counts as waiting on the human. */
@@ -238,6 +239,7 @@ export function factoryJoinState(
     factory: {
       input: { kind: "free-text", value: thread.title },
       phase: "requirements",
+      // oxlint-disable-next-line t3code/no-untranslated-copy -- summary stored on the server
       summary: "Working out which phase this task is in.",
       startedAt: now,
       updatedAt: now,

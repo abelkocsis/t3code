@@ -127,7 +127,7 @@ describe("buildIssueSeedMessage", () => {
     const message = buildIssueSeedMessage([
       detail("cli/cli", 412, "It drops the participant.", ["bug", "P1"]),
     ]);
-    expect(message).toContain("## cli/cli#412 — Fix the reconnect loop");
+    expect(message).toContain("## cli/cli#412: Fix the reconnect loop");
     expect(message).toContain("https://github.com/cli/cli/issues/412");
     expect(message).toContain("Labels: bug, P1");
     expect(message).toContain("It drops the participant.");

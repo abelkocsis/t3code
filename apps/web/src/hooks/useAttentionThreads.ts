@@ -31,13 +31,9 @@ export interface AttentionThreads {
 }
 
 /**
- * What the overlay lists: the sidebar's own reading of each thread, filtered
- * to what the user has not seen.
- *
- * Reads `resolveSidebarThreadStatus` rather than walking the shells itself, so
- * the overlay and the sidebar can never disagree about what is waiting. It
- * also drops a thread the user dismissed from the overlay; the sidebar reads
- * visits only, so it keeps showing that thread as unread.
+ * Reads `resolveSidebarThreadStatus` rather than walking the shells itself, so the
+ * overlay and the sidebar can never disagree about what is waiting. A thread the user
+ * dismissed from the overlay drops out here only; the sidebar reads visits alone.
  */
 export function useAttentionThreads(): AttentionThreads {
   const threads = useThreadShells();

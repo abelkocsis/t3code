@@ -7,6 +7,8 @@ import type {
   PullRequestRef,
 } from "@t3tools/contracts";
 import { useAtomValue } from "@effect/atom-react";
+import { msg } from "gt-react";
+import { m } from "~/i18n/messages";
 import { pullRequestEnvironment } from "~/state/pullRequests";
 import { useAtomCommand } from "~/state/use-atom-command";
 
@@ -83,7 +85,7 @@ export function useCommentAssessment(input: {
         if (active)
           setState({
             key: fingerprint,
-            error: "Comment assessment failed. Reopen the PR to retry.",
+            error: m(msg("Comment assessment failed. Reopen the PR to retry.")),
           });
       },
     );

@@ -1,16 +1,8 @@
 /**
- * Reads one day of T3 Code work straight out of the v2 projections.
- *
- * The daily summary spans every project in the environment and needs threads,
- * their user messages and their finished runs together. `ProjectionStore`
- * answers by thread id, so this module queries the projection tables directly
- * rather than making the store grow a window query that nothing else wants.
- * It reads only; the tables stay upstream's.
- *
- * Timestamps in the projections are ISO-8601 UTC strings of a fixed width, so a
- * window compares as a string range and the existing indexes still apply.
- *
- * @module StandupWorkQuery
+ * Read-only queries over upstream's v2 projection tables; `ProjectionStore`
+ * answers by thread id and has no window query. Projection timestamps are
+ * fixed-width ISO-8601 UTC strings, so a window compares as a string range
+ * and the existing indexes apply.
  */
 import * as Effect from "effect/Effect";
 import type * as SqlClient from "effect/sql/SqlClient";
@@ -122,13 +114,9 @@ export const readThreadFacts = Effect.fn("StandupWorkQuery.readThreadFacts")(fun
 });
 
 /**
- * The most recent instant the environment recorded T3 work before `beforeMs`.
- *
- * Drives the day the panel opens on. The caller passes the start of today, so
- * a standup opens on the day being reported rather than on the morning that is
- * still in progress, and a Monday shows Friday rather than an empty Sunday.
- *
- * `null` when nothing was recorded in that range.
+ * The caller passes the start of today, so the panel opens on the last day with
+ * work rather than the morning in progress, and a Monday shows Friday. `null`
+ * when nothing was recorded before `beforeMs`.
  */
 export const readLatestWorkInstantMs = Effect.fn("StandupWorkQuery.readLatestWorkInstantMs")(
   function* (sql: SqlClient.SqlClient, beforeMs: number | null) {

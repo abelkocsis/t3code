@@ -11,6 +11,7 @@ import type {
   EnvironmentId,
   ThreadId,
 } from "@t3tools/contracts";
+import { useMessages } from "gt-react";
 import { useEffect, useEffectEvent } from "react";
 
 import { useStepAwayStore } from "../stepAwayStore";
@@ -21,15 +22,12 @@ import { updateClientSettings, useClientSettings } from "./useSettings";
 import { useWindowFocused } from "./useWindowFocused";
 
 /**
- * Overlay mode: a small always-on-top window listing what the user has not
- * seen.
- *
- * The renderer decides everything and pushes a finished payload; the overlay
- * window itself holds no state and opens no connection of its own. Mounted once
- * at the root, next to the notification coordinator it shares its source with.
+ * The renderer decides everything and pushes a finished payload; the overlay window
+ * holds no state and opens no connection of its own. Mounted once at the root.
  */
 export function useOverlayMode(): void {
   const navigate = useNavigate();
+  const messages = useMessages();
   const { unseen, workingCount, dismissedCount } = useAttentionThreads();
   const appFocused = useWindowFocused();
   // A temporary hide expires on the clock, not on a thread event, so the
@@ -70,7 +68,7 @@ export function useOverlayMode(): void {
       projectTitle: item.projectTitle,
       // A factory task at a gate waits on the user, so it takes the waiting colour.
       phase: item.factory?.waiting ? "waiting_for_approval" : item.phase,
-      phaseLabel: item.factory?.label ?? shortAttentionLabel(item.phase),
+      phaseLabel: item.factory?.label ?? shortAttentionLabel(item.phase, messages),
       section: item.factory ? "factory" : "threads",
     })),
     workingCount: resolved.workingCount,
@@ -83,6 +81,7 @@ export function useOverlayMode(): void {
   };
   const stateKey = JSON.stringify(state);
 
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- pushes the finished payload to the Electron overlay window
   useEffect(() => {
     void window.desktopBridge?.setOverlayState?.(JSON.parse(stateKey) as DesktopOverlayState);
   }, [stateKey]);
@@ -137,6 +136,7 @@ export function useOverlayMode(): void {
     );
   });
 
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- subscribes to overlay actions from the Electron bridge while mounted
   useEffect(() => {
     const subscribe = window.desktopBridge?.onOverlayAction;
     if (subscribe === undefined) return;
@@ -147,6 +147,7 @@ export function useOverlayMode(): void {
     void updateClientSettings({ overlayPosition: next });
   });
 
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- subscribes to overlay move events from the Electron bridge while mounted
   useEffect(() => {
     const subscribe = window.desktopBridge?.onOverlayMoved;
     if (subscribe === undefined) return;

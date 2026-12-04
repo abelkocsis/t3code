@@ -16,7 +16,9 @@ import { SortableContext, useSortable, verticalListSortingStrategy } from "@dnd-
 import { CSS } from "@dnd-kit/utilities";
 import { hasStandupEdits } from "@t3tools/contracts";
 import type { EnvironmentId, StandupItem, StandupLearnProposal } from "@t3tools/contracts";
+import { T, useGT, Var } from "gt-react";
 import {
+  Bot,
   ChevronLeft,
   ChevronRight,
   Copy,
@@ -26,7 +28,6 @@ import {
   Pencil,
   Plus,
   RefreshCw,
-  Sparkles,
   Undo2,
   X,
 } from "lucide-react";
@@ -75,6 +76,7 @@ function sameMembership(left: readonly StandupItem[], right: readonly StandupIte
 }
 
 export function StandupPanel({ environmentId }: { environmentId: EnvironmentId | null }) {
+  const gt = useGT();
   const standup = useStandup(environmentId);
   const { day, hasWork, summary, isLoading, isGenerating, generate } = standup;
   const [draft, setDraft] = useState("");
@@ -192,7 +194,7 @@ export function StandupPanel({ environmentId }: { environmentId: EnvironmentId |
         <Button
           variant="ghost"
           size="icon-sm"
-          aria-label="Previous day"
+          aria-label={gt("Previous day")}
           disabled={day === null}
           onClick={() => day !== null && standup.showDay(shiftDay(day, -1))}
         >
@@ -202,13 +204,13 @@ export function StandupPanel({ environmentId }: { environmentId: EnvironmentId |
           {day !== null
             ? formatDayLabel(day)
             : isLoading
-              ? "Finding the last day with work..."
-              : "No work recorded yet"}
+              ? gt("Finding the last day with work...")
+              : gt("No work recorded yet")}
         </span>
         <Button
           variant="ghost"
           size="icon-sm"
-          aria-label="Next day"
+          aria-label={gt("Next day")}
           disabled={day === null}
           onClick={() => day !== null && standup.showDay(shiftDay(day, 1))}
         >
@@ -219,7 +221,7 @@ export function StandupPanel({ environmentId }: { environmentId: EnvironmentId |
             <Button
               variant="ghost"
               size="icon-sm"
-              aria-label="Regenerate the summary"
+              aria-label={gt("Regenerate the summary")}
               disabled={day === null || isGenerating || !hasWork}
               onClick={() => void generate()}
             >
@@ -227,14 +229,16 @@ export function StandupPanel({ environmentId }: { environmentId: EnvironmentId |
               <RefreshCw className={cn("size-4", busy && "animate-spin")} />
             </Button>
           </TooltipTrigger>
-          <TooltipPopup side="bottom">Regenerate the summary</TooltipPopup>
+          <TooltipPopup side="bottom">
+            <T>Regenerate the summary</T>
+          </TooltipPopup>
         </Tooltip>
         <Tooltip>
           <TooltipTrigger render={<span className="flex shrink-0" />}>
             <Button
               variant="ghost"
               size="icon-sm"
-              aria-label="Learn from my edits"
+              aria-label={gt("Learn from my edits")}
               disabled={!canLearn}
               onClick={() => void openLearn()}
             >
@@ -243,8 +247,8 @@ export function StandupPanel({ environmentId }: { environmentId: EnvironmentId |
           </TooltipTrigger>
           <TooltipPopup side="bottom">
             {canLearn || standup.isLearning
-              ? "Learn from my edits"
-              : "Edit, drop or add a bullet first"}
+              ? gt("Learn from my edits")
+              : gt("Edit, drop or add a bullet first")}
           </TooltipPopup>
         </Tooltip>
       </div>
@@ -256,9 +260,13 @@ export function StandupPanel({ environmentId }: { environmentId: EnvironmentId |
           ) : null}
 
           {isGenerating ? (
-            <p className="px-1 py-2 text-muted-foreground text-sm">Reading the day's work...</p>
+            <p className="px-1 py-2 text-muted-foreground text-sm">
+              <T>Reading the day's work...</T>
+            </p>
           ) : isLoading && summary === null ? (
-            <p className="px-1 py-2 text-muted-foreground text-sm">Loading the day...</p>
+            <p className="px-1 py-2 text-muted-foreground text-sm">
+              <T>Loading the day...</T>
+            </p>
           ) : null}
 
           {!busy && summary === null && day !== null ? (
@@ -270,11 +278,11 @@ export function StandupPanel({ environmentId }: { environmentId: EnvironmentId |
                 onClick={() => void generate()}
               >
                 <ListChecks className="size-4" />
-                Write the summary for this day
+                <T>Write the summary for this day</T>
               </Button>
             ) : (
               <p className="px-1 py-2 text-muted-foreground text-sm">
-                Nothing was recorded on this day.
+                <T>Nothing was recorded on this day.</T>
               </p>
             )
           ) : null}
@@ -301,7 +309,9 @@ export function StandupPanel({ environmentId }: { environmentId: EnvironmentId |
 
       <div className="flex shrink-0 flex-col gap-2 border-t p-2">
         {standup.isInstructing ? (
-          <p className="px-1 text-muted-foreground text-sm">Asking the model...</p>
+          <p className="px-1 text-muted-foreground text-sm">
+            <T>Asking the model...</T>
+          </p>
         ) : shownReply !== null ? (
           <div className="flex flex-col gap-1 px-1 text-sm">
             <p className="whitespace-pre-wrap text-muted-foreground">{shownReply.reply}</p>
@@ -316,7 +326,7 @@ export function StandupPanel({ environmentId }: { environmentId: EnvironmentId |
                   }}
                 >
                   <Undo2 className="size-3.5" />
-                  Undo
+                  <T>Undo</T>
                 </Button>
               ) : null}
               {shownReply.suggestedRule !== null ? (
@@ -331,7 +341,13 @@ export function StandupPanel({ environmentId }: { environmentId: EnvironmentId |
                   }}
                 >
                   <GraduationCap className="size-3.5" />
-                  {ruleRemembered ? "Remembered" : `Remember: ${shownReply.suggestedRule}`}
+                  {ruleRemembered ? (
+                    <T>Remembered</T>
+                  ) : (
+                    <T>
+                      Remember: <Var>{shownReply.suggestedRule}</Var>
+                    </T>
+                  )}
                 </Button>
               ) : null}
             </div>
@@ -345,7 +361,7 @@ export function StandupPanel({ environmentId }: { environmentId: EnvironmentId |
           }}
         >
           <ToggleGroup
-            aria-label="What the box does"
+            aria-label={gt("What the box does")}
             value={[inputMode]}
             onValueChange={(next) => {
               const value = next[0];
@@ -354,13 +370,13 @@ export function StandupPanel({ environmentId }: { environmentId: EnvironmentId |
               draftInputRef.current?.focus();
             }}
           >
-            <Toggle value="add" aria-label="Add a bullet">
+            <Toggle value="add" aria-label={gt("Add a bullet")}>
               <Plus className="size-3.5" />
-              Add
+              <T>Add</T>
             </Toggle>
-            <Toggle value="ask" aria-label="Ask or instruct the model">
-              <Sparkles className="size-3.5" />
-              AI
+            <Toggle value="ask" aria-label={gt("Ask or instruct the model")}>
+              <Bot className="size-3.5" />
+              <T>AI</T>
             </Toggle>
           </ToggleGroup>
           <Input
@@ -369,8 +385,8 @@ export function StandupPanel({ environmentId }: { environmentId: EnvironmentId |
             className="min-w-0 flex-1"
             placeholder={
               inputMode === "add"
-                ? "Add something the summary missed"
-                : "Ask about the day, or change the list"
+                ? gt("Add something the summary missed")
+                : gt("Ask about the day, or change the list")
             }
             disabled={inputMode === "ask" && (summary === null || standup.isInstructing)}
             value={draft}
@@ -380,15 +396,19 @@ export function StandupPanel({ environmentId }: { environmentId: EnvironmentId |
             type="submit"
             variant="ghost"
             size="icon-sm"
-            aria-label={inputMode === "add" ? "Add this item" : "Send to the model"}
+            aria-label={inputMode === "add" ? gt("Add this item") : gt("Send to the model")}
             disabled={inputMode === "ask" && (summary === null || standup.isInstructing)}
           >
-            {inputMode === "add" ? <Plus className="size-4" /> : <Sparkles className="size-4" />}
+            {inputMode === "add" ? <Plus className="size-4" /> : <Bot className="size-4" />}
           </Button>
         </form>
         <Button variant="default" size="sm" disabled={keptCount === 0} onClick={() => void copy()}>
           <Copy className="size-4" />
-          {copied ? "Copied" : `Copy ${keptCount} ${keptCount === 1 ? "bullet" : "bullets"}`}
+          {copied
+            ? gt("Copied")
+            : gt("{count, plural, one {Copy {count} bullet} other {Copy {count} bullets}}", {
+                count: keptCount,
+              })}
         </Button>
       </div>
 
@@ -414,6 +434,7 @@ function LearnDialog({
   onClose: () => void;
   onSave: (rules: readonly string[]) => Promise<void>;
 }) {
+  const gt = useGT();
   const [rows, setRows] = useState<ReadonlyArray<{ text: string; checked: boolean }>>([]);
   const [seen, setSeen] = useState<readonly StandupLearnProposal[] | null>(null);
   // The dialog edits a copy of the proposals, so a new proposal list resets the draft.
@@ -427,11 +448,15 @@ function LearnDialog({
     <Dialog open={proposals !== null} onOpenChange={(open) => !open && onClose()}>
       <DialogPopup className="sm:max-w-lg">
         <DialogHeader>
-          <DialogTitle>Learn from my edits</DialogTitle>
+          <DialogTitle>
+            <T>Learn from my edits</T>
+          </DialogTitle>
           <DialogDescription>
             {proposals !== null && proposals.length === 0
-              ? "The edits on this day show nothing that would apply on another day."
-              : "Keep the rules that match how you want every summary written. They go to Settings, under the daily summary prompt."}
+              ? gt("The edits on this day show nothing that would apply on another day.")
+              : gt(
+                  "Keep the rules that match how you want every summary written. They go to Settings, under the daily summary prompt.",
+                )}
           </DialogDescription>
         </DialogHeader>
         {proposals !== null && proposals.length > 0 ? (
@@ -456,7 +481,7 @@ function LearnDialog({
                     <span className="flex min-w-0 flex-1 flex-col gap-1">
                       <Input
                         size="sm"
-                        aria-label="Rule text"
+                        aria-label={gt("Rule text")}
                         value={row.text}
                         onChange={(event) =>
                           setRows((current) =>
@@ -468,7 +493,9 @@ function LearnDialog({
                       />
                       {proposal.basis.length > 0 ? (
                         <span className="text-muted-foreground text-xs">
-                          From: {proposal.basis}
+                          <T>
+                            From: <Var>{proposal.basis}</Var>
+                          </T>
                         </span>
                       ) : null}
                     </span>
@@ -480,7 +507,7 @@ function LearnDialog({
         ) : null}
         <DialogFooter>
           <Button variant="ghost" size="sm" onClick={onClose}>
-            {proposals !== null && proposals.length === 0 ? "Close" : "Cancel"}
+            {proposals !== null && proposals.length === 0 ? <T>Close</T> : <T>Cancel</T>}
           </Button>
           {proposals !== null && proposals.length > 0 ? (
             <Button
@@ -489,7 +516,9 @@ function LearnDialog({
               disabled={selected.length === 0}
               onClick={() => void onSave(selected.map((row) => row.text.trim()))}
             >
-              Save {selected.length} {selected.length === 1 ? "rule" : "rules"}
+              {gt("{count, plural, one {Save {count} rule} other {Save {count} rules}}", {
+                count: selected.length,
+              })}
             </Button>
           ) : null}
         </DialogFooter>
@@ -515,6 +544,7 @@ function StandupItemRow({
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
     id: item.itemId,
   });
+  const gt = useGT();
   const [editing, setEditing] = useState<string | null>(null);
 
   const commit = () => {
@@ -539,13 +569,14 @@ function StandupItemRow({
           "group-hover:opacity-100 focus-visible:opacity-100",
           isDragging && "cursor-grabbing opacity-100",
         )}
-        aria-label="Reorder this item"
+        aria-label={gt("Reorder this item")}
         {...attributes}
         {...listeners}
       >
         <GripVertical className="size-3.5" />
       </button>
       <span aria-hidden className="mt-[0.2rem] shrink-0 text-muted-foreground text-sm">
+        {/* oxlint-disable-next-line t3code/no-untranslated-copy -- a decorative bullet glyph, not copy */}
         &bull;
       </span>
       {editing !== null ? (
@@ -553,7 +584,7 @@ function StandupItemRow({
           autoFocus
           rows={1}
           className="field-sizing-content min-w-0 flex-1 resize-none rounded-md border bg-transparent px-1 py-0.5 text-sm leading-relaxed outline-none focus-visible:ring-1 focus-visible:ring-inset"
-          aria-label="Edit this item"
+          aria-label={gt("Edit this item")}
           value={editing}
           onChange={(event) => setEditing(event.target.value)}
           onBlur={commit}
@@ -587,7 +618,7 @@ function StandupItemRow({
         <Button
           variant="ghost"
           size="icon-sm"
-          aria-label="Edit this item"
+          aria-label={gt("Edit this item")}
           onClick={() => setEditing(item.text)}
         >
           <Pencil className="size-3.5" />
@@ -602,7 +633,7 @@ function StandupItemRow({
         <Button
           variant="ghost"
           size="icon-sm"
-          aria-label={item.excluded ? "Put this item back" : "Leave this item out"}
+          aria-label={item.excluded ? gt("Put this item back") : gt("Leave this item out")}
           onClick={onToggle}
         >
           {item.excluded ? <Undo2 className="size-3.5" /> : <X className="size-3.5" />}

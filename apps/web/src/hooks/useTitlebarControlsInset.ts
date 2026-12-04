@@ -3,16 +3,13 @@ import { useEffect, useRef } from "react";
 import { observeResize } from "../lib/observeResize";
 
 /**
- * Publishes how much room the floating titlebar controls take on the right,
- * as `--workspace-controls-inset` on the document.
- *
- * The cluster is fixed to the viewport, so anything sharing that row, such as
- * the right panel's tab strip, has to keep clear of it. Measuring beats a fixed
- * padding, which silently became too small every time a control was added.
+ * Publishes the width of the fixed titlebar controls as `--workspace-controls-inset`
+ * on the document, so anything sharing that row keeps clear of them.
  */
 export function useTitlebarControlsInset(): (node: HTMLElement | null) => void {
   const unobserveRef = useRef<(() => void) | null>(null);
 
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- removes the resize observer and the document CSS variable on unmount
   useEffect(
     () => () => {
       unobserveRef.current?.();
