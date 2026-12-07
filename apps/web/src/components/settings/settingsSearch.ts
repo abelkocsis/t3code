@@ -906,6 +906,13 @@ export const SETTINGS_SEARCH_ITEMS = [
     searchTerms: [msg("code factory pull request browser panel open")],
   },
   {
+    id: "factory-auto-clean-target",
+    title: msg("Automatically clean completed factory targets"),
+    to: "/settings/general",
+    scope: "environment-defaults",
+    searchTerms: [msg("factory storage disk space target cleanup build outputs")],
+  },
+  {
     id: "factory-ignore-ci-enabled",
     title: msg("Enable Ignore CI in Code Factory"),
     to: "/settings/general",

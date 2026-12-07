@@ -79,3 +79,17 @@ already running continues.
 
 The **BitSafe** settings group contains the fork's settings with the same editable
 controls and links to their original sections.
+
+## Build storage
+
+**Automatically clean completed factory targets** is on by default in BitSafe
+settings. The server deletes a task worktree's `target` folder after the task
+reaches Done or Merged and its run finishes. Cargo rebuilds these files when needed.
+
+The setting also offers **Clean completed targets** and **Clean all targets**.
+The Factory page offers the same actions. Each button shows the estimated space
+it frees and appears only when eligible build outputs exist. **Clean all targets**
+also includes tasks waiting for review. A task's menu offers **Delete target folder**.
+
+Cleanup skips worktrees with running tasks and linked target folders. Source files
+and conversations stay in place. Turning off automatic cleanup keeps the manual actions.

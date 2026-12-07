@@ -83,6 +83,11 @@ export const BITSAFE_SETTING_LOCATIONS: Readonly<
   },
   "quick-replies": { to: "/settings/general", label: msg("General"), hash: "quick-replies" },
   "upstream-release": { to: "/settings/general", label: msg("General"), hash: "upstream-release" },
+  "factory-auto-clean-target": {
+    to: "/settings/general",
+    label: msg("General"),
+    hash: "factory-auto-clean-target",
+  },
   "factory-ignore-ci-enabled": {
     to: "/settings/general",
     label: msg("General"),

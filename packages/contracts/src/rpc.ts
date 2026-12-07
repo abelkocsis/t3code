@@ -1,3 +1,4 @@
+import { ThreadId } from "./baseSchemas.ts";
 import {
   PullRequestCommentAssessment,
   PullRequestCommentAssessmentInput,
@@ -642,6 +643,8 @@ export const WS_METHODS = {
   serverRunStorageCleanup: "server.runStorageCleanup",
   forkThreadStateSubscribe: "fork.threadState.subscribe",
   forkThreadSetFolder: "fork.threadState.setFolder",
+  factoryTargetStorage: "fork.factory.targetStorage",
+  factoryCleanTargets: "fork.factory.cleanTargets",
   forkThreadSetFactory: "fork.threadState.setFactory",
   forkThreadSetSlackThread: "fork.threadState.setSlackThread",
   forkReplyInSlackThread: "fork.slack.replyInThread",
@@ -1003,6 +1006,25 @@ const WsServerCommitDesktopUpdateRpc = Rpc.make(WS_METHODS.serverCommitDesktopUp
   payload: DesktopUpdateCommitInput,
   success: ServerSelfUpdateResult,
   error: Schema.Union([ServerSelfUpdateError, EnvironmentAuthorizationError]),
+});
+
+const FactoryTargetInput = Schema.Struct({
+  scope: Schema.Literals(["completed", "all", "thread"]),
+  threadId: Schema.optional(ThreadId),
+});
+const FactoryTargetStorage = Schema.Struct({
+  bytes: Schema.Number,
+  folders: Schema.Number,
+});
+const WsFactoryTargetStorageRpc = Rpc.make(WS_METHODS.factoryTargetStorage, {
+  payload: FactoryTargetInput,
+  success: FactoryTargetStorage,
+  error: Schema.Union([ForkThreadStateError, EnvironmentAuthorizationError]),
+});
+const WsFactoryCleanTargetsRpc = Rpc.make(WS_METHODS.factoryCleanTargets, {
+  payload: FactoryTargetInput,
+  success: FactoryTargetStorage,
+  error: Schema.Union([ForkThreadStateError, EnvironmentAuthorizationError]),
 });
 
 const WsForkThreadStateSubscribeRpc = Rpc.make(WS_METHODS.forkThreadStateSubscribe, {
@@ -2957,6 +2979,8 @@ const UpstreamWsRpcGroup = RpcGroup.make(
 
 /** Separate handler groups keep TypeScript below its type-instantiation depth limit. */
 const ForkWsRpcGroup = RpcGroup.make(
+  WsFactoryTargetStorageRpc,
+  WsFactoryCleanTargetsRpc,
   WsForkThreadSetFactoryRpc,
   WsSourceControlSearchIssuesRpc,
   WsSourceControlIssueDetailsRpc,

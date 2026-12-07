@@ -79,6 +79,8 @@ const RPC_AGGREGATES = {
   [WS_METHODS.serverSetTodoList]: "server",
   [WS_METHODS.forkReadGlobalAgentInstructions]: "server",
   [WS_METHODS.forkWriteGlobalAgentInstructions]: "server",
+  [WS_METHODS.factoryTargetStorage]: "server",
+  [WS_METHODS.factoryCleanTargets]: "server",
   [WS_METHODS.forkThreadSetFactory]: "server",
   [WS_METHODS.serverGetDatabaseStorage]: "server",
   [WS_METHODS.serverReclaimDatabaseSpace]: "server",

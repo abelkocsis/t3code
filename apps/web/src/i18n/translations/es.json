@@ -5911,6 +5911,9 @@
       "v": "v"
     }
   ],
+  "ac077fa9d9d41ec9": "Clean completed targets (~{size})",
+  "8ba012865bca2795": "Clean all targets (~{size})",
+  "f26e10954b3d7388": "Delete target folder (~{size})",
   "68f55a32be30741f": "Snoozed",
   "afc8fb892e52f932": "Error",
   "c811e7761e2c4eb2": "Could not add the thread to the Factory",
@@ -8247,6 +8250,8 @@
   "e5500d3742fe514c": "Open a factory task's pull request in the browser instead of the thread's panel.",
   "e539ed99c7433a73": "Reset factory pull request target to default",
   "88e9462d365bad81": "Open factory pull requests in the browser",
+  "65ae3541afc81bf5": "Delete the target folder when a factory task completes. Running tasks are skipped. Cargo rebuilds these files when needed.",
+  "c7f4cc2f8a8a4efa": "Automatically clean completed factory targets",
   "515dddaf0665abed": "Show Ignore CI on the Factory page. While active, CI results do not trigger fixes or block review stages. Disabling this setting restores CI handling.",
   "496e722c3f7e7137": "Enable Ignore CI in Code Factory",
   "e77f2f844316a03f": "Reset Ignore CI",
@@ -12514,6 +12519,7 @@
   "7c7a57dc20d2e9e3": "code factory token saving hold review work start ci rebase",
   "a0213c675c352398": "Factory pull requests open in the browser",
   "66f8defca09737b9": "code factory pull request browser panel open",
+  "079fe62d14a31e20": "factory storage disk space target cleanup build outputs",
   "f0b8ac3962bbbb56": "factory ignore ci checks failures bypass",
   "7d0ab4cf50686d31": "proactivo abrir automáticamente diff pull request pr panel derecho agente finalización",
   "9a471a40a07aa7a0": "bitsafe issues resolved comments agent analysis",

@@ -1,3 +1,5 @@
+import * as ProjectionStore from "./orchestration-v2/ProjectionStore.ts";
+import * as FactoryTargetStorage from "./fork/FactoryTargetStorage.ts";
 import { GitCommandError, OrchestrationDispatchCommandError } from "@t3tools/contracts";
 // @effect-diagnostics-next-line nodeBuiltinImport:off -- A synchronous digest inside the pure provider mapping.
 import * as NodeCrypto from "node:crypto";
@@ -1488,6 +1490,7 @@ export const layerWsRpc = (
       const scratchThreadPromotion = yield* ScratchThreadPromotion.ScratchThreadPromotion;
       const eventLoopMonitor = yield* EventLoopMonitor.EventLoopMonitor;
       const threadSearch = yield* ThreadSearch.ThreadSearch;
+      const factoryTargetStorage = yield* FactoryTargetStorage.FactoryTargetStorage;
       const forkThreadState = yield* ForkThreadStateStore.ForkThreadStateStore;
       const slackReplies = yield* SlackReplyService.SlackReplyService;
       const standup = yield* StandupService.StandupService;
@@ -2053,6 +2056,8 @@ export const layerWsRpc = (
       });
 
       const handlers = ServerWsRpcGroup.of({
+        [WS_METHODS.factoryTargetStorage]: (input) => factoryTargetStorage.inspect(input),
+        [WS_METHODS.factoryCleanTargets]: (input) => factoryTargetStorage.clean(input),
         [WS_METHODS.forkThreadStateSubscribe]: () => forkThreadState.subscribe,
         [WS_METHODS.forkThreadSetFolder]: (input) =>
           forkThreadState.setFolder(input.threadId, input.folderId),
@@ -3838,7 +3843,7 @@ export const layerWsRpc = (
         yield* OtherWsRpcGroup.toHandlers(otherHandlers),
       );
     }),
-  );
+  ).pipe(Layer.provide(FactoryTargetStorage.layer.pipe(Layer.provide(ProjectionStore.layer))));
 
 // Default socket-level Defect frames end every pending client request.
 export const WS_RPC_SERVER_OPTIONS = {

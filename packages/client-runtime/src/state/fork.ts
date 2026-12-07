@@ -42,6 +42,14 @@ export function createForkEnvironmentAtoms<R, E>(
           ),
         ),
     }),
+    targetStorage: createEnvironmentRpcCommand(runtime, {
+      label: "factory:target-storage",
+      tag: WS_METHODS.factoryTargetStorage,
+    }),
+    cleanTargets: createEnvironmentRpcCommand(runtime, {
+      label: "factory:clean-targets",
+      tag: WS_METHODS.factoryCleanTargets,
+    }),
     setThreadFolder: createEnvironmentRpcCommand(runtime, {
       label: "environment-data:fork:set-thread-folder",
       tag: WS_METHODS.forkThreadSetFolder,

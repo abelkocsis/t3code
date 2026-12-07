@@ -1,3 +1,5 @@
+import { FactoryTargetCleanup } from "../factory/FactoryTargetCleanup";
+import { useSettingsScope } from "./SettingsScopeContext";
 import { useState } from "react";
 import { useGT } from "gt-react";
 import { DEFAULT_UNIFIED_SETTINGS } from "@t3tools/contracts/settings";
@@ -139,6 +141,7 @@ export function BitSafeGeneralSettings({
 }) {
   const gt = useGT();
   const setting = useSearchableSetting();
+  const { targets: cleanupTargets } = useSettingsScope();
   const settings = useScopedSettings();
   const updateSettings = useUpdateScopedSettings();
   switch (section) {
@@ -419,6 +422,29 @@ export function BitSafeGeneralSettings({
                 }
                 aria-label={gt("Open factory pull requests in the browser")}
               />
+            }
+          />
+          <SettingsRow
+            serverScoped
+            settingKeys={["factoryAutoCleanTarget"]}
+            {...setting("factory-auto-clean-target")}
+            description={gt(
+              "Delete the target folder when a factory task completes. Running tasks are skipped. Cargo rebuilds these files when needed.",
+            )}
+            control={
+              <div className="flex flex-wrap items-center gap-2">
+                <ScopedSwitch
+                  settingKeys={["factoryAutoCleanTarget"]}
+                  checked={settings.factoryAutoCleanTarget}
+                  onCheckedChange={(checked) =>
+                    updateSettings({ factoryAutoCleanTarget: Boolean(checked) })
+                  }
+                  aria-title={gt("Automatically clean completed factory targets")}
+                />
+                <FactoryTargetCleanup
+                  environmentIds={cleanupTargets.map((target) => target.environmentId)}
+                />
+              </div>
             }
           />
           <SettingsRow

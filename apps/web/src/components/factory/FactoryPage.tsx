@@ -1,3 +1,4 @@
+import { FactoryTargetCleanup, FactoryTaskTargetCleanup } from "./FactoryTargetCleanup";
 import type { EnvironmentProject } from "@t3tools/client-runtime/state/models";
 import { scopeThreadRef } from "@t3tools/client-runtime/environment";
 import { squashAtomCommandFailure } from "@t3tools/client-runtime/state/runtime";
@@ -489,6 +490,7 @@ export function FactoryPage() {
                 <T>Select</T>
               </Button>
             ) : null}
+            <FactoryTargetCleanup />
             <TokenSavingSwitch />
             <IgnoreCiSwitch />
             {folders.supported ? (
@@ -1396,6 +1398,10 @@ function TaskMenu({ task, now }: { task: FactoryTask; now: number }) {
             <T>Show in sidebar</T>
           </MenuCheckboxItem>
           <MenuSeparator />
+          <FactoryTaskTargetCleanup
+            environmentId={task.thread.environmentId}
+            threadId={task.thread.id}
+          />
           <MenuItem onClick={() => void removeFromFactory(task.thread, task.factory)}>
             <MessageSquareIcon aria-hidden className="size-3.5" />
             <T>Remove from Factory, keep thread</T>

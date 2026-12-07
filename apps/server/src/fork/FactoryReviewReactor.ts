@@ -1,3 +1,4 @@
+import * as FactoryTargetStorage from "./FactoryTargetStorage.ts";
 import {
   CommandId,
   MessageId,
@@ -99,6 +100,7 @@ const logSkipped =
       : Effect.logWarning(message, { ...fields, cause: Cause.pretty(cause) });
 
 const make = Effect.gen(function* () {
+  const targetStorage = yield* FactoryTargetStorage.FactoryTargetStorage;
   const engine = yield* Orchestrator.OrchestratorV2;
   const projections = yield* ProjectionStore.ProjectionStoreV2;
   const threadManagement = yield* ThreadManagementService.ThreadManagementService;
@@ -238,11 +240,31 @@ const make = Effect.gen(function* () {
       { tokenSaving, ignoreCi },
     );
     if (decision === null) return;
-    if (decision.factory !== null) yield* setFactory(threadId, decision.factory);
+    if (decision.factory !== null) {
+      yield* setFactory(threadId, decision.factory);
+      if (
+        ["done", "merged"].includes(decision.factory.phase) &&
+        (yield* settingsService.getSettings).factoryAutoCleanTarget
+      ) {
+        yield* targetStorage
+          .clean({ scope: "thread", threadId })
+          .pipe(Effect.catchCause(logSkipped("factory target cleanup failed", { threadId })));
+      }
+    }
     if (decision.message !== null) yield* sendWork(thread, decision.message);
   });
 
   const sweep = Effect.fn("FactoryReviewReactor.sweep")(function* (only: ThreadId | undefined) {
+    if (
+      only !== undefined &&
+      tasks.get(only) !== undefined &&
+      ["done", "merged"].includes(tasks.get(only)!.phase) &&
+      (yield* settingsService.getSettings).factoryAutoCleanTarget
+    ) {
+      yield* targetStorage
+        .clean({ scope: "thread", threadId: only })
+        .pipe(Effect.catchCause(logSkipped("factory target cleanup failed", {})));
+    }
     const { factoryTokenSaving, factoryIgnoreCiEnabled, factoryIgnoreCi } =
       yield* settingsService.getSettings;
     const targets =
@@ -381,7 +403,15 @@ const make = Effect.gen(function* () {
             }
             if (change.state.factory === null) tasks.delete(change.state.threadId);
             else tasks.set(change.state.threadId, change.state.factory);
-          }),
+          }).pipe(
+            Effect.tap(() =>
+              change.type === "updated" &&
+              change.state.factory !== null &&
+              ["done", "merged"].includes(change.state.factory.phase)
+                ? worker.enqueue(change.state.threadId)
+                : Effect.void,
+            ),
+          ),
         ).pipe(
           Effect.catchCause((cause) =>
             Effect.logWarning("factory task stream failed", { cause: Cause.pretty(cause) }),
@@ -416,4 +446,6 @@ const make = Effect.gen(function* () {
   return { start, drain: worker.drain } satisfies FactoryReviewReactor["Service"];
 });
 
-export const layer = Layer.effect(FactoryReviewReactor, make);
+export const layer = Layer.effect(FactoryReviewReactor, make).pipe(
+  Layer.provide(FactoryTargetStorage.layer),
+);

@@ -1,3 +1,4 @@
+import * as NodeServices from "@effect/platform-node/NodeServices";
 import { assert, describe, it } from "@effect/vitest";
 import {
   DEFAULT_SERVER_SETTINGS,
@@ -237,7 +238,10 @@ const makeHarness = Effect.fn("makeFactoryReviewHarness")(function* (options: Ha
     commands,
     sent,
     publishEvent: (event: OrchestrationV2DomainEvent) => PubSub.publish(domainEvents, event),
-    layer: FactoryReviewReactor.layer.pipe(Layer.provideMerge(dependencies)),
+    layer: FactoryReviewReactor.layer.pipe(
+      Layer.provideMerge(dependencies),
+      Layer.provide(NodeServices.layer),
+    ),
   };
 });
 
