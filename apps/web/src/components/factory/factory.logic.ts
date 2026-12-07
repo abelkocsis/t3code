@@ -21,7 +21,7 @@ import { msg } from "gt-react";
 
 export type FactoryTaskState = "waiting" | "working" | "idle" | "snoozed" | "error" | "done";
 
-export const FACTORY_TASK_STATE_LABELS: Record<FactoryTaskState, string> = {
+const FACTORY_TASK_STATE_LABELS: Record<FactoryTaskState, string> = {
   waiting: msg("Waiting on you"),
   working: msg("Working"),
   idle: msg("Idle"),
@@ -44,6 +44,14 @@ export interface FactoryTask {
   readonly pullRequest:
     | (ThreadPullRequestLink & { readonly snapshot: ThreadPullRequestSnapshot | null })
     | null;
+}
+
+export function factoryTaskStateLabel(task: FactoryTask): string {
+  if (task.factory.phase === "human-gate") {
+    if (task.state === "working") return msg("Agent running");
+    if (task.state === "waiting") return msg("Waiting for you");
+  }
+  return FACTORY_TASK_STATE_LABELS[task.state];
 }
 
 /** The pull request a task follows: an open one first, then the newest linked one. */

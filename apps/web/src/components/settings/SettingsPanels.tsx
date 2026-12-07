@@ -617,6 +617,9 @@ export function useSettingsRestore(onRestored?: () => void) {
     ...(settings.usagePaceIncludesWeekends !== DEFAULT_UNIFIED_SETTINGS.usagePaceIncludesWeekends
       ? [gt("Count weekends in usage pace")]
       : []),
+    ...(settings.composerUsageLimitsButton !== DEFAULT_UNIFIED_SETTINGS.composerUsageLimitsButton
+      ? [gt("Show Limits button")]
+      : []),
     ...(settings.usageBarsFillUsed !== DEFAULT_UNIFIED_SETTINGS.usageBarsFillUsed
       ? [gt("Usage bars show what is used")]
       : []),
@@ -749,6 +752,7 @@ export function useSettingsRestore(onRestored?: () => void) {
       screenReaderAnnouncements: DEFAULT_UNIFIED_SETTINGS.screenReaderAnnouncements,
       screenReaderWindowTitle: DEFAULT_UNIFIED_SETTINGS.screenReaderWindowTitle,
       usagePaceIncludesWeekends: DEFAULT_UNIFIED_SETTINGS.usagePaceIncludesWeekends,
+      composerUsageLimitsButton: DEFAULT_UNIFIED_SETTINGS.composerUsageLimitsButton,
       usageBarsFillUsed: DEFAULT_UNIFIED_SETTINGS.usageBarsFillUsed,
       environmentIdentificationMode: DEFAULT_UNIFIED_SETTINGS.environmentIdentificationMode,
       glassOpacity: DEFAULT_UNIFIED_SETTINGS.glassOpacity,

@@ -1,3 +1,4 @@
+import { ComposerLimitsButton } from "./ComposerLimitsButton";
 import { copySnapshot } from "./copySnapshot";
 import { VoiceInputSetup } from "./VoiceInputSetup";
 import { useComposerTypingGuard } from "./useComposerTypingGuard";
@@ -4122,6 +4123,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
                       dictationTakesFooter && "hidden",
                     )}
                   >
+                    <ComposerLimitsButton onOpen={props.onUsageLimitsCommand} />
                     {composerControls}
                   </div>
                   <ComposerFooterPrimaryActions
@@ -4227,6 +4229,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
                       !restingControlsVisible && "invisible",
                     )}
                   >
+                    <ComposerLimitsButton onOpen={props.onUsageLimitsCommand} />
                     {composerControls}
                   </div>
                 </div>

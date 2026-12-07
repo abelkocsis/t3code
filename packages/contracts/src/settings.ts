@@ -670,6 +670,7 @@ export const ClientSettingsSchema = Schema.Struct({
   // whole week; off, it only advances Monday to Friday, for users who do not
   // work weekends.
   usagePaceIncludesWeekends: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(true))),
+  composerUsageLimitsButton: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(true))),
   // Usage limit bars fill with the quota spent; off, they fill with what is left.
   usageBarsFillUsed: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(false))),
   // Opt-in TeX typesetting in rendered Markdown. Off keeps math parsing and
@@ -2364,6 +2365,7 @@ export const ClientSettingsPatch = Schema.Struct({
   snapShotAnimations: Schema.optionalKey(Schema.Boolean),
   wordWrap: Schema.optionalKey(Schema.Boolean),
   usagePaceIncludesWeekends: Schema.optionalKey(Schema.Boolean),
+  composerUsageLimitsButton: Schema.optionalKey(Schema.Boolean),
   usageBarsFillUsed: Schema.optionalKey(Schema.Boolean),
   mathRenderingEnabled: Schema.optionalKey(Schema.Boolean),
 });

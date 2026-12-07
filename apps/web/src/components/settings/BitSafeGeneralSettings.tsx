@@ -164,6 +164,19 @@ export function BitSafeGeneralSettings({
             }
           />
           <SettingsRow
+            {...setting("composer-usage-limits-button")}
+            description={gt("Show a Limits button in the composer for providers with usage data.")}
+            control={
+              <Switch
+                checked={settings.composerUsageLimitsButton}
+                onCheckedChange={(checked) =>
+                  updateSettings({ composerUsageLimitsButton: Boolean(checked) })
+                }
+                aria-label={gt("Show Limits button")}
+              />
+            }
+          />
+          <SettingsRow
             {...setting("usage-bars-fill-used")}
             description={gt(
               "Usage limit bars fill with the quota you used. Off, they fill with what is left, as upstream does.",

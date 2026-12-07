@@ -158,7 +158,7 @@ import {
   buildReviewRequestMessage,
   collectFactoryTasks,
   FACTORY_PROGRESS_STAGES,
-  FACTORY_TASK_STATE_LABELS,
+  factoryTaskStateLabel,
   factoryProgress,
   factoryTaskKey,
   formatElapsed,
@@ -1073,15 +1073,15 @@ function TaskRow({
             render={
               <span
                 role="img"
-                aria-label={m(FACTORY_TASK_STATE_LABELS[task.state])}
+                aria-label={m(factoryTaskStateLabel(task))}
                 className={cn("size-2 shrink-0 rounded-full", STATE_DOT[task.state])}
               />
             }
           />
-          <TooltipPopup>{m(FACTORY_TASK_STATE_LABELS[task.state])}</TooltipPopup>
+          <TooltipPopup>{m(factoryTaskStateLabel(task))}</TooltipPopup>
         </Tooltip>
       ) : (
-        <Badge variant={STATE_BADGE[task.state]}>{m(FACTORY_TASK_STATE_LABELS[task.state])}</Badge>
+        <Badge variant={STATE_BADGE[task.state]}>{m(factoryTaskStateLabel(task))}</Badge>
       )}
       <div
         className="flex shrink-0 items-center gap-1"

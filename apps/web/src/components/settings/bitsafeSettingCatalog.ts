@@ -20,6 +20,11 @@ export const BITSAFE_SETTING_LOCATIONS: Readonly<
     label: msg("General"),
     hash: "usage-pace-weekends",
   },
+  "composer-usage-limits-button": {
+    to: "/settings/general",
+    label: msg("General"),
+    hash: "composer-usage-limits-button",
+  },
   "usage-bars-fill-used": {
     to: "/settings/general",
     label: msg("General"),

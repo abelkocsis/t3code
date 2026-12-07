@@ -527,6 +527,12 @@ export const SETTINGS_SEARCH_ITEMS = [
     searchTerms: [msg("limits weekly window marker pace weekday weekend saturday sunday quota")],
   },
   {
+    id: "composer-usage-limits-button",
+    title: msg("Show Limits button"),
+    to: "/settings/general",
+    searchTerms: [msg("composer usage quota limits button")],
+  },
+  {
     id: "usage-bars-fill-used",
     title: msg("Usage bars show what is used"),
     to: "/settings/general",
