@@ -2029,6 +2029,7 @@ describe("batched pull request summaries", () => {
     closedAt: "2026-08-24T00:00:00Z",
     headRefName: "feat/seven",
     baseRefName: "main",
+    headRefOid: "0123456789abcdef0123456789abcdef01234567",
     author: { __typename: "Bot", login: "renovate", avatarUrl: "https://a/r.png" },
     mergeStateStatus: "UNKNOWN",
     latestReviews: { nodes: [] },
@@ -2047,6 +2048,7 @@ describe("batched pull request summaries", () => {
       checksState: "failing",
       mergeability: "unknown",
       additions: 0,
+      headSha: "0123456789abcdef0123456789abcdef01234567",
     });
     // The read did not ask about stacks, so the summary does not claim an answer.
     expect(mapped).not.toHaveProperty("stack");

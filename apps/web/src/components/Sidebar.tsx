@@ -13,6 +13,7 @@ import { discardComposerDraft } from "../lib/discardComposerDraft";
 import { requestCustomSnooze } from "./CustomSnoozeDialog";
 import { factoryOf } from "./factory/factory.logic";
 import { useFactoryMembership } from "./factory/useFactoryMembership";
+import { useReviewingMembership } from "./reviewing/useReviewingMembership";
 import { useForkThreadStates } from "../state/fork";
 import { openSlackThreadDialog } from "./slack/SlackThreadDialog";
 import { useAtomValue } from "@effect/atom-react";
@@ -1146,6 +1147,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
   const projectGroupingSettings = useClientSettings(selectProjectGroupingSettings);
   const forkThreadStates = useForkThreadStates();
   const { addToFactory, removeFromFactory } = useFactoryMembership();
+  const { addToReviewing, removeFromReviewing } = useReviewingMembership();
   const exportThread = useExportThread();
   const {
     settleThread,
@@ -3251,6 +3253,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
               canTurnIntoProject: canTurnThreadIntoProject(threadRef),
               canRename: !fromSearch,
               isFactoryTask: factory !== null,
+              isReviewTask: factory?.reviewKind !== undefined,
               slackThreadLinked: (forkThreadStates.get(threadKey)?.slackThread ?? null) !== null,
               supports: {
                 settlement: configLoaded,
@@ -3423,6 +3426,18 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
             return;
           case "factory:remove":
             if (factory !== null) await removeFromFactory(thread, factory);
+            return;
+          case "reviewing:add-pr-review":
+            await addToReviewing(thread, "pr-review");
+            return;
+          case "reviewing:add-deep-review":
+            await addToReviewing(thread, "deep-review");
+            return;
+          case "reviewing:add-quick-review":
+            await addToReviewing(thread, "quick-review");
+            return;
+          case "reviewing:remove":
+            await removeFromReviewing(thread);
             return;
           case "copy-path":
             if (!threadWorkspacePath) {

@@ -2,6 +2,7 @@ import {
   ArrowLeftIcon,
   ArrowRightIcon,
   ChartNoAxesColumnIcon,
+  EyeIcon,
   FactoryIcon,
   SettingsIcon,
 } from "lucide-react";
@@ -278,6 +279,32 @@ function SidebarFactoryItem({ onClick }: { onClick: () => void }) {
   );
 }
 
+// Its own component for the same reason as the Factory item.
+function SidebarReviewingItem({ onClick }: { onClick: () => void }) {
+  const gt = useGT();
+  const threads = useThreadShells();
+  const states = useForkThreadStates();
+  const waiting = countFactoryTasksWaiting(
+    collectFactoryTasks(threads, states, undefined, "reviewing"),
+  );
+  return (
+    <SidebarUtilityItem
+      icon={<EyeIcon />}
+      label={gt("Reviewing")}
+      onClick={onClick}
+      badge={waiting > 0}
+      {...(waiting > 0
+        ? {
+            badgeLabel:
+              waiting === 1
+                ? gt("Reviewing. 1 review waits on you")
+                : gt("Reviewing. {count} reviews wait on you", { count: waiting }),
+          }
+        : {})}
+    />
+  );
+}
+
 const SidebarUtilityMenu = memo(function SidebarUtilityMenu() {
   const navigate = useNavigate();
   const navigateToMainApp = useNavigateToMainApp();
@@ -322,6 +349,10 @@ const SidebarUtilityMenu = memo(function SidebarUtilityMenu() {
     closeMobileSidebar();
     void navigate({ to: "/factory" });
   };
+  const handleReviewingClick = () => {
+    closeMobileSidebar();
+    void navigate({ to: "/reviewing" });
+  };
 
   const handleBackClick = () => {
     closeMobileSidebar();
@@ -361,6 +392,7 @@ const SidebarUtilityMenu = memo(function SidebarUtilityMenu() {
               onClick={handlePullRequestsClick}
             />
           ) : null}
+          <SidebarReviewingItem onClick={handleReviewingClick} />
           {issuesSupported ? (
             <SidebarUtilityItem
               icon={<IssueGlyph.issue />}

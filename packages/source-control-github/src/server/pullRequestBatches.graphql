@@ -21,6 +21,7 @@ query PullRequestSummary($owner: String!, $name: String!, $number: Int!, $stacks
       closedAt
       headRefName
       baseRefName
+      headRefOid
       author {
         login
         avatarUrl

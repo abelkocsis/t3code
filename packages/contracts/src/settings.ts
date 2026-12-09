@@ -54,7 +54,14 @@ import {
   ProviderInstanceId,
   ProviderDriverKind,
 } from "./providerInstance.ts";
-import { DEFAULT_FACTORY_PROMPT_TEMPLATE, FactoryFolder } from "./factory.ts";
+import {
+  DEFAULT_FACTORY_PROMPT_TEMPLATE,
+  DEFAULT_DEEP_REVIEW_PROMPT_TEMPLATE,
+  DEFAULT_QUICK_REVIEW_PROMPT_TEMPLATE,
+  ReviewAutoPost,
+  DEFAULT_REVIEW_PROMPT_TEMPLATE,
+  FactoryFolder,
+} from "./factory.ts";
 import { DEFAULT_DAILY_SUMMARY_INSTRUCTIONS, DailySummaryLearning } from "./standup.ts";
 import { PullRequestMergeMethod } from "./pullRequest.ts";
 import {
@@ -1627,6 +1634,24 @@ export const ServerSettings = Schema.Struct({
   factoryAutoCleanTarget: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(true))),
   factoryIgnoreCiEnabled: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(false))),
   factoryIgnoreCi: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(false))),
+  /** Folders on the Reviewing page, kept apart from the Factory folders. */
+  reviewingFolders: Schema.Array(FactoryFolder).pipe(
+    Schema.withDecodingDefault(Effect.succeed([])),
+  ),
+  /** The first message of a full review. `{{input}}` stands for the link. */
+  reviewPromptTemplate: TrimmedString.pipe(
+    Schema.withDecodingDefault(Effect.succeed(DEFAULT_REVIEW_PROMPT_TEMPLATE)),
+  ),
+  /** The first message of a deep review. `{{input}}` stands for the link. */
+  deepReviewPromptTemplate: TrimmedString.pipe(
+    Schema.withDecodingDefault(Effect.succeed(DEFAULT_DEEP_REVIEW_PROMPT_TEMPLATE)),
+  ),
+  /** The first message of a quick review. `{{input}}` stands for the link. */
+  quickReviewPromptTemplate: TrimmedString.pipe(
+    Schema.withDecodingDefault(Effect.succeed(DEFAULT_QUICK_REVIEW_PROMPT_TEMPLATE)),
+  ),
+  /** Which findings a review agent posts on the pull request without being told. */
+  reviewAutoPost: ReviewAutoPost.pipe(Schema.withDecodingDefault(Effect.succeed("off"))),
   /** The rules the daily summary model follows; the server adds output format and evidence. */
   dailySummaryInstructions: TrimmedString.pipe(
     Schema.withDecodingDefault(Effect.succeed(DEFAULT_DAILY_SUMMARY_INSTRUCTIONS)),
@@ -2105,6 +2130,11 @@ export const ServerSettingsPatch = Schema.Struct({
   factoryAutoCleanTarget: Schema.optionalKey(Schema.Boolean),
   factoryIgnoreCiEnabled: Schema.optionalKey(Schema.Boolean),
   factoryIgnoreCi: Schema.optionalKey(Schema.Boolean),
+  reviewingFolders: Schema.optionalKey(Schema.Array(FactoryFolder)),
+  reviewPromptTemplate: Schema.optionalKey(TrimmedString),
+  deepReviewPromptTemplate: Schema.optionalKey(TrimmedString),
+  quickReviewPromptTemplate: Schema.optionalKey(TrimmedString),
+  reviewAutoPost: Schema.optionalKey(ReviewAutoPost),
   dailySummaryInstructions: Schema.optionalKey(TrimmedString),
   dailySummaryLearnings: Schema.optionalKey(Schema.Array(DailySummaryLearning)),
   sidebarAutoSettleKeepPullRequests: Schema.optionalKey(Schema.Boolean),

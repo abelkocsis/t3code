@@ -142,6 +142,8 @@ export const PullRequestSummaryRepositoryPullRequestPullRequest = Schema.Struct(
   headRefName: Schema.String,
   /** Identifies the name of the base Ref associated with the pull request, even if the ref has been deleted. */
   baseRefName: Schema.String,
+  /** Identifies the oid of the head ref associated with the pull request, even if the ref has been deleted. */
+  headRefOid: Shared.GitObjectID,
   /** The actor who authored the comment. */
   author: Schema.NullOr(Schema.Union([
     User,
@@ -177,7 +179,7 @@ export const PullRequestSummary = GraphQL.query("PullRequestSummary", {
       { name: "stacks", body: "Boolean!" }
     ],
     selections: [
-      { name: "repository", body: ["(owner:$", "owner", " name:$", "name", "){pullRequest(number:$", "number", "){number title url state isDraft mergeable mergeStateStatus reviewDecision additions deletions changedFiles updatedAt mergedAt closedAt headRefName baseRefName author{__typename login avatarUrl...on User{name}}latestReviews(first:20){nodes{state isMinimized submittedAt author{__typename login avatarUrl...on User{name}}}}reviewThreads(first:100){nodes{isResolved}}commits(last:1){nodes{commit{statusCheckRollup{state}}}}stack@include(if:$", "stacks", "){number size baseRefName}stackEntry@include(if:$", "stacks", "){position}}}"] }
+      { name: "repository", body: ["(owner:$", "owner", " name:$", "name", "){pullRequest(number:$", "number", "){number title url state isDraft mergeable mergeStateStatus reviewDecision additions deletions changedFiles updatedAt mergedAt closedAt headRefName baseRefName headRefOid author{__typename login avatarUrl...on User{name}}latestReviews(first:20){nodes{state isMinimized submittedAt author{__typename login avatarUrl...on User{name}}}}reviewThreads(first:100){nodes{isResolved}}commits(last:1){nodes{commit{statusCheckRollup{state}}}}stack@include(if:$", "stacks", "){number size baseRefName}stackEntry@include(if:$", "stacks", "){position}}}"] }
     ],
     fragments: []
   },

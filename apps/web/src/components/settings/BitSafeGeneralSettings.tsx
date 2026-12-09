@@ -1,12 +1,13 @@
 import { FactoryTargetCleanup } from "../factory/FactoryTargetCleanup";
 import { useSettingsScope } from "./SettingsScopeContext";
 import { useState } from "react";
-import { useGT } from "gt-react";
+import { msg, useGT, useMessages } from "gt-react";
 import { DEFAULT_UNIFIED_SETTINGS } from "@t3tools/contracts/settings";
-import type { DailySummaryLearning } from "@t3tools/contracts";
+import type { DailySummaryLearning, ReviewAutoPost } from "@t3tools/contracts";
 import { Plus, X } from "lucide-react";
 import { Button } from "../ui/button";
 import { Input } from "../ui/input";
+import { Select, SelectItem, SelectPopup, SelectTrigger, SelectValue } from "../ui/select";
 import { Switch } from "../ui/switch";
 import { Textarea } from "../ui/textarea";
 import { SettingsRow, SettingResetButton } from "./settingsLayout";
@@ -134,12 +135,20 @@ function LearnedRulesField({
 }
 
 /** The fork's own settings rows, placed in their upstream sections and on the BitSafe page. */
+const REVIEW_AUTO_POST_LABELS: Record<ReviewAutoPost, string> = {
+  off: msg("Off, I post from the page"),
+  block: msg("Blocking findings"),
+  should: msg("Blocking and should-fix findings"),
+  all: msg("Every finding"),
+};
+
 export function BitSafeGeneralSettings({
   section,
 }: {
   section: "organization" | "behavior" | "text-generation" | "factory" | "desktop" | "about";
 }) {
   const gt = useGT();
+  const m = useMessages();
   const setting = useSearchableSetting();
   const { targets: cleanupTargets } = useSettingsScope();
   const settings = useScopedSettings();
@@ -376,6 +385,137 @@ export function BitSafeGeneralSettings({
                 value={settings.factoryPromptTemplate}
                 onCommit={(next) => updateSettings({ factoryPromptTemplate: next })}
               />
+            }
+          />
+          <SettingsRow
+            serverScoped
+            settingKeys={["reviewPromptTemplate"]}
+            {...setting("review-prompt-template")}
+            description={gt(
+              "The first message of a PR review on the Reviewing page. {{input}} stands for the pull request or Slack link.",
+            )}
+            resetAction={
+              settings.reviewPromptTemplate !== DEFAULT_UNIFIED_SETTINGS.reviewPromptTemplate ? (
+                <SettingResetButton
+                  ariaLabel={gt("Reset PR review prompt template")}
+                  onClick={() =>
+                    updateSettings({
+                      reviewPromptTemplate: DEFAULT_UNIFIED_SETTINGS.reviewPromptTemplate,
+                    })
+                  }
+                />
+              ) : null
+            }
+            control={
+              <PromptTemplateField
+                label={gt("PR review prompt template")}
+                value={settings.reviewPromptTemplate}
+                onCommit={(next) => updateSettings({ reviewPromptTemplate: next })}
+              />
+            }
+          />
+          <SettingsRow
+            serverScoped
+            settingKeys={["deepReviewPromptTemplate"]}
+            {...setting("deep-review-prompt-template")}
+            description={gt(
+              "The first message of a deep review on the Reviewing page: the standard review plus the blind code pass. {{input}} stands for the pull request or Slack link.",
+            )}
+            resetAction={
+              settings.deepReviewPromptTemplate !==
+              DEFAULT_UNIFIED_SETTINGS.deepReviewPromptTemplate ? (
+                <SettingResetButton
+                  ariaLabel={gt("Reset deep review prompt template")}
+                  onClick={() =>
+                    updateSettings({
+                      deepReviewPromptTemplate: DEFAULT_UNIFIED_SETTINGS.deepReviewPromptTemplate,
+                    })
+                  }
+                />
+              ) : null
+            }
+            control={
+              <PromptTemplateField
+                label={gt("Deep review prompt template")}
+                value={settings.deepReviewPromptTemplate}
+                onCommit={(next) => updateSettings({ deepReviewPromptTemplate: next })}
+              />
+            }
+          />
+          <SettingsRow
+            serverScoped
+            settingKeys={["quickReviewPromptTemplate"]}
+            {...setting("quick-review-prompt-template")}
+            description={gt(
+              "The first message of a quick review on the Reviewing page. {{input}} stands for the pull request or Slack link.",
+            )}
+            resetAction={
+              settings.quickReviewPromptTemplate !==
+              DEFAULT_UNIFIED_SETTINGS.quickReviewPromptTemplate ? (
+                <SettingResetButton
+                  ariaLabel={gt("Reset quick review prompt template")}
+                  onClick={() =>
+                    updateSettings({
+                      quickReviewPromptTemplate: DEFAULT_UNIFIED_SETTINGS.quickReviewPromptTemplate,
+                    })
+                  }
+                />
+              ) : null
+            }
+            control={
+              <PromptTemplateField
+                label={gt("Quick review prompt template")}
+                value={settings.quickReviewPromptTemplate}
+                onCommit={(next) => updateSettings({ quickReviewPromptTemplate: next })}
+              />
+            }
+          />
+          <SettingsRow
+            serverScoped
+            settingKeys={["reviewAutoPost"]}
+            {...setting("review-auto-post")}
+            description={gt(
+              "The review agent posts these findings on the pull request right after its report, without waiting for you. The rest wait on the Reviewing page.",
+            )}
+            resetAction={
+              settings.reviewAutoPost !== DEFAULT_UNIFIED_SETTINGS.reviewAutoPost ? (
+                <SettingResetButton
+                  ariaLabel={gt("Reset automatic posting")}
+                  onClick={() =>
+                    updateSettings({ reviewAutoPost: DEFAULT_UNIFIED_SETTINGS.reviewAutoPost })
+                  }
+                />
+              ) : null
+            }
+            control={
+              <Select
+                value={settings.reviewAutoPost}
+                onValueChange={(value) => {
+                  if (
+                    value === "off" ||
+                    value === "block" ||
+                    value === "should" ||
+                    value === "all"
+                  ) {
+                    updateSettings({ reviewAutoPost: value });
+                  }
+                }}
+              >
+                <SelectTrigger
+                  size="sm"
+                  className="w-full sm:w-64"
+                  aria-label={gt("Post review findings automatically")}
+                >
+                  <SelectValue>{m(REVIEW_AUTO_POST_LABELS[settings.reviewAutoPost])}</SelectValue>
+                </SelectTrigger>
+                <SelectPopup align="end" alignItemWithTrigger={false}>
+                  {(Object.keys(REVIEW_AUTO_POST_LABELS) as ReviewAutoPost[]).map((mode) => (
+                    <SelectItem key={mode} hideIndicator value={mode}>
+                      {m(REVIEW_AUTO_POST_LABELS[mode])}
+                    </SelectItem>
+                  ))}
+                </SelectPopup>
+              </Select>
             }
           />
           <SettingsRow

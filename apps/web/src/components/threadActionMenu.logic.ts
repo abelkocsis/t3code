@@ -40,6 +40,11 @@ export type ThreadActionMenuId =
   | "export-agent"
   | "factory:add"
   | "factory:remove"
+  | "reviewing:add"
+  | "reviewing:add-pr-review"
+  | "reviewing:add-deep-review"
+  | "reviewing:add-quick-review"
+  | "reviewing:remove"
   | "slack-thread"
   | "archive"
   | "delete";
@@ -138,6 +143,8 @@ export interface ThreadActionMenuState {
   readonly hasCompletedRun: boolean;
   /** Whether the thread runs as a code-factory task, which picks between add and remove. */
   readonly isFactoryTask: boolean;
+  /** Whether the thread reviews a pull request on the Reviewing page. */
+  readonly isReviewTask: boolean;
   /** Whether a Slack thread is linked, which only changes the item's wording. */
   readonly slackThreadLinked: boolean;
   readonly supports: {
@@ -370,9 +377,46 @@ export function buildThreadActionMenuItems(
           },
         ]
       : []),
-    state.isFactoryTask
-      ? { id: "factory:remove", label: resolve(msg("Remove from Factory")), icon: "folder-tree" }
-      : { id: "factory:add", label: resolve(msg("Add to Factory")), icon: "folder-tree" },
+    ...(state.isReviewTask
+      ? [
+          {
+            id: "reviewing:remove" as const,
+            label: resolve(msg("Remove from Reviewing")),
+            icon: "eye",
+          },
+        ]
+      : [
+          state.isFactoryTask
+            ? {
+                id: "factory:remove" as const,
+                label: resolve(msg("Remove from Factory")),
+                icon: "folder-tree",
+              }
+            : {
+                id: "factory:add" as const,
+                label: resolve(msg("Add to Factory")),
+                icon: "folder-tree",
+              },
+          {
+            id: "reviewing:add" as const,
+            label: resolve(msg("Add to Reviewing")),
+            icon: "eye",
+            children: [
+              {
+                id: "reviewing:add-pr-review" as const,
+                label: resolve(msg("Standard")),
+              },
+              {
+                id: "reviewing:add-deep-review" as const,
+                label: resolve(msg("Deep")),
+              },
+              {
+                id: "reviewing:add-quick-review" as const,
+                label: resolve(msg("Quick")),
+              },
+            ],
+          },
+        ]),
     {
       id: "copy",
       label: resolve(msg("Copy", { $context: "submenu of things to copy" })),

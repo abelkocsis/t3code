@@ -1017,6 +1017,7 @@ export interface GitHubPullRequestSummary {
   readonly url: string;
   readonly headBranch: string;
   readonly baseBranch: string;
+  readonly headSha?: string;
   readonly state: PullRequestState;
   readonly isDraft: boolean;
   readonly closedAt: string | null;
@@ -1070,6 +1071,7 @@ export function toPullRequestSummary(pr: SummarizedPullRequest): GitHubPullReque
     url: pr.url,
     headBranch: pr.headRefName,
     baseBranch: pr.baseRefName,
+    ...(pr.headRefOid ? { headSha: pr.headRefOid } : {}),
     state: toState(pr),
     isDraft: pr.isDraft,
     closedAt: trimmed(pr.closedAt),

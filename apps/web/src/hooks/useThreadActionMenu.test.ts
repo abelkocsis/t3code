@@ -40,6 +40,9 @@ vi.mock("./useExportThread", () => ({ useExportThread: () => vi.fn() }));
 vi.mock("../components/factory/useFactoryMembership", () => ({
   useFactoryMembership: () => ({ addToFactory: vi.fn(), removeFromFactory: vi.fn() }),
 }));
+vi.mock("../components/reviewing/useReviewingMembership", () => ({
+  useReviewingMembership: () => ({ addToReviewing: vi.fn(), removeFromReviewing: vi.fn() }),
+}));
 vi.mock("../state/fork", () => ({
   useForkThreadStates: () => new Map(),
   useSetThreadFolder: () => vi.fn(),

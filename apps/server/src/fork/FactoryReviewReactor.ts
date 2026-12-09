@@ -1,13 +1,25 @@
 import * as FactoryTargetStorage from "./FactoryTargetStorage.ts";
 import {
   CommandId,
+  DEFAULT_DEEP_REVIEW_PROMPT_TEMPLATE,
+  DEFAULT_QUICK_REVIEW_PROMPT_TEMPLATE,
+  DEFAULT_REVIEW_PROMPT_TEMPLATE,
+  FACTORY_COMPLETED_PHASES,
   MessageId,
+  ThreadId,
+  buildReviewAllApprovedMessage,
+  buildReviewRecheckMessage,
+  isReviewFindingWithAuthor,
+  mergeReviewFindings,
   parseFactoryPhaseMarker,
+  parseReviewPullRequests,
+  parseReviewReport,
+  renderReviewPrompt,
+  reviewSlackOrigin,
   type OrchestrationV2DomainEvent,
   type OrchestrationV2ThreadShell,
   type PullRequestChecksState,
   type ThreadFactory,
-  type ThreadId,
   type ThreadPullRequestLink,
   type ThreadPullRequestSnapshot,
 } from "@t3tools/contracts";
@@ -211,6 +223,33 @@ const make = Effect.gen(function* () {
     return view;
   });
 
+  /**
+   * The first sweep after the report records the reviewed head. A later head, while posted
+   * findings wait on the author, sends the agent to re-check them.
+   */
+  const recheckReview = Effect.fn("FactoryReviewReactor.recheckReview")(function* (
+    thread: OrchestrationV2ThreadShell,
+    factory: ThreadFactory,
+    link: ThreadPullRequestLink,
+  ) {
+    const withAuthor = (factory.findings ?? []).filter(isReviewFindingWithAuthor);
+    if (withAuthor.length === 0 && factory.recheckedHeadSha !== undefined) return;
+    const summary = yield* pullRequests.summary(
+      {
+        projectId: thread.projectId,
+        host: link.host,
+        repository: link.repository,
+        number: link.number,
+      },
+      { recoverTransientFailure: false },
+    );
+    const head = summary.headSha;
+    if (head === undefined || head === factory.recheckedHeadSha) return;
+    yield* setFactory(thread.id, { ...factory, recheckedHeadSha: head });
+    if (factory.recheckedHeadSha === undefined || withAuthor.length === 0) return;
+    yield* sendWork(thread, buildReviewRecheckMessage(withAuthor));
+  });
+
   const sweepThread = Effect.fn("FactoryReviewReactor.sweepThread")(function* (
     threadId: ThreadId,
     factory: ThreadFactory,
@@ -221,6 +260,38 @@ const make = Effect.gen(function* () {
     if (thread === null || thread.archivedAt !== null) return;
     const link = factoryPullRequestLink(thread.pullRequests);
     if (link === null) return;
+    // A review of someone else's pull request ends when that pull request does. The CI, rebase,
+    // and reviewer-feedback work of the factory flow is the author's, not the reviewer's.
+    if (factory.reviewKind !== undefined) {
+      if (link.snapshot.state === "open") {
+        if (["human-gate", "under-review"].includes(factory.phase)) {
+          yield* recheckReview(thread, factory, link);
+        }
+        // An approval the host dropped, by a push or a dismissal, sends the review back to the human.
+        const decision = link.snapshot.reviewDecision;
+        if (
+          factory.phase === "done" &&
+          (decision === "changes-requested" || decision === "review-required")
+        ) {
+          yield* setFactory(threadId, {
+            ...factory,
+            phase: "human-gate",
+            gatedFrom: "done",
+            summary: "The approval no longer stands. Review the pull request again.",
+            updatedAt: yield* nowIso,
+          });
+        }
+        return;
+      }
+      if (["done", "merged"].includes(factory.phase)) return;
+      yield* setFactory(threadId, {
+        ...factory,
+        phase: link.snapshot.state === "merged" ? "merged" : "done",
+        summary: link.snapshot.state === "merged" ? "Pull request merged." : "Pull request closed.",
+        updatedAt: yield* nowIso,
+      });
+      return;
+    }
     // Phases the agent still owns need no sweep unless the pull request already ended.
     if (
       !REVIEW_STAGES.has(factory.phase) &&
@@ -325,6 +396,91 @@ const make = Effect.gen(function* () {
   });
 
   /**
+   * A Slack message with several pull requests gets one review thread each. The first thread
+   * lists them; the server starts the rest with the same kind, model and folder.
+   */
+  const startSiblings = Effect.fn("FactoryReviewReactor.startSiblings")(function* (
+    threadId: ThreadId,
+    factory: ThreadFactory,
+    urls: ReadonlyArray<string>,
+  ) {
+    const origin = reviewSlackOrigin(factory);
+    const kind = factory.reviewKind;
+    if (origin === null || kind === undefined) return;
+    const thread = yield* projections.getThreadShell(threadId);
+    if (thread === null) return;
+    const settings = yield* settingsService.getSettings;
+    const template =
+      kind === "pr-review"
+        ? settings.reviewPromptTemplate || DEFAULT_REVIEW_PROMPT_TEMPLATE
+        : kind === "deep-review"
+          ? settings.deepReviewPromptTemplate || DEFAULT_DEEP_REVIEW_PROMPT_TEMPLATE
+          : settings.quickReviewPromptTemplate || DEFAULT_QUICK_REVIEW_PROMPT_TEMPLATE;
+    const folderId = (yield* store.get(threadId))?.folderId ?? null;
+    const startedAt = yield* nowIso;
+    for (const url of urls.slice(1)) {
+      const input = { kind: "pull-request", value: url } as const;
+      const siblingId = ThreadId.make(yield* crypto.uuidV4());
+      yield* engine.dispatch({
+        type: "thread.create",
+        commandId: CommandId.make(`server:factory-review-sibling:`),
+        threadId: siblingId,
+        projectId: thread.projectId,
+        title: url.slice(0, 80),
+        modelSelection: thread.modelSelection,
+        runtimeMode: thread.runtimeMode,
+        interactionMode: thread.interactionMode,
+        branch: null,
+        worktreePath: null,
+        createdBy: "agent",
+        creationSource: "server",
+      });
+      if (folderId !== null) yield* store.setFolder(siblingId, folderId);
+      yield* setFactory(siblingId, {
+        input,
+        phase: "review",
+        summary: null,
+        startedAt,
+        updatedAt: startedAt,
+        reviewKind: kind,
+        slackOrigin: origin,
+      });
+      yield* threadManagement.sendToThread({
+        projectId: thread.projectId,
+        commandId: CommandId.make(`server:factory-review-sibling-start::`),
+        threadId: siblingId,
+        messageId: MessageId.make(`factory-review-start:`),
+        text: renderReviewPrompt(template, input, settings.reviewAutoPost, origin),
+        attachments: [],
+        mode: "queue",
+        createdBy: "agent",
+        creationSource: "server",
+      });
+    }
+  });
+
+  /**
+   * The Slack message gets its check mark from the last review to finish. Each review reports
+   * done on its own, so the one that completes the set is told to react.
+   */
+  const closeSlackOrigin = Effect.fn("FactoryReviewReactor.closeSlackOrigin")(function* (
+    threadId: ThreadId,
+    factory: ThreadFactory,
+  ) {
+    const origin = reviewSlackOrigin(factory);
+    if (origin === null) return;
+    const siblings = [...tasks.values()].filter(
+      (candidate) => candidate.reviewKind !== undefined && reviewSlackOrigin(candidate) === origin,
+    );
+    if (siblings.some((candidate) => candidate.slackApproved === true)) return;
+    if (!siblings.every((candidate) => FACTORY_COMPLETED_PHASES.includes(candidate.phase))) return;
+    const thread = yield* projections.getThreadShell(threadId);
+    if (thread === null) return;
+    yield* setFactory(threadId, { ...factory, slackApproved: true });
+    yield* sendWork(thread, buildReviewAllApprovedMessage(origin));
+  });
+
+  /**
    * A factory task reports its phase with one marker line per assistant message. Only the
    * finished message is read, so a marker split across deltas still counts.
    */
@@ -332,11 +488,41 @@ const make = Effect.gen(function* () {
     threadId: ThreadId,
     text: string,
   ) {
-    const factory = tasks.get(threadId);
-    if (factory === undefined) return;
+    const stored = tasks.get(threadId);
+    if (stored === undefined) return;
+    const printed = stored.reviewKind === undefined ? null : parseReviewReport(text);
+    const listed = stored.reviewKind === undefined ? null : parseReviewPullRequests(text);
+    const fanOut = listed !== null && listed.length > 1 && stored.siblingsStarted !== true;
+    const reported =
+      printed === null
+        ? stored
+        : {
+            ...stored,
+            report: {
+              verdict: printed.verdict,
+              ...(printed.score === undefined ? {} : { score: printed.score }),
+              ...(printed.headline === undefined ? {} : { headline: printed.headline }),
+              ...(printed.summary === undefined ? {} : { summary: printed.summary }),
+              ...(printed.sections === undefined ? {} : { sections: printed.sections }),
+              ...(printed.categories === undefined ? {} : { categories: printed.categories }),
+            },
+            findings: mergeReviewFindings(stored.findings, printed.findings ?? []),
+          };
+    // The caller persists the flag with the rest of this message, so a fan-out happens once.
+    const factory = fanOut ? { ...reported, siblingsStarted: true } : reported;
+    if (fanOut) yield* startSiblings(threadId, factory, listed);
     const marker = parseFactoryPhaseMarker(text);
-    if (marker === null) return;
-    if (marker.phase === factory.phase && marker.summary === factory.summary) return;
+    if (marker === null) {
+      if (factory !== stored) yield* setFactory(threadId, factory);
+      return;
+    }
+    if (
+      factory === stored &&
+      marker.phase === factory.phase &&
+      marker.summary === factory.summary
+    ) {
+      return;
+    }
     yield* setFactory(threadId, {
       ...factory,
       phase: marker.phase,
@@ -347,6 +533,9 @@ const make = Effect.gen(function* () {
         ? { gatedFrom: factory.phase }
         : {}),
     });
+    if (marker.phase === "done" && factory.phase !== "done" && factory.reviewKind !== undefined) {
+      yield* closeSlackOrigin(threadId, tasks.get(threadId) ?? factory);
+    }
   });
 
   // A wake from any source ends the wait on a blocking pull request.

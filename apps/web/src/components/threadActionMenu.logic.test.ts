@@ -18,6 +18,7 @@ const baseState: ThreadActionMenuState = {
   isRunning: false,
   hasCompletedRun: true,
   isFactoryTask: false,
+  isReviewTask: false,
   slackThreadLinked: false,
   supports: {
     settlement: true,
@@ -70,6 +71,7 @@ describe("buildThreadActionMenuItems", () => {
             "regenerate-title",
             "auto-settle",
             "factory:add",
+            "reviewing:add",
             "archive",
             "delete",
           ]
@@ -82,6 +84,7 @@ describe("buildThreadActionMenuItems", () => {
             "regenerate-title",
             "auto-settle",
             "factory:add",
+            "reviewing:add",
             "archive",
             "delete",
           ];

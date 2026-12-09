@@ -89,8 +89,30 @@ export function factoryTaskState(
   // "done" with an open pull request is the moment before the server moves the task to
   // ready for review, so it already waits on the human rather than looking finished.
   const pullRequest = factoryTaskPullRequest(thread);
-  if (phase === "done" && pullRequest?.snapshot?.state === "open") return "waiting";
+  if (
+    phase === "done" &&
+    factory.reviewKind === undefined &&
+    pullRequest?.snapshot?.state === "open"
+  ) {
+    return "waiting";
+  }
+  // An approved review stays listed until the pull request merges or closes.
+  if (
+    phase === "done" &&
+    factory.reviewKind !== undefined &&
+    pullRequest?.snapshot?.state === "open"
+  ) {
+    return "idle";
+  }
   if (FACTORY_COMPLETED_PHASES.includes(phase)) return "done";
+  // A review at its gate waits on CI, not on the human, while the checks still run.
+  if (
+    factory.reviewKind !== undefined &&
+    phase === "human-gate" &&
+    pullRequest?.snapshot?.checksState === "pending"
+  ) {
+    return "idle";
+  }
   if (phase === "ready-for-review" || phase === "ready-to-merge" || phase === "human-gate") {
     return "waiting";
   }
@@ -266,20 +288,25 @@ export function factoryOf(
   );
 }
 
+/** Which page a factory row belongs to: review threads live on the Reviewing page. */
+export type FactoryScope = "factory" | "reviewing";
+
 /**
- * Every unarchived factory thread, the ones that wait on a human first, then newest first.
- * Done tasks sort last; the page lists them in their own section.
+ * Every unarchived factory thread of the page, the ones that wait on a human first, then
+ * newest first. Done tasks sort last; the page lists them in their own section.
  */
 export function collectFactoryTasks(
   threads: ReadonlyArray<EnvironmentThreadShell>,
   states: ReadonlyMap<string, ForkThreadState>,
   now: number = Date.now(),
+  scope: FactoryScope = "factory",
 ): ReadonlyArray<FactoryTask> {
   const tasks: FactoryTask[] = [];
   for (const thread of threads) {
     if (thread.archivedAt !== null) continue;
     const factory = factoryOf(thread, states);
     if (factory === null) continue;
+    if ((factory.reviewKind !== undefined) !== (scope === "reviewing")) continue;
     tasks.push({
       thread,
       factory,

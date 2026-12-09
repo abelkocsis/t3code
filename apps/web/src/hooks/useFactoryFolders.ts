@@ -26,7 +26,10 @@ export interface FactoryFoldersApi {
   readonly deleteFolder: (id: string) => Promise<void>;
 }
 
-export function useFactoryFolders(): FactoryFoldersApi {
+/** The settings list the folders live in: the Factory page's or the Reviewing page's. */
+export type FactoryFoldersKey = "factoryFolders" | "reviewingFolders";
+
+export function useFactoryFolders(key: FactoryFoldersKey = "factoryFolders"): FactoryFoldersApi {
   const { environments } = useEnvironments();
   const persistServerSettings = useAtomCommand(
     serverEnvironment.updateSettings,
@@ -38,7 +41,7 @@ export function useFactoryFolders(): FactoryFoldersApi {
       ? [
           {
             environmentId: environment.environmentId,
-            folders: environment.serverConfig.settings.factoryFolders ?? [],
+            folders: environment.serverConfig.settings[key] ?? [],
           },
         ]
       : [],
@@ -60,7 +63,7 @@ export function useFactoryFolders(): FactoryFoldersApi {
       targets.map((target) =>
         persistServerSettings({
           environmentId: target.environmentId,
-          input: { patch: { factoryFolders: next(target.folders) } },
+          input: { patch: { [key]: next(target.folders) } },
         }),
       ),
     );

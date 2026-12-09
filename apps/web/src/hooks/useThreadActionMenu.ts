@@ -62,6 +62,7 @@ import { canTurnThreadIntoProject, useThreadActions } from "./useThreadActions";
 import { openThreadInWindow } from "../lib/threadWindowActions";
 import { canOpenThreadWindows, isThreadWindow, popBackThreadWindow } from "../threadWindows";
 import { useFactoryMembership } from "../components/factory/useFactoryMembership";
+import { useReviewingMembership } from "../components/reviewing/useReviewingMembership";
 import { factoryOf } from "../components/factory/factory.logic";
 import { useForkThreadStates, useSetThreadFolder } from "../state/fork";
 import { useThreadFolders } from "./useThreadFolders";
@@ -113,6 +114,7 @@ export function useThreadActionMenu(input: {
   const handleNewThread = useNewThreadHandler();
   const forkThreadStates = useForkThreadStates();
   const { addToFactory, removeFromFactory } = useFactoryMembership();
+  const { addToReviewing, removeFromReviewing } = useReviewingMembership();
   const exportThread = useExportThread();
   const threadFolders = useThreadFolders();
   const setThreadFolder = useSetThreadFolder();
@@ -172,6 +174,7 @@ export function useThreadActionMenu(input: {
       isRunning: !threadRuntimeCanArchive(thread.runtime),
       hasCompletedRun: thread.latestRun?.completedAt != null,
       isFactoryTask: factory !== null,
+      isReviewTask: factory?.reviewKind !== undefined,
       slackThreadLinked:
         (forkThreadStates.get(scopedThreadKey(threadRef))?.slackThread ?? null) !== null,
       supports,
@@ -340,6 +343,18 @@ export function useThreadActionMenu(input: {
           return;
         case "factory:remove":
           if (factory !== null) await removeFromFactory(thread, factory);
+          return;
+        case "reviewing:add-pr-review":
+          await addToReviewing(thread, "pr-review");
+          return;
+        case "reviewing:add-deep-review":
+          await addToReviewing(thread, "deep-review");
+          return;
+        case "reviewing:add-quick-review":
+          await addToReviewing(thread, "quick-review");
+          return;
+        case "reviewing:remove":
+          await removeFromReviewing(thread);
           return;
         case "share-guest":
           openGuestShareDialog(threadRef);

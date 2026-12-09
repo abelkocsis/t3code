@@ -73,6 +73,7 @@ import {
   CheckIcon,
   ChevronRightIcon,
   CornerLeftUpIcon,
+  EyeIcon,
   FactoryIcon,
   FileSearchIcon,
   FolderGit2Icon,
@@ -1914,6 +1915,16 @@ function OpenCommandPaletteDialog(props: {
     icon: <FactoryIcon className={ITEM_ICON_CLASS} />,
     run: async () => {
       await navigate({ to: "/factory" });
+    },
+  });
+  actionItems.push({
+    kind: "action",
+    value: "action:reviewing",
+    searchTerms: ["reviewing", "review", "pr review", "pull request review"],
+    title: gt("Open reviewing"),
+    icon: <EyeIcon className={ITEM_ICON_CLASS} />,
+    run: async () => {
+      await navigate({ to: "/reviewing" });
     },
   });
 

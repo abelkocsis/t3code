@@ -49,6 +49,7 @@ import {
   CircleDashedIcon,
   CircleDotDashedIcon,
   ClockIcon,
+  EyeIcon,
   FolderGit2Icon,
   FolderIcon,
   GitBranchIcon,
@@ -1300,17 +1301,17 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
       render={
         <span
           role="img"
-          aria-label={gt("Factory task")}
+          aria-label={props.factory.reviewKind === undefined ? gt("Factory task") : gt("Review")}
           className="inline-flex shrink-0 items-center"
         />
       }
-      label={
-        <>
-          <T>Factory task</T>
-        </>
-      }
+      label={props.factory.reviewKind === undefined ? <T>Factory task</T> : <T>Review</T>}
     >
-      <FactoryIcon aria-hidden className="size-3 text-muted-foreground/65" />
+      {props.factory.reviewKind === undefined ? (
+        <FactoryIcon aria-hidden className="size-3 text-muted-foreground/65" />
+      ) : (
+        <EyeIcon aria-hidden className="size-3 text-muted-foreground/65" />
+      )}
     </SharedTooltipTrigger>
   ) : null;
   const showPin =

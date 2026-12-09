@@ -6,6 +6,7 @@ import {
   TrimmedNonEmptyString,
   TrimmedString,
 } from "./baseSchemas.ts";
+import { parseSlackThreadUrl } from "./slack.ts";
 
 export const FACTORY_PHASES = [
   "requirements",
@@ -149,6 +150,57 @@ export function factoryHeldWorkMessage(pending: FactoryPendingWork, ignoreCi = f
   ].join("\n\n");
 }
 
+/** Which review flow a thread on the Reviewing page runs. */
+export const FactoryReviewKind = Schema.Literals(["pr-review", "deep-review", "quick-review"]);
+export type FactoryReviewKind = typeof FactoryReviewKind.Type;
+
+export const FactoryReviewSeverity = Schema.Literals(["block", "should", "nit"]);
+export type FactoryReviewSeverity = typeof FactoryReviewSeverity.Type;
+
+/** One finding from the review report, plus what the human decided about it. */
+export const FactoryReviewFinding = Schema.Struct({
+  text: TrimmedNonEmptyString,
+  detail: Schema.optional(TrimmedString),
+  severity: Schema.optional(FactoryReviewSeverity),
+  /** The file and line, in the agent's words. */
+  location: Schema.optional(TrimmedString),
+  posted: Schema.optional(Schema.Boolean),
+  /** The human rejected it; it stays listed but is never posted. */
+  dismissed: Schema.optional(Schema.Boolean),
+  /** The author addressed it, as the agent found on a re-check. */
+  resolved: Schema.optional(Schema.Boolean),
+});
+export type FactoryReviewFinding = typeof FactoryReviewFinding.Type;
+
+export const FactoryReviewVerdict = Schema.Literals(["approve", "hold", "send-back"]);
+export type FactoryReviewVerdict = typeof FactoryReviewVerdict.Type;
+
+export const FactoryReviewCategory = Schema.Struct({
+  name: TrimmedNonEmptyString,
+  score: Schema.Number,
+  max: Schema.Number,
+  evidence: Schema.optional(TrimmedString),
+});
+export type FactoryReviewCategory = typeof FactoryReviewCategory.Type;
+
+export const FactoryReviewSection = Schema.Struct({
+  title: TrimmedNonEmptyString,
+  body: TrimmedString,
+});
+export type FactoryReviewSection = typeof FactoryReviewSection.Type;
+
+/** The scored summary the review agent printed, without the findings. */
+export const FactoryReviewReport = Schema.Struct({
+  verdict: FactoryReviewVerdict,
+  /** Out of 100, when the review scores. */
+  score: Schema.optional(Schema.Number),
+  headline: Schema.optional(TrimmedString),
+  summary: Schema.optional(TrimmedString),
+  sections: Schema.optional(Schema.Array(FactoryReviewSection)),
+  categories: Schema.optional(Schema.Array(FactoryReviewCategory)),
+});
+export type FactoryReviewReport = typeof FactoryReviewReport.Type;
+
 export const ThreadFactory = Schema.Struct({
   input: FactoryInput,
   phase: FactoryPhase,
@@ -173,11 +225,170 @@ export const ThreadFactory = Schema.Struct({
   blockedBy: Schema.optional(Schema.NullOr(FactoryBlockingPullRequest)),
   /** Review work waiting for the human to start it. Set only while token saving is on. */
   pendingWork: Schema.optional(Schema.NullOr(FactoryPendingWork)),
+  /**
+   * Set when the thread reviews someone else's pull request. It then lives on the Reviewing
+   * page instead of the Factory page, and the server only watches its pull request for the end.
+   */
+  reviewKind: Schema.optional(FactoryReviewKind),
+  /** The findings from the last review report, in order. */
+  findings: Schema.optional(Schema.Array(FactoryReviewFinding)),
+  /** The last review report the agent printed. */
+  report: Schema.optional(FactoryReviewReport),
+  /**
+   * The pull request head the posted findings were last checked against. The server sends a
+   * re-check when the head moves past it. Absent until the first sweep after posting.
+   */
+  recheckedHeadSha: Schema.optional(TrimmedNonEmptyString),
+  /**
+   * The Slack message a review came from when the input itself is not that message: the
+   * server starts one thread per pull request the message names, and these share the origin.
+   */
+  slackOrigin: Schema.optional(TrimmedNonEmptyString),
+  /** The server already started the sibling threads this review listed. */
+  siblingsStarted: Schema.optional(Schema.Boolean),
+  /** The Slack message was marked approved, so no sibling marks it again. */
+  slackApproved: Schema.optional(Schema.Boolean),
 });
 export type ThreadFactory = typeof ThreadFactory.Type;
 
+/** The fence label of the JSON block a review agent prints. Only that block is parsed. */
+const REVIEW_REPORT_FENCE = "review-report";
+
+const ReviewReportBlock = Schema.Struct({
+  ...FactoryReviewReport.fields,
+  findings: Schema.optional(
+    Schema.Array(
+      Schema.Struct({
+        text: TrimmedNonEmptyString,
+        detail: Schema.optional(TrimmedString),
+        severity: Schema.optional(FactoryReviewSeverity),
+        location: Schema.optional(TrimmedString),
+        /** True when the agent already posted it under the auto-post rule. */
+        posted: Schema.optional(Schema.Boolean),
+        /** True when a re-check found the author addressed it. */
+        resolved: Schema.optional(Schema.Boolean),
+      }),
+    ),
+  ),
+});
+export type ReviewReportBlock = typeof ReviewReportBlock.Type;
+
+const decodeReviewReportBlock = Schema.decodeUnknownOption(ReviewReportBlock);
+
+const REPORT_BLOCK = /```review-report[^\n]*\n([\s\S]*?)```/gi;
+
+/**
+ * Reads the last review report block in an assistant message. Returns null when the message
+ * holds none, or none that parses, so a message about something else leaves the stored report
+ * alone.
+ */
+export function parseReviewReport(text: string): ReviewReportBlock | null {
+  let found: ReviewReportBlock | null = null;
+  for (const match of text.matchAll(REPORT_BLOCK)) {
+    let json: unknown;
+    try {
+      json = JSON.parse(match[1] ?? "");
+    } catch {
+      continue;
+    }
+    const decoded = decodeReviewReportBlock(json);
+    if (decoded._tag === "Some") found = decoded.value;
+  }
+  return found;
+}
+
+/** The new list, keeping the marks of every finding whose text did not change. */
+export function mergeReviewFindings(
+  current: ReadonlyArray<FactoryReviewFinding> | undefined,
+  next: ReadonlyArray<Omit<FactoryReviewFinding, "dismissed">>,
+): ReadonlyArray<FactoryReviewFinding> {
+  const marks = new Map((current ?? []).map((f) => [f.text, f]));
+  return next.map(({ posted, resolved, ...finding }) => {
+    const mark = marks.get(finding.text);
+    return {
+      ...finding,
+      ...(posted === true || mark?.posted === true ? { posted: true } : {}),
+      ...(mark?.dismissed === true ? { dismissed: true } : {}),
+      ...(resolved === true || mark?.resolved === true ? { resolved: true } : {}),
+    };
+  });
+}
+
+/** A finding nobody has acted on yet: not posted, not dismissed, not addressed. */
+export function isReviewFindingOpen(finding: FactoryReviewFinding): boolean {
+  return finding.posted !== true && finding.dismissed !== true && finding.resolved !== true;
+}
+
+/** A posted finding the author still has to address. */
+export function isReviewFindingWithAuthor(finding: FactoryReviewFinding): boolean {
+  return finding.posted === true && finding.dismissed !== true && finding.resolved !== true;
+}
+
+/**
+ * The phase of a review after the human acted on findings: with the author while a posted
+ * finding is unaddressed, else back with the human.
+ */
+export function reviewPhaseAfterFindings(
+  findings: ReadonlyArray<FactoryReviewFinding>,
+): "under-review" | "human-gate" {
+  return findings.some(isReviewFindingWithAuthor) ? "under-review" : "human-gate";
+}
+
+/** The message the server sends when the author pushed after findings were posted. */
+export function buildReviewRecheckMessage(findings: ReadonlyArray<FactoryReviewFinding>): string {
+  return [
+    "The author pushed new commits. Re-check each posted finding below against the new head.",
+    ...findings.map(
+      (finding) => `- ${finding.text}${finding.location ? ` (${finding.location})` : ""}`,
+    ),
+    `For each finding the author addressed, reply on its review thread that it is resolved and resolve the thread. For each one still open, reply with what is still missing. Print the report block again: keep "posted": true, add "resolved": true on the addressed findings, and add any new finding the new commits introduced. If every posted finding is resolved, print "${FACTORY_PHASE_MARKER} human-gate"; otherwise print "${FACTORY_PHASE_MARKER} under-review".`,
+  ].join("\n");
+}
+
+/** Which findings the review agent posts on its own, right after the report. */
+export const ReviewAutoPost = Schema.Literals(["off", "block", "should", "all"]);
+export type ReviewAutoPost = typeof ReviewAutoPost.Type;
+
+/** The severities the auto-post setting covers, or null when it is off. */
+function autoPostSeverities(mode: ReviewAutoPost): ReadonlyArray<FactoryReviewSeverity> | null {
+  switch (mode) {
+    case "off":
+      return null;
+    case "block":
+      return ["block"];
+    case "should":
+      return ["block", "should"];
+    case "all":
+      return ["block", "should", "nit"];
+  }
+}
+
+/** The rule added to a review prompt when auto-post is on. */
+function reviewAutoPostRule(mode: ReviewAutoPost): string | null {
+  const severities = autoPostSeverities(mode);
+  if (severities === null) return null;
+  return `- Auto-post rule: right after you print the report block, post every finding with severity ${severities.map((s) => `"${s}"`).join(" or ")} as a review comment on the pull request without asking me, and do the Slack step for posted findings. Print the report block once more with "posted": true on each finding you posted, then print "${FACTORY_PHASE_MARKER} under-review" instead of human-gate. Leave the other findings unposted. If nothing matched, post nothing and print human-gate as usual.`;
+}
+
+/** The first message of a review: the template with the input, plus the auto-post rule when on. */
+export function renderReviewPrompt(
+  template: string,
+  input: FactoryInput,
+  autoPost: ReviewAutoPost,
+  slackOrigin?: string,
+): string {
+  const rule = reviewAutoPostRule(autoPost);
+  const rendered = renderFactoryPrompt(template, input);
+  return [rendered, rule, slackOrigin === undefined ? null : reviewSiblingNote(slackOrigin)]
+    .filter((part) => part !== null)
+    .join("\n");
+}
+
 /** The line an agent prints when it enters a phase. Only this line is parsed. */
 export const FACTORY_PHASE_MARKER = "FACTORY PHASE:";
+
+/** The line a review agent prints when its Slack message names more than one pull request. */
+const REVIEW_PULL_REQUESTS_MARKER = "REVIEW PULL REQUESTS:";
 
 /**
  * Commit signing fails only on the developer's machine, and only they can fix it. A partial
@@ -271,6 +482,77 @@ First decide which phase the work is in: read this conversation, the branch, and
 If the phase is unclear, print "${FACTORY_PHASE_MARKER} human-gate" and ask me.
 Then continue the flow from that phase.`;
 
+const REVIEW_COMMON_RULES = `Rules:
+- Use the Slack connector, not a web app. If the input is a Slack link, read the message, react to it with :eyes:, and take the pull request link from it. If that message names more than one pull request, print one line "${REVIEW_PULL_REQUESTS_MARKER} <url> <url> ..." with every pull request URL in it, then review only the first one here; the others get their own threads. If the input is a pull request link, skip every Slack step unless a note below names a Slack message.
+- Do not check out the repository. Read the pull request with gh and the pull request tools.
+- Post nothing on the pull request until I tell you to.
+- End the review with one fenced code block labelled ${REVIEW_REPORT_FENCE} that holds one JSON object: {"verdict": "approve" | "hold" | "send-back", "score": 0-100 or omit, "headline": one sentence, "summary": one short paragraph, "sections": [{"title", "body"}] for the rest of the report such as the business rationale, "categories": [{"name", "score", "max", "evidence"}] when the review scores categories, "findings": [{"text": one or two sentences, "detail": the longer explanation, "severity": "block" | "should" | "nit", "location": "file:line" when it applies}]}. Put every finding you would post in "findings". The page reads only this block, so put the whole report in it. Then print "${FACTORY_PHASE_MARKER} human-gate" on its own line and stop.
+- When I tell you to post findings, post the ones I name as review comments on the pull request. If the input was a Slack link, reply in that Slack thread with only "<@author> Commented <pull request URL|PR#XY>", where the author is the person who wrote the Slack message. Use the mention syntax <@U…> only with the real Slack user id from the Slack tool; without that id write the plain name. No summary. Then print "${FACTORY_PHASE_MARKER} under-review": the pull request now waits on its author. I will tell you when to re-check.
+- When I tell you to approve, approve the pull request. If the input was a Slack link, reply in that Slack thread with only "<@author> Approved <pull request URL|PR#XY>", same syntax. Do not react on the original message yet: I tell you when every pull request in it is approved. Then print "${FACTORY_PHASE_MARKER} done".
+- Once you know the pull request, link it to this thread with the link_pull_request tool, and regenerate the title of this thread. The link is how the page follows the pull request.`;
+
+/** The first message of a full review. `{{input}}` is the pull request or Slack link. */
+export const DEFAULT_REVIEW_PROMPT_TEMPLATE = `Review the pull request below for me. Print "${FACTORY_PHASE_MARKER} review" first.
+
+Input:
+{{input}}
+
+Load the bitsafe code-review skill and run its peer review flow, the Factory Review, on the pull request. If the pull request description shows that no self-review ran, say so in the report. Apart from the skill, answer this question too: does this change have a business rationale, such as a Notion task, or a strong technical gain? Take a step back: does this change make sense to do at all? Include the answer in the review.
+
+${REVIEW_COMMON_RULES}`;
+
+/** The first message of a deep review: the full review plus the blind code pass. */
+export const DEFAULT_DEEP_REVIEW_PROMPT_TEMPLATE = `Review the pull request below for me in depth. Print "${FACTORY_PHASE_MARKER} review" first.
+
+Input:
+{{input}}
+
+Load the bitsafe code-review skill and run its peer review flow, the Factory Review, on the pull request, and run its deep blind code pass too: the pr-review-artifact flow, with several agents and one lens each. Do not build the HTML page; put every code finding into the report block instead. If the pull request description shows that no self-review ran, say so in the report. Apart from the skill, answer this question too: does this change have a business rationale, such as a Notion task, or a strong technical gain? Take a step back: does this change make sense to do at all? Include the answer in the review.
+
+${REVIEW_COMMON_RULES}`;
+
+/** The first message of a quick review. `{{input}}` is the pull request or Slack link. */
+export const DEFAULT_QUICK_REVIEW_PROMPT_TEMPLATE = `Do a quick review of the pull request below for me. Print "${FACTORY_PHASE_MARKER} review" first.
+
+Input:
+{{input}}
+
+No skill is needed. Check that the pull request does what its description claims, look for anything malicious or weird, and look for clear issues.
+
+${REVIEW_COMMON_RULES}`;
+
 export function renderFactoryPrompt(template: string, input: FactoryInput): string {
   return template.replace(/\{\{\s*input\s*\}\}/g, input.value);
+}
+
+/** The Slack message a review answers to, whether as its input or through its siblings. */
+export function reviewSlackOrigin(factory: ThreadFactory): string | null {
+  if (factory.slackOrigin !== undefined) return factory.slackOrigin;
+  return parseSlackThreadUrl(factory.input.value) === null ? null : factory.input.value;
+}
+
+/** Every pull request URL on the marker line, in the order printed; null without the line. */
+export function parseReviewPullRequests(text: string): ReadonlyArray<string> | null {
+  const line = text
+    .split("\n")
+    .map((candidate) => candidate.trim())
+    .reverse()
+    .find((candidate) => candidate.startsWith(REVIEW_PULL_REQUESTS_MARKER));
+  if (line === undefined) return null;
+  const urls = line
+    .slice(REVIEW_PULL_REQUESTS_MARKER.length)
+    .split(/[\s,]+/)
+    .map((url) => url.replace(/^<|[>.,;]+$/g, ""))
+    .filter((url) => /^https:\/\/github\.com\/[^/]+\/[^/]+\/pull\/\d+/.test(url));
+  return [...new Set(urls)];
+}
+
+/** Tells a review thread its pull request came from a Slack message another thread opened. */
+function reviewSiblingNote(slackOrigin: string): string {
+  return `This pull request is one of several in the Slack message ${slackOrigin}. Do the Slack steps in that message's thread, but do not react with :eyes: on it; the first review already did.`;
+}
+
+/** Tells the last approving thread that the whole Slack message is approved. */
+export function buildReviewAllApprovedMessage(slackOrigin: string): string {
+  return `Every pull request in the Slack message ${slackOrigin} is approved now. React on that original message with :white_check_mark:. Then print "${FACTORY_PHASE_MARKER} done" again.`;
 }
