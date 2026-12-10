@@ -441,7 +441,7 @@ const make = Effect.gen(function* () {
       const siblingId = ThreadId.make(yield* crypto.uuidV4());
       yield* engine.dispatch({
         type: "thread.create",
-        commandId: CommandId.make(`server:factory-review-sibling:`),
+        commandId: CommandId.make(`server:factory-review-sibling:${siblingId}`),
         threadId: siblingId,
         projectId: thread.projectId,
         title: url.slice(0, 80),
@@ -465,9 +465,9 @@ const make = Effect.gen(function* () {
       });
       yield* threadManagement.sendToThread({
         projectId: thread.projectId,
-        commandId: CommandId.make(`server:factory-review-sibling-start::`),
+        commandId: CommandId.make(`server:factory-review-sibling-start:${siblingId}:${startedAt}`),
         threadId: siblingId,
-        messageId: MessageId.make(`factory-review-start:`),
+        messageId: MessageId.make(`factory-review-start:${siblingId}`),
         text: renderReviewPrompt(template, input, settings.reviewAutoPost, origin),
         attachments: [],
         mode: "queue",
