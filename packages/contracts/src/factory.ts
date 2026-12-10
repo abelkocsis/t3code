@@ -169,6 +169,10 @@ export const FactoryReviewFinding = Schema.Struct({
   dismissed: Schema.optional(Schema.Boolean),
   /** The author addressed it, as the agent found on a re-check. */
   resolved: Schema.optional(Schema.Boolean),
+  /** The author pushed back and the pushback stands: the agent or the human accepted it. */
+  accepted: Schema.optional(Schema.Boolean),
+  /** The author pushed back and the agent still disagrees, so the human decides. */
+  disputed: Schema.optional(Schema.Boolean),
 });
 export type FactoryReviewFinding = typeof FactoryReviewFinding.Type;
 
@@ -239,6 +243,8 @@ export const ThreadFactory = Schema.Struct({
    * re-check when the head moves past it. Absent until the first sweep after posting.
    */
   recheckedHeadSha: Schema.optional(TrimmedNonEmptyString),
+  /** The pull request activity time the author replies were last checked against. */
+  recheckedUpdatedAt: Schema.optional(TrimmedNonEmptyString),
   /**
    * The Slack message a review came from when the input itself is not that message: the
    * server starts one thread per pull request the message names, and these share the origin.
@@ -321,7 +327,13 @@ export function isReviewFindingOpen(finding: FactoryReviewFinding): boolean {
 
 /** A posted finding the author still has to address. */
 export function isReviewFindingWithAuthor(finding: FactoryReviewFinding): boolean {
-  return finding.posted === true && finding.dismissed !== true && finding.resolved !== true;
+  return (
+    finding.posted === true &&
+    finding.dismissed !== true &&
+    finding.resolved !== true &&
+    finding.accepted !== true &&
+    finding.disputed !== true
+  );
 }
 
 /**
@@ -334,14 +346,35 @@ export function reviewPhaseAfterFindings(
   return findings.some(isReviewFindingWithAuthor) ? "under-review" : "human-gate";
 }
 
-/** The message the server sends when the author pushed after findings were posted. */
-export function buildReviewRecheckMessage(findings: ReadonlyArray<FactoryReviewFinding>): string {
+/**
+ * The message the server sends when the author pushed, or replied without a push, after
+ * findings were posted.
+ */
+export function buildReviewRecheckMessage(
+  findings: ReadonlyArray<FactoryReviewFinding>,
+  reason: "push" | "replies" = "push",
+): string {
   return [
-    "The author pushed new commits. Re-check each posted finding below against the new head.",
+    reason === "push"
+      ? "The author pushed new commits. Re-check each posted finding below against the new head and the author's replies."
+      : "The author replied on the pull request without a push. Read the author's replies on each posted finding below.",
     ...findings.map(
       (finding) => `- ${finding.text}${finding.location ? ` (${finding.location})` : ""}`,
     ),
-    `For each finding the author addressed, reply on its review thread that it is resolved and resolve the thread. For each one still open, reply with what is still missing. Print the report block again: keep "posted": true, add "resolved": true on the addressed findings, and add any new finding the new commits introduced. If every posted finding is resolved, print "${FACTORY_PHASE_MARKER} human-gate"; otherwise print "${FACTORY_PHASE_MARKER} under-review".`,
+    "For each finding the author addressed, reply on its review thread that it is resolved and resolve the thread.",
+    "For each finding the author pushed back on: when the pushback is fair, resolve the thread without a reply; when you still disagree, reply nothing and leave the thread open, the human decides.",
+    "For each finding with no fix and no pushback, reply with what is still missing.",
+    `Print the report block again: keep "posted": true, add "resolved": true on the addressed findings, "accepted": true on the fair pushbacks, "disputed": true on the pushbacks you still disagree with, and add any new finding new commits introduced. If no posted finding waits on the author any more, print "${FACTORY_PHASE_MARKER} human-gate"; otherwise print "${FACTORY_PHASE_MARKER} under-review".`,
+  ].join("\n");
+}
+
+/** The message that closes the review threads of findings the human accepted a pushback on. */
+export function buildReviewAcceptMessage(findings: ReadonlyArray<FactoryReviewFinding>): string {
+  return [
+    "The human accepted the author's pushback on these findings. Resolve the review thread of each one on the pull request without a reply. Change nothing else and print no phase marker.",
+    ...findings.map(
+      (finding) => `- ${finding.text}${finding.location ? ` (${finding.location})` : ""}`,
+    ),
   ].join("\n");
 }
 

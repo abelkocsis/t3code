@@ -68,6 +68,15 @@ describe("reviewPhaseAfterFindings", () => {
       "human-gate",
     );
   });
+
+  it("comes back to the human on an accepted or disputed pushback", () => {
+    expect(reviewPhaseAfterFindings([{ text: "a", posted: true, accepted: true }])).toBe(
+      "human-gate",
+    );
+    expect(reviewPhaseAfterFindings([{ text: "a", posted: true, disputed: true }])).toBe(
+      "human-gate",
+    );
+  });
 });
 
 describe("mergeReviewFindings", () => {

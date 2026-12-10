@@ -244,10 +244,23 @@ const make = Effect.gen(function* () {
       { recoverTransientFailure: false },
     );
     const head = summary.headSha;
-    if (head === undefined || head === factory.recheckedHeadSha) return;
-    yield* setFactory(thread.id, { ...factory, recheckedHeadSha: head });
-    if (factory.recheckedHeadSha === undefined || withAuthor.length === 0) return;
-    yield* sendWork(thread, buildReviewRecheckMessage(withAuthor));
+    const pushed = head !== undefined && head !== factory.recheckedHeadSha;
+    if (pushed && factory.recheckedHeadSha === undefined) {
+      yield* setFactory(thread.id, { ...factory, recheckedHeadSha: head });
+      return;
+    }
+    // The phase marker stamps `recheckedUpdatedAt` after the agent's own replies, so only
+    // later activity counts as the author's.
+    const replied =
+      !pushed && withAuthor.length > 0 && summary.updatedAt > (factory.recheckedUpdatedAt ?? "");
+    if (!pushed && !replied) return;
+    yield* setFactory(thread.id, {
+      ...factory,
+      ...(head === undefined ? {} : { recheckedHeadSha: head }),
+      recheckedUpdatedAt: summary.updatedAt,
+    });
+    if (withAuthor.length === 0) return;
+    yield* sendWork(thread, buildReviewRecheckMessage(withAuthor, pushed ? "push" : "replies"));
   });
 
   const sweepThread = Effect.fn("FactoryReviewReactor.sweepThread")(function* (
@@ -516,18 +529,24 @@ const make = Effect.gen(function* () {
       if (factory !== stored) yield* setFactory(threadId, factory);
       return;
     }
+    const review = factory.reviewKind !== undefined;
     if (
+      !review &&
       factory === stored &&
       marker.phase === factory.phase &&
       marker.summary === factory.summary
     ) {
       return;
     }
+    const now = yield* nowIso;
     yield* setFactory(threadId, {
       ...factory,
       phase: marker.phase,
       summary: marker.summary,
-      updatedAt: yield* nowIso,
+      updatedAt: review && marker.phase === factory.phase ? factory.updatedAt : now,
+      // A review turn ends after the agent's own pull request replies; the sweep re-checks
+      // only activity after this.
+      ...(review ? { recheckedUpdatedAt: now } : {}),
       // The Factory page keeps the progress bar where the task stood before the gate.
       ...(marker.phase === "human-gate" && factory.phase !== "human-gate"
         ? { gatedFrom: factory.phase }

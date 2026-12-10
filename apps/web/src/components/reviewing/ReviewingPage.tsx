@@ -1,6 +1,7 @@
 import { scopeThreadRef } from "@t3tools/client-runtime/environment";
 import { squashAtomCommandFailure } from "@t3tools/client-runtime/state/runtime";
 import {
+  buildReviewAcceptMessage,
   buildReviewRecheckMessage,
   classifyFactoryInput,
   isReviewFindingOpen,
@@ -21,6 +22,7 @@ import {
   ArrowUpIcon,
   BanIcon,
   CheckIcon,
+  CircleCheckIcon,
   ChevronDownIcon,
   ChevronRightIcon,
   EllipsisIcon,
@@ -713,6 +715,10 @@ function ReviewMenu({
       });
     }
   };
+  const setPhase = async (phase: "under-review" | "human-gate") => {
+    const result = await update({ ...task.factory, phase, updatedAt: new Date().toISOString() });
+    report(result._tag === "Success", gt("Could not change the review stage"));
+  };
   const fileIn = async (folderId: string | null) => {
     if ((task.factory.folderId ?? null) === folderId) return;
     const result = await update({ ...task.factory, folderId });
@@ -748,6 +754,24 @@ function ReviewMenu({
               </MenuItem>
             </MenuSubPopup>
           </MenuSub>
+        ) : null}
+        {task.pullRequest?.snapshot?.state === "open" &&
+        ["review", "human-gate", "under-review"].includes(task.factory.phase) ? (
+          <>
+            <MenuItem
+              disabled={task.factory.phase === "under-review"}
+              onClick={() => void setPhase("under-review")}
+            >
+              <T>Mark with author</T>
+            </MenuItem>
+            <MenuItem
+              disabled={task.factory.phase === "human-gate"}
+              onClick={() => void setPhase("human-gate")}
+            >
+              <T>Mark your turn</T>
+            </MenuItem>
+            <MenuSeparator />
+          </>
         ) : null}
         <MenuCheckboxItem
           checked={task.factory.showInSidebar === true}
@@ -848,6 +872,7 @@ function FindingsPanel({ task }: { task: FactoryTask }) {
       ...(phase === task.factory.phase ? {} : { updatedAt: new Date().toISOString() }),
     });
     if (result._tag === "Failure") toastManager.add({ type: "error", title: failure });
+    return result._tag === "Success";
   };
 
   const postFindings = async () => {
@@ -878,6 +903,19 @@ function FindingsPanel({ task }: { task: FactoryTask }) {
   const approve = async () => {
     if (busy) return;
     await send(APPROVE_MESSAGE, gt("Could not send the approval"));
+  };
+  // Accepting a pushback closes its review thread on the host; reopening only changes the list.
+  const accept = async (finding: FactoryReviewFinding, accepted: boolean) => {
+    if (busy) return;
+    const stored = await storeFindings(
+      findings.map((candidate) =>
+        candidate.text === finding.text ? { ...candidate, accepted, disputed: false } : candidate,
+      ),
+      gt("Could not change the finding"),
+    );
+    if (stored && accepted) {
+      await send(buildReviewAcceptMessage([finding]), gt("Could not close the review thread"));
+    }
   };
   const merge = async () => {
     if (busy) return;
@@ -983,6 +1021,14 @@ function FindingsPanel({ task }: { task: FactoryTask }) {
                         <Badge size="sm" variant="success">
                           <T>Addressed</T>
                         </Badge>
+                      ) : finding.accepted ? (
+                        <Badge size="sm" variant="success">
+                          <T>Accepted</T>
+                        </Badge>
+                      ) : finding.disputed ? (
+                        <Badge size="sm" variant="warning">
+                          <T>Needs you</T>
+                        </Badge>
                       ) : finding.posted ? (
                         <Badge size="sm" variant="info">
                           <T>With author</T>
@@ -1021,7 +1067,29 @@ function FindingsPanel({ task }: { task: FactoryTask }) {
                         )}
                       </Button>
                     ) : null}
-                    {finding.posted ? null : finding.dismissed ? (
+                    {finding.posted && !finding.resolved ? (
+                      finding.accepted ? (
+                        <Button
+                          size="icon-sm"
+                          variant="ghost"
+                          aria-label={gt("Reopen finding")}
+                          disabled={busy}
+                          onClick={() => void accept(finding, false)}
+                        >
+                          <Undo2Icon aria-hidden className="size-3.5" />
+                        </Button>
+                      ) : (
+                        <Button
+                          size="icon-sm"
+                          variant="ghost"
+                          aria-label={gt("Accept the pushback")}
+                          disabled={busy}
+                          onClick={() => void accept(finding, true)}
+                        >
+                          <CircleCheckIcon aria-hidden className="size-3.5" />
+                        </Button>
+                      )
+                    ) : finding.posted ? null : finding.dismissed ? (
                       <Button
                         size="icon-sm"
                         variant="ghost"
