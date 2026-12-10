@@ -101,7 +101,7 @@ import {
 } from "../factory/factory.logic";
 import { TaskModelPicker } from "../factory/TaskModelPicker";
 import {
-  APPROVE_MESSAGE,
+  buildApproveMessage,
   MERGE_MESSAGE,
   isReviewReadyToMerge,
   buildPostFindingsMessage,
@@ -910,7 +910,16 @@ function FindingsPanel({ task }: { task: FactoryTask }) {
   };
   const approve = async () => {
     if (busy) return;
-    await send(APPROVE_MESSAGE, gt("Could not send the approval"));
+    const sent = await send(buildApproveMessage(findings), gt("Could not send the approval"));
+    if (!sent) return;
+    await storeFindings(
+      findings.map((finding) =>
+        finding.posted === true && finding.resolved !== true
+          ? { ...finding, accepted: true, disputed: false }
+          : finding,
+      ),
+      gt("Could not mark the findings as accepted"),
+    );
   };
   // Accepting a pushback closes its review thread on the host; reopening only changes the list.
   const accept = async (finding: FactoryReviewFinding, accepted: boolean) => {

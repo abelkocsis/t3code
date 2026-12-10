@@ -38,7 +38,24 @@ export function buildPostFindingsMessage(findings: ReadonlyArray<FactoryReviewFi
 
 export const MERGE_MESSAGE = `Merge the pull request now with the repository's usual merge method. Change nothing else, and print "${FACTORY_PHASE_MARKER} done".`;
 
-export const APPROVE_MESSAGE = `Approve the pull request now. Then do the Slack step from the rules if the review came from a Slack message, and print "${FACTORY_PHASE_MARKER} done".`;
+/**
+ * The message that approves the pull request. An approval also accepts every posted finding
+ * the author has not addressed, so their review threads close and the host can merge.
+ */
+export function buildApproveMessage(findings: ReadonlyArray<FactoryReviewFinding>): string {
+  const open = findings.filter((finding) => finding.posted === true && finding.resolved !== true);
+  return [
+    ...(open.length === 0
+      ? []
+      : [
+          "Resolve the review thread of each finding below on the pull request without a reply; the human accepts them as they stand.",
+          ...open.map(
+            (finding) => `- ${finding.text}${finding.location ? ` (${finding.location})` : ""}`,
+          ),
+        ]),
+    `Approve the pull request now. Then do the Slack step from the rules if the review came from a Slack message, and print "${FACTORY_PHASE_MARKER} done".`,
+  ].join("\n");
+}
 
 /** The approval stands on the open pull request and the host says it can merge now. */
 export function isReviewReadyToMerge(task: FactoryTask): boolean {

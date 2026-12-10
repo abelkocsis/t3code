@@ -7861,6 +7861,7 @@
   "e86e4414c18b6ac4": "Could not mark the findings as posted",
   "202295b1ed79fbda": "Could not change the finding",
   "5ae33f4c6be2f73a": "Could not send the approval",
+  "4eb271b4a3467c93": "Could not mark the findings as accepted",
   "987adcda71b4240c": "Could not close the review thread",
   "a8fa623f02908cfd": "Could not send the merge",
   "cbed117bf67bc696": "Could not send the re-check",
