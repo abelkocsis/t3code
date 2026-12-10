@@ -173,6 +173,8 @@ export const FactoryReviewFinding = Schema.Struct({
   accepted: Schema.optional(Schema.Boolean),
   /** The author pushed back and the agent still disagrees, so the human decides. */
   disputed: Schema.optional(Schema.Boolean),
+  /** The link of the review comment on the host, once posted. */
+  url: Schema.optional(TrimmedString),
 });
 export type FactoryReviewFinding = typeof FactoryReviewFinding.Type;
 
@@ -309,13 +311,19 @@ export function mergeReviewFindings(
   next: ReadonlyArray<Omit<FactoryReviewFinding, "dismissed">>,
 ): ReadonlyArray<FactoryReviewFinding> {
   const marks = new Map((current ?? []).map((f) => [f.text, f]));
-  return next.map(({ posted, resolved, ...finding }) => {
+  return next.map(({ posted, resolved, accepted, disputed, url, ...finding }) => {
     const mark = marks.get(finding.text);
+    const link = url ?? mark?.url;
     return {
       ...finding,
       ...(posted === true || mark?.posted === true ? { posted: true } : {}),
       ...(mark?.dismissed === true ? { dismissed: true } : {}),
       ...(resolved === true || mark?.resolved === true ? { resolved: true } : {}),
+      ...(accepted === true || mark?.accepted === true ? { accepted: true } : {}),
+      ...(disputed === true || (disputed === undefined && mark?.disputed === true)
+        ? { disputed: true }
+        : {}),
+      ...(link === undefined ? {} : { url: link }),
     };
   });
 }

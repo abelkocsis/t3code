@@ -32,7 +32,7 @@ export function buildPostFindingsMessage(findings: ReadonlyArray<FactoryReviewFi
       const detail = finding.detail ? `\n  ${finding.detail}` : "";
       return `- ${finding.text}${where}${detail}`;
     }),
-    `Then, if the review came from a Slack message, reply in that Slack thread with only "<@author> Commented <pull request URL|PR#XY>", where the author is the person who wrote the Slack message. Use the mention syntax <@U…> only with the real Slack user id from the Slack tool; without that id write the plain name. No summary. Print "${FACTORY_PHASE_MARKER} under-review".`,
+    `Then, if the review came from a Slack message, reply in that Slack thread with only "<@author> Commented <pull request URL|PR#XY>", where the author is the person who wrote the Slack message. Use the mention syntax <@U…> only with the real Slack user id from the Slack tool; without that id write the plain name. No summary. Print the report block again: keep "posted": true and add "url": the link of the review comment you posted for each finding. Print "${FACTORY_PHASE_MARKER} under-review".`,
   ].join("\n");
 }
 

@@ -54,6 +54,8 @@ import { useAtomCommand } from "../../state/use-atom-command";
 import { buildThreadRouteParams } from "../../threadRoutes";
 import { readableFailure } from "../pullRequest/pullRequestDetail.logic";
 import { PullRequestGlyph } from "../pullRequest/pullRequestIcons";
+import { showPullRequestLinkContextMenu } from "../pullRequest/pullRequestLinkContextMenu";
+import { contextMenuSourceOf } from "../../contextMenuSource";
 import {
   AlertDialog,
   AlertDialogClose,
@@ -1041,9 +1043,31 @@ function FindingsPanel({ task }: { task: FactoryTask }) {
                         </Badge>
                       ) : null}
                     </div>
-                    {finding.location ? (
-                      <span className="font-mono text-xs text-muted-foreground">
+                    {finding.location || finding.url ? (
+                      <span className="flex items-center gap-1.5 font-mono text-xs text-muted-foreground">
                         {finding.location}
+                        {finding.url ? (
+                          <a
+                            href={finding.url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-0.5 font-sans hover:text-foreground"
+                            aria-label={gt("Open the review comment")}
+                            onContextMenu={(event) => {
+                              event.preventDefault();
+                              event.stopPropagation();
+                              void showPullRequestLinkContextMenu({
+                                url: finding.url ?? "",
+                                openLabel: gt("Open on GitHub"),
+                                position: { x: event.clientX, y: event.clientY },
+                                source: contextMenuSourceOf(event),
+                              });
+                            }}
+                          >
+                            <ExternalLinkIcon aria-hidden className="size-3" />
+                            <T>Comment</T>
+                          </a>
+                        ) : null}
                       </span>
                     ) : null}
                     {finding.detail && shown ? (
