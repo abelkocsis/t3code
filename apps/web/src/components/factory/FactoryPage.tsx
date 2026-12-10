@@ -1397,6 +1397,16 @@ function TaskMenu({ task, now }: { task: FactoryTask; now: number }) {
           >
             <T>Show in sidebar</T>
           </MenuCheckboxItem>
+          <MenuCheckboxItem
+            checked={task.factory.ignoreCi === true}
+            onCheckedChange={(checked) => {
+              void update({ ...task.factory, ignoreCi: checked === true }).then((result) => {
+                if (result._tag === "Failure") report(false, gt("Could not change Ignore CI"));
+              });
+            }}
+          >
+            <T>Ignore CI for this task</T>
+          </MenuCheckboxItem>
           <MenuSeparator />
           <FactoryTaskTargetCleanup
             environmentId={task.thread.environmentId}

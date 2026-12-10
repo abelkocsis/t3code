@@ -11,6 +11,7 @@ import {
   buildReviewRecheckMessage,
   isReviewFindingWithAuthor,
   mergeReviewFindings,
+  hasFactoryIgnoreCiMarker,
   parseFactoryPhaseMarker,
   parseReviewPullRequests,
   parseReviewReport,
@@ -526,7 +527,11 @@ const make = Effect.gen(function* () {
             findings: mergeReviewFindings(stored.findings, printed.findings ?? []),
           };
     // The caller persists the flag with the rest of this message, so a fan-out happens once.
-    const factory = fanOut ? { ...reported, siblingsStarted: true } : reported;
+    const fanned = fanOut ? { ...reported, siblingsStarted: true } : reported;
+    const factory =
+      hasFactoryIgnoreCiMarker(text) && fanned.ignoreCi !== true
+        ? { ...fanned, ignoreCi: true }
+        : fanned;
     if (fanOut) yield* startSiblings(threadId, factory, listed);
     const marker = parseFactoryPhaseMarker(text);
     if (marker === null) {

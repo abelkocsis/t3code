@@ -13,6 +13,7 @@ import type {
   ThreadPullRequestSnapshot,
 } from "@t3tools/contracts";
 import {
+  FACTORY_IGNORE_CI_MARKER,
   FACTORY_PHASE_MARKER,
   FACTORY_SIGNING_RULE,
   FACTORY_IGNORE_CI_RULE,
@@ -202,8 +203,9 @@ function canMessageThread(thread: FactoryReviewThread): boolean {
   return (thread.pendingBackgroundTasks ?? []).length === 0;
 }
 
+// A base that only moved ahead merges fine; the agent reworks the branch only on a conflict.
 function isStaleBase(mergeState: string | null | undefined): boolean {
-  return mergeState === "behind" || mergeState === "dirty";
+  return mergeState === "dirty";
 }
 
 function memoOf(
@@ -237,13 +239,14 @@ function ciMessage(link: FactoryReviewTarget["link"]): string {
     `CI is failing on ${link.url}.`,
     "Find out whether this branch caused the failure. If it did, fix it on this branch and push.",
     `If the failure comes from elsewhere, or the fix is a big change, do not fix it here. Print "${FACTORY_PHASE_MARKER} human-gate" and ask me whether to open a new task for it, with a one-paragraph proposal.`,
+    `If I answer that CI, or this check, is to be ignored for this task, print "${FACTORY_IGNORE_CI_MARKER}" on its own line and carry on without it; I will not raise CI on this task again.`,
     `When the branch is green again, print "${FACTORY_PHASE_MARKER} ready-for-review" with one sentence.`,
   ].join("\n");
 }
 
 function behindMessage(link: FactoryReviewTarget["link"], view: FactoryPullRequestView): string {
   return [
-    `The base branch ${view.baseBranch} moved ahead of ${link.url}, or conflicts with it.`,
+    `The base branch ${view.baseBranch} conflicts with ${link.url}.`,
     "Rebase this branch onto the base branch, resolve conflicts, run the tests that cover the change, and push.",
     `If a conflict needs a decision from me, print "${FACTORY_PHASE_MARKER} human-gate" and ask.`,
     `When the branch is up to date, print "${FACTORY_PHASE_MARKER} ready-for-review" with one sentence.`,
@@ -324,13 +327,15 @@ export function decideFactoryReview(
   if (input.thread.archivedAt !== null) return null;
   const target = input.pullRequest;
   if (target === null) return null;
-  // Treat CI as passing only inside this policy; the host result stays visible.
-  const effectiveTarget = options.ignoreCi
+  // Treat CI as passing only inside this policy; the host result stays visible. The task's
+  // own ignore flag counts like the setting.
+  const effective = { ...options, ignoreCi: options.ignoreCi || input.factory.ignoreCi === true };
+  const effectiveTarget = effective.ignoreCi
     ? { ...target, view: { ...target.view, checksState: "passing" as const } }
     : target;
   const factory = withoutClearedWork(input.factory, effectiveTarget);
   return (
-    decideWithFactory(input.thread, factory, effectiveTarget, now, options) ??
+    decideWithFactory(input.thread, factory, effectiveTarget, now, effective) ??
     (factory === input.factory ? null : { factory, message: null })
   );
 }

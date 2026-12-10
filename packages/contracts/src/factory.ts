@@ -146,7 +146,7 @@ export const FACTORY_IGNORE_CI_RULE =
 export function factoryHeldWorkMessage(pending: FactoryPendingWork, ignoreCi = false): string {
   return [
     pending.message,
-    `This work waited before it started, so check the whole pull request before you print the phase marker. Rebase onto the base branch if it moved ahead or conflicts. ${ignoreCi ? FACTORY_IGNORE_CI_RULE : "Fix CI if it fails."} Read every review, open review thread, and conversation comment you have not answered yet, and handle each one: fix it or push back with a reason, reply on the pull request, and resolve the conversations you fixed. If you changed code, post a short report under the pull request. Print one "${FACTORY_PHASE_MARKER}" line for the whole set.`,
+    `This work waited before it started, so check the whole pull request before you print the phase marker. Rebase onto the base branch if it conflicts. ${ignoreCi ? FACTORY_IGNORE_CI_RULE : "Fix CI if it fails."} Read every review, open review thread, and conversation comment you have not answered yet, and handle each one: fix it or push back with a reason, reply on the pull request, and resolve the conversations you fixed. If you changed code, post a short report under the pull request. Print one "${FACTORY_PHASE_MARKER}" line for the whole set.`,
   ].join("\n\n");
 }
 
@@ -231,6 +231,8 @@ export const ThreadFactory = Schema.Struct({
   blockedBy: Schema.optional(Schema.NullOr(FactoryBlockingPullRequest)),
   /** Review work waiting for the human to start it. Set only while token saving is on. */
   pendingWork: Schema.optional(Schema.NullOr(FactoryPendingWork)),
+  /** The human told this task once to ignore CI; the sweep never raises CI on it again. */
+  ignoreCi: Schema.optional(Schema.Boolean),
   /**
    * Set when the thread reviews someone else's pull request. It then lives on the Reviewing
    * page instead of the Factory page, and the server only watches its pull request for the end.
@@ -430,6 +432,16 @@ export const FACTORY_PHASE_MARKER = "FACTORY PHASE:";
 
 /** The line a review agent prints when its Slack message names more than one pull request. */
 const REVIEW_PULL_REQUESTS_MARKER = "REVIEW PULL REQUESTS:";
+
+/** The line a factory agent prints when the human tells it to ignore CI for the whole task. */
+export const FACTORY_IGNORE_CI_MARKER = "FACTORY IGNORE CI";
+
+const IGNORE_CI_LINE = /^\s*(?:[*_`#>\-\s]*)FACTORY IGNORE CI\b/i;
+
+/** Whether the message carries the ignore-CI marker line. */
+export function hasFactoryIgnoreCiMarker(text: string): boolean {
+  return text.split(/\r?\n/).some((line) => IGNORE_CI_LINE.test(line));
+}
 
 /**
  * Commit signing fails only on the developer's machine, and only they can fix it. A partial

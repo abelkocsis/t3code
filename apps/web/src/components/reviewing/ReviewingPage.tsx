@@ -776,12 +776,8 @@ function ReviewRow({
           <T>Merge</T>
         </Badge>
       ) : report && task.factory.phase !== "done" ? (
-        // The verdict colours only while the human can act on it; with the author it is history.
-        <Badge
-          variant={
-            task.factory.phase === "under-review" ? "outline" : VERDICT_BADGE[report.verdict]
-          }
-        >
+        // The verdict colours only while the human has something to do with it.
+        <Badge variant={task.state === "waiting" ? VERDICT_BADGE[report.verdict] : "outline"}>
           {m(VERDICT_LABELS[report.verdict])}
           {report.score === undefined ? "" : ` · ${report.score}`}
         </Badge>
@@ -805,7 +801,7 @@ function ReviewRow({
           : m(reviewPhaseLabel(task.factory.phase))}
       </Badge>
       {checks ? (
-        <Badge variant={checks === "failing" ? "error" : "warning"}>
+        <Badge variant={checks === "failing" ? "error" : "info"}>
           {checks === "failing" ? gt("CI failing") : gt("CI running")}
         </Badge>
       ) : null}

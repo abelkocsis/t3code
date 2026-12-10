@@ -179,7 +179,7 @@ describe("decideFactoryReview", () => {
   });
 
   it("sends a stale base together with new review comments, so the rebase is not lost", () => {
-    const decision = decide({ view: { lastReviewId: "PRR_2", mergeState: "behind" } });
+    const decision = decide({ view: { lastReviewId: "PRR_2", mergeState: "dirty" } });
     expect(decision?.message).toContain("Several things need work");
     expect(decision?.message).toContain("New review activity");
     expect(decision?.message).toContain("Rebase this branch onto the base branch");
@@ -190,7 +190,7 @@ describe("decideFactoryReview", () => {
 
   it("holds a stale base and new comments as one piece of work under token saving", () => {
     const decision = decide(
-      { view: { lastReviewId: "PRR_2", mergeState: "behind" } },
+      { view: { lastReviewId: "PRR_2", mergeState: "dirty" } },
       { tokenSaving: true },
     );
     expect(decision?.message).toBeNull();
@@ -364,8 +364,19 @@ describe("decideFactoryReview", () => {
     expect(failing?.factory?.review?.seenChecksState).toBe("failing");
 
     const behind = decide({ view: { mergeState: "behind" } });
-    expect(behind?.message).toContain("moved ahead");
-    expect(behind?.factory?.review?.seenMergeState).toBe("behind");
+    expect(behind).toBeNull();
+
+    const conflicting = decide({ view: { mergeState: "dirty" } });
+    expect(conflicting?.message).toContain("conflicts with");
+    expect(conflicting?.factory?.review?.seenMergeState).toBe("dirty");
+  });
+
+  it("never raises CI again on a task told to ignore it", () => {
+    const decision = decide({
+      factory: factory({ phase: "under-review", ignoreCi: true }),
+      view: { checksState: "failing" },
+    });
+    expect(decision?.message ?? null).toBeNull();
   });
 
   it("keeps a task ready for review rebased and green", () => {
@@ -521,10 +532,10 @@ describe("decideFactoryReview with token saving", () => {
 
   it("holds work while the agent is busy, since nothing is sent", () => {
     const decision = decide(
-      { view: { mergeState: "behind" }, thread: { status: "running" } },
+      { view: { mergeState: "dirty" }, thread: { status: "running" } },
       SAVING,
     );
-    expect(decision?.factory?.pendingWork?.message).toContain("moved ahead");
+    expect(decision?.factory?.pendingWork?.message).toContain("conflicts with");
   });
 
   it("adds new work to work already held", () => {
@@ -549,7 +560,7 @@ describe("decideFactoryReview with token saving", () => {
     const decision = decide({ factory: held });
     expect(decision?.message).toMatch(/^CI is failing on the branch\./);
     // The work waited, so the agent also checks the whole pull request.
-    expect(decision?.message).toContain("Rebase onto the base branch if it moved ahead");
+    expect(decision?.message).toContain("Rebase onto the base branch if it conflicts");
     expect(decision?.message).toContain("conversation comment");
     expect(decision?.factory?.phase).toBe("fix");
     expect(decision?.factory?.pendingWork).toBeNull();
@@ -593,7 +604,7 @@ describe("decideFactoryReview with token saving", () => {
   });
 
   it("drops a held rebase once the branch is up to date", () => {
-    const behind = decide({ view: { mergeState: "behind" } }, SAVING)!.factory!;
+    const behind = decide({ view: { mergeState: "dirty" } }, SAVING)!.factory!;
     const updated = decide({ factory: behind, view: { mergeState: "clean" } }, SAVING);
     expect(updated?.factory?.pendingWork).toBeNull();
   });
