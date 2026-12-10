@@ -15,6 +15,7 @@ import {
   FACTORY_COMPLETED_PHASES,
   FACTORY_PHASE_LABELS,
   factoryInputRepository,
+  isReviewFindingOpen,
 } from "@t3tools/contracts";
 import { visibleThreadPullRequests } from "@t3tools/shared/threadPullRequests";
 import { msg } from "gt-react";
@@ -105,11 +106,13 @@ export function factoryTaskState(
     return "idle";
   }
   if (FACTORY_COMPLETED_PHASES.includes(phase)) return "done";
-  // A review at its gate waits on CI, not on the human, while the checks still run.
+  // A review at its gate waits on CI, not on the human, while the checks still run, unless
+  // it already has findings to send: those go out at once.
   if (
     factory.reviewKind !== undefined &&
     phase === "human-gate" &&
-    pullRequest?.snapshot?.checksState === "pending"
+    pullRequest?.snapshot?.checksState === "pending" &&
+    !(factory.findings ?? []).some(isReviewFindingOpen)
   ) {
     return "idle";
   }
@@ -314,18 +317,8 @@ export function collectFactoryTasks(
       pullRequest: factoryTaskPullRequest(thread),
     });
   }
-  const rank: Record<FactoryTaskState, number> = {
-    waiting: 0,
-    error: 1,
-    working: 2,
-    idle: 3,
-    snoozed: 4,
-    done: 5,
-  };
-  return tasks.sort(
-    (a, b) =>
-      rank[a.state] - rank[b.state] || b.factory.startedAt.localeCompare(a.factory.startedAt),
-  );
+  // Newest first, and nothing else: a state change must not move a row under the user.
+  return tasks.sort((a, b) => b.factory.startedAt.localeCompare(a.factory.startedAt));
 }
 
 export function factoryTaskKey(task: FactoryTask): string {

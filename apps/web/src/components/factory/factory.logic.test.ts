@@ -287,7 +287,7 @@ describe("factoryTaskState", () => {
 });
 
 describe("collectFactoryTasks", () => {
-  it("lists only unarchived flagged threads, waiting first then newest", () => {
+  it("lists only unarchived flagged threads, newest first", () => {
     const plain = thread({ id: ThreadId.make("plain") });
     const archived = thread({ id: ThreadId.make("archived"), archivedAt: NOW });
     const old = thread({ id: ThreadId.make("old") });
@@ -303,7 +303,8 @@ describe("collectFactoryTasks", () => {
         [gate, factory()],
       ]),
     );
-    expect(tasks.map((task) => task.thread.id)).toEqual(["gate", "new", "old"]);
+    expect(tasks.map((task) => task.thread.id).toSorted()).toEqual(["gate", "new", "old"]);
+    expect(tasks.at(-1)?.thread.id).toBe("old");
   });
 
   it("takes the open pull request link", () => {
