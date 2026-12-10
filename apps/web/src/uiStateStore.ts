@@ -32,6 +32,7 @@ export interface PersistedUiState {
   sidebarProjectScopeKeys?: string[];
   pullRequestMergeMethod?: string;
   factoryTaskOrder?: string[];
+  reviewTaskOrder?: string[];
 }
 
 export interface UiProjectState {
@@ -58,6 +59,8 @@ export interface UiPullRequestState {
 export interface UiFactoryState {
   /** Factory page rows the user dragged into place, by task key, first to last. */
   factoryTaskOrder: string[];
+  /** Reviewing page rows, the same way. */
+  reviewTaskOrder: string[];
 }
 
 export interface UiState
@@ -72,6 +75,7 @@ const initialState: UiState = {
   defaultAdvertisedEndpointKey: null,
   pullRequestMergeMethod: "merge",
   factoryTaskOrder: [],
+  reviewTaskOrder: [],
 };
 
 const LEGACY_PROJECT_CWD_PREFERENCE_PREFIX = "legacy-project-cwd:";
@@ -162,6 +166,7 @@ export function parsePersistedState(parsed: PersistedUiState): UiState {
       ? parsed.pullRequestMergeMethod
       : initialState.pullRequestMergeMethod,
     factoryTaskOrder: sanitizeStringArray(parsed.factoryTaskOrder),
+    reviewTaskOrder: sanitizeStringArray(parsed.reviewTaskOrder),
   };
 }
 
@@ -208,6 +213,7 @@ export function persistState(state: UiState): void {
             : null,
         pullRequestMergeMethod: state.pullRequestMergeMethod,
         factoryTaskOrder: state.factoryTaskOrder,
+        reviewTaskOrder: state.reviewTaskOrder,
       } satisfies PersistedUiState),
     );
     if (!legacyKeysCleanedUp) {
@@ -412,6 +418,7 @@ interface UiStateStore extends UiState {
   setSidebarProjectScopeKeys: (projectKeys: readonly string[]) => void;
   setPullRequestMergeMethod: (method: PullRequestMergeMethod) => void;
   setFactoryTaskOrder: (order: readonly string[]) => void;
+  setReviewTaskOrder: (order: readonly string[]) => void;
   setProjectExpanded: (projectIds: string | readonly string[], expanded: boolean) => void;
   reorderProjects: (
     currentProjectOrder: readonly string[],
@@ -434,6 +441,7 @@ export const useUiStateStore = create<UiStateStore>((set) => ({
     set((state) => setSidebarProjectScopeKeys(state, projectKeys)),
   setPullRequestMergeMethod: (method) => set((state) => setPullRequestMergeMethod(state, method)),
   setFactoryTaskOrder: (order) => set((state) => ({ ...state, factoryTaskOrder: [...order] })),
+  setReviewTaskOrder: (order) => set((state) => ({ ...state, reviewTaskOrder: [...order] })),
   setProjectExpanded: (projectIds, expanded) =>
     set((state) => setProjectExpanded(state, projectIds, expanded)),
   reorderProjects: (currentProjectOrder, draggedProjectIds, targetProjectIds) =>

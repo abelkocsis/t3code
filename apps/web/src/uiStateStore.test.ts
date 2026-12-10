@@ -27,6 +27,7 @@ function makeUiState(overrides: Partial<UiState> = {}): UiState {
     defaultAdvertisedEndpointKey: null,
     pullRequestMergeMethod: "merge",
     factoryTaskOrder: [],
+    reviewTaskOrder: [],
     ...overrides,
   };
 }
@@ -150,6 +151,7 @@ describe("parsePersistedState", () => {
       sidebarProjectScopeKeys: [],
       pullRequestMergeMethod: "merge",
       factoryTaskOrder: [],
+      reviewTaskOrder: [],
     });
   });
 
@@ -239,6 +241,7 @@ describe("uiStateStore persistence", () => {
       sidebarProjectScopeKey: null,
       pullRequestMergeMethod: "merge",
       factoryTaskOrder: [],
+      reviewTaskOrder: [],
     });
     expect(parsePersistedState(persisted)).toEqual({
       ...state,

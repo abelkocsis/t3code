@@ -13,6 +13,21 @@ import {
   type ModelSelection,
   type ThreadFactory,
 } from "@t3tools/contracts";
+import {
+  DndContext,
+  DragOverlay,
+  PointerSensor,
+  closestCenter,
+  useDroppable,
+  useSensor,
+  useSensors,
+  type DragEndEvent,
+  type DragOverEvent,
+  type DragStartEvent,
+} from "@dnd-kit/core";
+import { restrictToVerticalAxis } from "@dnd-kit/modifiers";
+import { SortableContext, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
+import { CSS } from "@dnd-kit/utilities";
 import { useNavigate } from "@tanstack/react-router";
 import * as Schema from "effect/Schema";
 import { msg, T, useGT, useMessages, Var } from "gt-react";
@@ -29,6 +44,7 @@ import {
   ExternalLinkIcon,
   FolderIcon,
   FolderPlusIcon,
+  GripVerticalIcon,
   MessageSquareIcon,
   PencilIcon,
   PlayIcon,
@@ -49,6 +65,7 @@ import { useRightPanelStore } from "../../rightPanelStore";
 import { useProjects, useThreadProjection, useThreadShells } from "../../state/entities";
 import { usePrimaryEnvironmentId } from "../../state/environments";
 import { useForkThreadStates, useSetThreadFactory } from "../../state/fork";
+import { useUiStateStore } from "../../uiStateStore";
 import { threadEnvironment } from "../../state/threads";
 import { useAtomCommand } from "../../state/use-atom-command";
 import { buildThreadRouteParams } from "../../threadRoutes";
@@ -93,6 +110,7 @@ import { WorkspacePageHeader } from "../WorkspacePageHeader";
 import {
   collectFactoryTasks,
   factoryTaskKey,
+  orderFactoryTasks,
   factoryTaskStateLabel,
   formatElapsed,
   isFactoryAgentRunning,
@@ -163,6 +181,7 @@ const SEVERITY_BADGE: Record<
 };
 
 const COLLAPSED_KEY = "t3code:reviewing-collapsed-folders:v1";
+const FOLDER_DROP_PREFIX = "folder:";
 /** Shares the folders' collapse memory; folder ids never take this form. */
 const COMPLETED_SECTION_KEY = "completed";
 const CollapsedSchema = Schema.Array(Schema.String);
@@ -192,7 +211,10 @@ export function ReviewingPage() {
     const timer = window.setInterval(() => setNow(Date.now()), 60_000);
     return () => window.clearInterval(timer);
   }, []);
-  const tasks = collectFactoryTasks(threads, states, now, "reviewing");
+  const order = useUiStateStore((state) => state.reviewTaskOrder);
+  const setOrder = useUiStateStore((state) => state.setReviewTaskOrder);
+  const setFactory = useSetThreadFactory();
+  const tasks = orderFactoryTasks(collectFactoryTasks(threads, states, now, "reviewing"), order);
   const active = tasks.filter((task) => task.state !== "done");
   const completed = tasks.filter((task) => task.state === "done");
   const [selectedKey, setSelectedKey] = useState<string | null>(null);
@@ -214,15 +236,104 @@ export function ReviewingPage() {
       return next;
     });
 
+  // A short distance keeps a plain click on the handle from starting a drag.
+  const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 6 } }));
   const folderIds = new Set(folders.folders.map((folder) => folder.id));
-  const byFolder = new Map<string | null, FactoryTask[]>();
+  const storedLayout = new Map<string | null, FactoryTask[]>();
   for (const task of active) {
     // A task whose folder was deleted sits below the folders again.
     const id =
       task.factory.folderId && folderIds.has(task.factory.folderId) ? task.factory.folderId : null;
-    byFolder.set(id, [...(byFolder.get(id) ?? []), task]);
+    storedLayout.set(id, [...(storedLayout.get(id) ?? []), task]);
   }
+  // While a row is dragged, the page shows it in the folder under the pointer so the rows
+  // there make room for it. The stored layout takes over again once the drop is saved.
+  const [dragLayout, setDragLayout] = useState<Map<string | null, FactoryTask[]> | null>(null);
+  const byFolder = dragLayout ?? storedLayout;
   const unfiled = byFolder.get(null) ?? [];
+  const containerOf = (layout: Map<string | null, FactoryTask[]>, key: string) => {
+    for (const [container, members] of layout) {
+      if (members.some((task) => factoryTaskKey(task) === key)) return container;
+    }
+    return undefined;
+  };
+  const fileTask = async (task: FactoryTask, folderId: string | null) => {
+    if ((task.factory.folderId ?? null) === folderId) return;
+    const result = await setFactory(task.thread.environmentId, task.thread.id, {
+      ...task.factory,
+      folderId,
+    });
+    if (result._tag === "Failure") {
+      toastManager.add({ type: "error", title: gt("Could not move the review into the folder") });
+    }
+  };
+  const [draggingKey, setDraggingKey] = useState<string | null>(null);
+  const draggingTask = tasks.find((task) => factoryTaskKey(task) === draggingKey) ?? null;
+  const onDragStart = (event: DragStartEvent) => {
+    setDraggingKey(String(event.active.id));
+    setDragLayout(new Map([...storedLayout].map(([id, members]) => [id, [...members]])));
+  };
+  const onDragOver = (event: DragOverEvent) => {
+    const { active: dragged, over } = event;
+    if (!over) return;
+    const draggedId = String(dragged.id);
+    const overId = String(over.id);
+    setDragLayout((current) => {
+      if (!current) return current;
+      const from = containerOf(current, draggedId);
+      const to = overId.startsWith(FOLDER_DROP_PREFIX)
+        ? overId.slice(FOLDER_DROP_PREFIX.length)
+        : containerOf(current, overId);
+      if (from === undefined || to === undefined || from === to) return current;
+      const next = new Map([...current].map(([id, members]) => [id, [...members]]));
+      const source = next.get(from) ?? [];
+      const index = source.findIndex((task) => factoryTaskKey(task) === draggedId);
+      const [moved] = source.splice(index, 1);
+      if (!moved) return current;
+      const target = next.get(to) ?? [];
+      const overIndex = target.findIndex((task) => factoryTaskKey(task) === overId);
+      target.splice(overIndex === -1 ? target.length : overIndex, 0, moved);
+      next.set(from, source);
+      next.set(to, target);
+      return next;
+    });
+  };
+  const onDragEnd = (event: DragEndEvent) => {
+    setDraggingKey(null);
+    const { active: dragged, over } = event;
+    const draggedId = String(dragged.id);
+    const task = tasks.find((candidate) => factoryTaskKey(candidate) === draggedId);
+    const layout = dragLayout;
+    setDragLayout(null);
+    if (!over || !task || !layout) return;
+    const container = containerOf(layout, draggedId);
+    if (container === undefined) return;
+    const overId = String(over.id);
+    const members = layout.get(container) ?? [];
+    const ordered =
+      overId === draggedId || overId.startsWith(FOLDER_DROP_PREFIX)
+        ? members
+        : (() => {
+            // The last over event already placed the row; the drop only fixes its slot.
+            const keys = members.map(factoryTaskKey);
+            const from = keys.indexOf(draggedId);
+            const to = keys.indexOf(overId);
+            if (from === -1 || to === -1) return members;
+            const next = [...members];
+            const [moved] = next.splice(from, 1);
+            next.splice(to, 0, moved!);
+            return next;
+          })();
+    const finalLayout = new Map(layout);
+    finalLayout.set(container, ordered);
+    void fileTask(task, container);
+    setOrder(
+      [
+        ...folders.folders.flatMap((folder) => finalLayout.get(folder.id) ?? []),
+        ...(finalLayout.get(null) ?? []),
+      ].map(factoryTaskKey),
+    );
+  };
 
   const openThread = (task: FactoryTask) => {
     void navigate({
@@ -278,31 +389,62 @@ export function ReviewingPage() {
                   <T>No reviews yet.</T>
                 </p>
               ) : null}
-              <div className="flex flex-col gap-4">
-                {folders.folders.map((folder, index) => (
-                  <FolderSection
-                    key={folder.id}
-                    name={folder.name}
-                    tasks={byFolder.get(folder.id) ?? []}
-                    expanded={!collapsed.has(folder.id)}
-                    canMoveUp={index > 0}
-                    canMoveDown={index < folders.folders.length - 1}
-                    onToggle={() => toggleFolder(folder.id)}
-                    onMove={(direction) =>
-                      void folders.moveFolder(folder.id, index + (direction === "up" ? -1 : 1))
-                    }
-                    onRename={() =>
-                      setFolderDialog({ mode: "rename", id: folder.id, name: folder.name })
-                    }
-                    onDelete={() => void folders.deleteFolder(folder.id)}
-                  >
-                    {(byFolder.get(folder.id) ?? []).map(renderRow)}
-                  </FolderSection>
-                ))}
-                {unfiled.length > 0 ? (
-                  <div className="flex flex-col gap-2">{unfiled.map(renderRow)}</div>
-                ) : null}
-              </div>
+              <DndContext
+                sensors={sensors}
+                collisionDetection={closestCenter}
+                modifiers={[restrictToVerticalAxis]}
+                onDragStart={onDragStart}
+                onDragOver={onDragOver}
+                onDragEnd={onDragEnd}
+                onDragCancel={() => {
+                  setDraggingKey(null);
+                  setDragLayout(null);
+                }}
+              >
+                <div className="flex flex-col gap-4">
+                  {folders.folders.map((folder, index) => (
+                    <FolderSection
+                      key={folder.id}
+                      id={folder.id}
+                      name={folder.name}
+                      tasks={byFolder.get(folder.id) ?? []}
+                      expanded={!collapsed.has(folder.id)}
+                      canMoveUp={index > 0}
+                      canMoveDown={index < folders.folders.length - 1}
+                      onToggle={() => toggleFolder(folder.id)}
+                      onMove={(direction) =>
+                        void folders.moveFolder(folder.id, index + (direction === "up" ? -1 : 1))
+                      }
+                      onRename={() =>
+                        setFolderDialog({ mode: "rename", id: folder.id, name: folder.name })
+                      }
+                      onDelete={() => void folders.deleteFolder(folder.id)}
+                    >
+                      <SortableContext
+                        items={(byFolder.get(folder.id) ?? []).map(factoryTaskKey)}
+                        strategy={verticalListSortingStrategy}
+                      >
+                        {(byFolder.get(folder.id) ?? []).map(renderRow)}
+                      </SortableContext>
+                    </FolderSection>
+                  ))}
+                  {unfiled.length > 0 ? (
+                    <SortableContext
+                      items={unfiled.map(factoryTaskKey)}
+                      strategy={verticalListSortingStrategy}
+                    >
+                      <div className="flex flex-col gap-2">{unfiled.map(renderRow)}</div>
+                    </SortableContext>
+                  ) : null}
+                </div>
+                <DragOverlay dropAnimation={null}>
+                  {draggingTask ? (
+                    <div className="pointer-events-none w-fit max-w-md cursor-grabbing select-none truncate rounded-md border border-border bg-background px-3 py-2 text-sm shadow-md">
+                      {draggingTask.thread.title}
+                    </div>
+                  ) : null}
+                </DragOverlay>
+              </DndContext>
               {completed.length > 0 ? (
                 <section className="flex flex-col gap-2">
                   <h2>
@@ -417,6 +559,7 @@ function FolderNameDialog({
 
 /** One folder: a header that opens and closes it, arrows to move it, then its rows. */
 function FolderSection({
+  id,
   name,
   tasks,
   expanded,
@@ -428,6 +571,7 @@ function FolderSection({
   onDelete,
   children,
 }: {
+  id: string;
   name: string;
   tasks: ReadonlyArray<FactoryTask>;
   expanded: boolean;
@@ -441,9 +585,16 @@ function FolderSection({
 }) {
   const gt = useGT();
   const waiting = tasks.filter((task) => task.state === "waiting").length;
+  const { setNodeRef, isOver } = useDroppable({ id: `${FOLDER_DROP_PREFIX}${id}` });
   return (
     <section className="flex flex-col gap-2">
-      <div className="group flex items-center gap-1.5 rounded-md px-1 py-1 text-sm font-medium text-foreground hover:bg-accent/50">
+      <div
+        ref={setNodeRef}
+        className={cn(
+          "group flex items-center gap-1.5 rounded-md px-1 py-1 text-sm font-medium text-foreground hover:bg-accent/50",
+          isOver && "bg-accent/60 ring-2 ring-ring",
+        )}
+      >
         <button
           type="button"
           aria-expanded={expanded}
@@ -548,6 +699,9 @@ function ReviewRow({
     ) ?? null;
   const snapshot = task.pullRequest?.snapshot ?? null;
   const author = snapshot?.author?.login ?? null;
+  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
+    id: factoryTaskKey(task),
+  });
   const checks = checksBlockApproval(task);
   const details = [
     m(KIND_LABELS[kind]),
@@ -579,6 +733,8 @@ function ReviewRow({
 
   return (
     <div
+      ref={setNodeRef}
+      style={{ transform: CSS.Translate.toString(transform), transition }}
       role="button"
       tabIndex={0}
       aria-expanded={selected}
@@ -594,8 +750,23 @@ function ReviewRow({
         "group flex min-w-0 cursor-pointer items-center gap-2 rounded-md px-2 py-2 outline-none",
         "hover:bg-accent/50 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset",
         selected && "bg-accent/40",
+        isDragging && "opacity-40",
       )}
     >
+      <button
+        type="button"
+        className={cn(
+          "shrink-0 cursor-grab rounded p-0.5 text-muted-foreground opacity-0 transition-opacity",
+          "group-hover:opacity-100 focus-visible:opacity-100",
+          isDragging && "cursor-grabbing opacity-100",
+        )}
+        aria-label={gt("Reorder this review")}
+        onClick={(event) => event.stopPropagation()}
+        {...attributes}
+        {...listeners}
+      >
+        <GripVerticalIcon className="size-3.5" />
+      </button>
       <div className="flex min-w-36 flex-1 flex-col">
         <span className="truncate text-sm text-foreground">{task.thread.title}</span>
         <span className="truncate text-xs text-muted-foreground">{details.join(" · ")}</span>
