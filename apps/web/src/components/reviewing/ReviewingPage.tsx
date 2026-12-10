@@ -214,7 +214,13 @@ export function ReviewingPage() {
   const order = useUiStateStore((state) => state.reviewTaskOrder);
   const setOrder = useUiStateStore((state) => state.setReviewTaskOrder);
   const setFactory = useSetThreadFactory();
-  const tasks = orderFactoryTasks(collectFactoryTasks(threads, states, now, "reviewing"), order);
+  // Reviews keep their place as their state changes: newest first, then the dragged order.
+  const tasks = orderFactoryTasks(
+    collectFactoryTasks(threads, states, now, "reviewing").toSorted((a, b) =>
+      b.factory.startedAt.localeCompare(a.factory.startedAt),
+    ),
+    order,
+  );
   const active = tasks.filter((task) => task.state !== "done");
   const completed = tasks.filter((task) => task.state === "done");
   const [selectedKey, setSelectedKey] = useState<string | null>(null);
