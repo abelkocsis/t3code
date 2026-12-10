@@ -82,6 +82,7 @@ import { ScrollArea } from "../ui/scroll-area";
 import { Toggle, ToggleGroup } from "../ui/toggle-group";
 import { SidebarInset } from "../ui/sidebar";
 import { Textarea } from "../ui/textarea";
+import { useReviewPicks } from "./reviewPicks";
 import { toastManager } from "../ui/toast";
 import { Tooltip, TooltipPopup, TooltipTrigger } from "../ui/tooltip";
 import { WorkspaceBreadcrumb, WorkspaceBreadcrumbItem } from "../WorkspaceBreadcrumb";
@@ -1393,7 +1394,13 @@ function StartReviewForm() {
   const m = useMessages();
   const environmentId = usePrimaryEnvironmentId();
   const startReview = useStartReview();
-  const [text, setText] = useState(startReviewDraft.text);
+  // Picks from the Pull requests page fill the form once and leave the store.
+  const [text, setText] = useState(() => {
+    const picks = useReviewPicks.getState().urls;
+    if (picks.length === 0) return startReviewDraft.text;
+    useReviewPicks.getState().clear();
+    return [startReviewDraft.text, ...picks].filter((line) => line.length > 0).join("\n");
+  });
   const [kind, setKind] = useState<FactoryReviewKind>(startReviewDraft.kind);
   const [modelSelection, setModelSelection] = useState(startReviewDraft.modelSelection);
   const [starting, setStarting] = useState(false);
@@ -1403,23 +1410,38 @@ function StartReviewForm() {
     startReviewDraft = { text, kind, modelSelection };
   }, [text, kind, modelSelection]);
 
-  const input = classifyFactoryInput(text);
+  // One link per line starts one review each; a single Slack link fans out on the server.
+  const inputs = text
+    .split("\n")
+    .map((line) => classifyFactoryInput(line))
+    .filter((candidate) => candidate !== null);
+  const input = inputs.length > 0 ? inputs[0] : null;
 
   const start = async () => {
     if (!input || environmentId === null) return;
     setStarting(true);
-    const result = await startReview(environmentId, input, kind, { modelSelection });
-    setStarting(false);
-    if (!result.ok) {
-      toastManager.add({
-        type: "error",
-        title: result.title,
-        ...(result.detail === undefined ? {} : { description: result.detail }),
-      });
-      return;
+    let started = 0;
+    for (const candidate of inputs) {
+      const result = await startReview(environmentId, candidate, kind, { modelSelection });
+      if (!result.ok) {
+        toastManager.add({
+          type: "error",
+          title: result.title,
+          ...(result.detail === undefined ? {} : { description: result.detail }),
+        });
+        break;
+      }
+      started += 1;
     }
+    setStarting(false);
+    if (started === 0) return;
     setText("");
-    toastManager.add({ type: "success", title: gt("Review started") });
+    toastManager.add({
+      type: "success",
+      title: gt("{count, plural, one {Review started} other {# reviews started}}", {
+        count: started,
+      }),
+    });
   };
 
   return (
@@ -1430,7 +1452,7 @@ function StartReviewForm() {
       <Textarea
         value={text}
         onChange={(event) => setText(event.target.value)}
-        placeholder={gt("Pull request URL or Slack message link")}
+        placeholder={gt("Pull request URL or Slack message link, one per line")}
         rows={2}
         disabled={starting}
       />
