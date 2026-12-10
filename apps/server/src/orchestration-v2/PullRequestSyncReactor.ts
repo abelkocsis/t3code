@@ -349,6 +349,9 @@ function rateLimitRetryAt(cause: Cause.Cause<unknown>): number | undefined {
   return undefined;
 }
 
+// GitHub's CLI review verbs; a decision changes on the host without a notification.
+const REVIEW_COMMAND = /\bgh\s+pr\s+review\b/u;
+
 function isUnsettled(thread: ProjectionStore.ProjectionThreadPullRequests): boolean {
   return thread.settledOverride !== "settled" && thread.settledAt === null;
 }
@@ -871,6 +874,10 @@ export const make = Effect.gen(function* () {
               reopenWatchedChecks(event.threadId, item),
             );
             const active = isOrchestrationV2WorkActive(item.status);
+            // A review posted from a shell changes the review decision the same silent way.
+            if (!active && REVIEW_COMMAND.test(item.input)) {
+              reaction = Effect.andThen(reaction, refreshUnmergedLinks(event.threadId));
+            }
             if (isChangeRequestCloseCommand(item.input)) {
               const ended = closeCommands.get(event.threadId) ?? new Set<string>();
               closeCommands.set(event.threadId, ended);
