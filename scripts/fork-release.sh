@@ -23,6 +23,9 @@ REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$REPO_ROOT"
 
 export PATH="$HOME/.local/share/vite-plus/bin:$PATH"
+# electron-builder spawns a bare `pnpm`; vp keeps it outside PATH, so expose the pinned version.
+PNPM_VERSION="$(sed -n 's/.*"packageManager": "pnpm@\([^"]*\)".*/\1/p' package.json)"
+export PATH="$HOME/.local/share/vite-plus/package_manager/pnpm/${PNPM_VERSION}/pnpm/bin:$PATH"
 
 say() { printf '\n\033[1m%s\033[0m\n' "$*"; }
 die() { printf '\n\033[31m%s\033[0m\n' "$*" >&2; exit 1; }
