@@ -372,7 +372,7 @@ export function buildReviewRecheckMessage(
     "For each finding the author addressed, reply on its review thread that it is resolved and resolve the thread.",
     "For each finding the author pushed back on: when the pushback is fair, resolve the thread without a reply; when you still disagree, reply nothing and leave the thread open, the human decides.",
     "For each finding with no fix and no pushback, reply with what is still missing.",
-    `Print the report block again: keep "posted": true, add "resolved": true on the addressed findings, "accepted": true on the fair pushbacks, "disputed": true on the pushbacks you still disagree with, and add any new finding new commits introduced. If no posted finding waits on the author any more, print "${FACTORY_PHASE_MARKER} human-gate"; otherwise print "${FACTORY_PHASE_MARKER} under-review".`,
+    `Print the report block again: keep "posted": true, add "url": the link of each finding's review comment, add "resolved": true on the addressed findings, "accepted": true on the fair pushbacks, "disputed": true on the pushbacks you still disagree with, and add any new finding new commits introduced. If no posted finding waits on the author any more, print "${FACTORY_PHASE_MARKER} human-gate"; otherwise print "${FACTORY_PHASE_MARKER} under-review".`,
   ].join("\n");
 }
 
