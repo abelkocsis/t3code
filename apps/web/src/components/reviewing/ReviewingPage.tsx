@@ -798,7 +798,9 @@ function ReviewRow({
         {formatElapsed(task.factory.updatedAt, now)}
       </span>
       <Badge variant="outline">
-        {task.factory.phase === "done" && task.pullRequest?.snapshot?.state === "open"
+        {task.factory.phase === "done" &&
+        task.pullRequest?.snapshot?.state === "open" &&
+        task.pullRequest.snapshot.reviewDecision === "approved"
           ? gt("Approved")
           : m(reviewPhaseLabel(task.factory.phase))}
       </Badge>

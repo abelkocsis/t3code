@@ -280,11 +280,15 @@ const make = Effect.gen(function* () {
         if (["human-gate", "under-review"].includes(factory.phase)) {
           yield* recheckReview(thread, factory, link);
         }
-        // An approval the host dropped, by a push or a dismissal, sends the review back to the human.
+        // An approval the host dropped, by a push or a dismissal, sends the review back to the
+        // human. Hosts without a review rule report no decision at all then, so anything but an
+        // approval counts, once the host has seen activity after the approval.
         const decision = link.snapshot.reviewDecision;
         if (
           factory.phase === "done" &&
-          (decision === "changes-requested" || decision === "review-required")
+          decision !== "approved" &&
+          link.snapshot.updatedAt !== null &&
+          link.snapshot.updatedAt > factory.updatedAt
         ) {
           yield* setFactory(threadId, {
             ...factory,
