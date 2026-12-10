@@ -97,6 +97,8 @@ import {
 import { TaskModelPicker } from "../factory/TaskModelPicker";
 import {
   APPROVE_MESSAGE,
+  MERGE_MESSAGE,
+  isReviewReadyToMerge,
   buildPostFindingsMessage,
   reviewPhaseLabel,
   SEVERITY_LABELS,
@@ -593,7 +595,11 @@ function ReviewRow({
         <span className="truncate text-sm text-foreground">{task.thread.title}</span>
         <span className="truncate text-xs text-muted-foreground">{details.join(" · ")}</span>
       </div>
-      {report ? (
+      {isReviewReadyToMerge(task) ? (
+        <Badge variant="success">
+          <T>Merge</T>
+        </Badge>
+      ) : report ? (
         <Badge variant={VERDICT_BADGE[report.verdict]}>
           {m(VERDICT_LABELS[report.verdict])}
           {report.score === undefined ? "" : ` · ${report.score}`}
@@ -788,6 +794,7 @@ function FindingsPanel({ task }: { task: FactoryTask }) {
   const [expanded, setExpanded] = useState<ReadonlySet<string>>(new Set());
   const [showReply, setShowReply] = useState(false);
   const [confirmingApprove, setConfirmingApprove] = useState(false);
+  const [confirmingMerge, setConfirmingMerge] = useState(false);
   const findings = task.factory.findings ?? [];
   const report = task.factory.report;
   const working = isFactoryAgentRunning(task.thread);
@@ -872,6 +879,10 @@ function FindingsPanel({ task }: { task: FactoryTask }) {
     if (busy) return;
     await send(APPROVE_MESSAGE, gt("Could not send the approval"));
   };
+  const merge = async () => {
+    if (busy) return;
+    await send(MERGE_MESSAGE, gt("Could not send the merge"));
+  };
   const recheck = async () => {
     if (busy) return;
     await send(
@@ -897,6 +908,9 @@ function FindingsPanel({ task }: { task: FactoryTask }) {
   // The approval stands on this head; there is nothing to approve again.
   const approved =
     task.factory.phase === "done" && task.pullRequest?.snapshot?.reviewDecision === "approved";
+  // A clean review approves at once; the confirmation is only for a doubtful approval.
+  const confirmApprove = importantOpen || withAuthor || checks !== null;
+  const readyToMerge = isReviewReadyToMerge(task);
 
   return (
     <section className="ms-6 flex flex-col gap-4 rounded-lg border border-border/60 p-4">
@@ -1069,12 +1083,23 @@ function FindingsPanel({ task }: { task: FactoryTask }) {
             },
           )}
         </Button>
+        {readyToMerge ? (
+          <Button
+            size="xs"
+            variant="outline"
+            disabled={busy || working}
+            onClick={() => setConfirmingMerge(true)}
+          >
+            <PullRequestGlyph.merged aria-hidden className="size-3.5" />
+            <T>Merge</T>
+          </Button>
+        ) : null}
         {approved ? null : (
           <Button
             size="xs"
-            variant={importantOpen || withAuthor || checks !== null ? "outline" : "default"}
+            variant={confirmApprove ? "outline" : "default"}
             disabled={busy || working}
-            onClick={() => setConfirmingApprove(true)}
+            onClick={() => (confirmApprove ? setConfirmingApprove(true) : void approve())}
           >
             <CheckIcon aria-hidden className="size-3.5" />
             <T>Approve</T>
@@ -1135,7 +1160,7 @@ function FindingsPanel({ task }: { task: FactoryTask }) {
                       "CI is still running on this pull request. The agent still approves it on the host under your account and answers the Slack thread when there is one.",
                     )
                   : gt(
-                      "The agent approves it on the host under your account and answers the Slack thread when there is one.",
+                      "Findings are still open or with the author. The agent still approves it on the host under your account and answers the Slack thread when there is one.",
                     )}
             </AlertDialogDescription>
           </AlertDialogHeader>
@@ -1152,6 +1177,39 @@ function FindingsPanel({ task }: { task: FactoryTask }) {
               }}
             >
               {checks === null ? gt("Approve") : gt("Approve anyway")}
+            </Button>
+          </AlertDialogFooter>
+        </AlertDialogPopup>
+      </AlertDialog>
+      <AlertDialog
+        open={confirmingMerge}
+        onOpenChange={(open) => (!open ? setConfirmingMerge(false) : null)}
+      >
+        <AlertDialogPopup>
+          <AlertDialogHeader>
+            <AlertDialogTitle>
+              <T>Merge the pull request?</T>
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              {gt(
+                "The agent merges {title} into the base branch on the host under your account. This cannot be undone. The author usually merges; only continue when that is your job here.",
+                { title: task.pullRequest?.snapshot?.title ?? gt("the pull request") },
+              )}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogClose render={<Button variant="outline" size="sm" />}>
+              <T>Cancel</T>
+            </AlertDialogClose>
+            <Button
+              size="sm"
+              variant="destructive"
+              onClick={() => {
+                setConfirmingMerge(false);
+                void merge();
+              }}
+            >
+              <T>Merge now</T>
             </Button>
           </AlertDialogFooter>
         </AlertDialogPopup>

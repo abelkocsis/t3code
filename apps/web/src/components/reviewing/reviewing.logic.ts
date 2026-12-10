@@ -8,6 +8,8 @@ import {
 } from "@t3tools/contracts";
 import { msg } from "gt-react";
 
+import type { FactoryTask } from "../factory/factory.logic";
+
 /** The review stages in the words of a reviewer; other phases keep the factory label. */
 const REVIEW_PHASE_LABELS: Partial<Record<FactoryPhase, string>> = {
   review: msg("Reviewing"),
@@ -34,7 +36,21 @@ export function buildPostFindingsMessage(findings: ReadonlyArray<FactoryReviewFi
   ].join("\n");
 }
 
+export const MERGE_MESSAGE = `Merge the pull request now with the repository's usual merge method. Change nothing else, and print "${FACTORY_PHASE_MARKER} done".`;
+
 export const APPROVE_MESSAGE = `Approve the pull request now. Then do the Slack step from the rules if the review came from a Slack message, and print "${FACTORY_PHASE_MARKER} done".`;
+
+/** The approval stands on the open pull request and the host says it can merge now. */
+export function isReviewReadyToMerge(task: FactoryTask): boolean {
+  const snapshot = task.pullRequest?.snapshot;
+  return (
+    task.factory.phase === "done" &&
+    snapshot?.state === "open" &&
+    snapshot.reviewDecision === "approved" &&
+    (snapshot.mergeState === "clean" || snapshot.mergeState === "has-hooks") &&
+    snapshot.mergeability !== "conflicting"
+  );
+}
 
 /** The verdict words of a report, for the badge. */
 export const VERDICT_LABELS: Record<FactoryReviewVerdict, string> = {
