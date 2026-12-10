@@ -604,8 +604,13 @@ function ReviewRow({
         <Badge variant="success">
           <T>Merge</T>
         </Badge>
-      ) : report ? (
-        <Badge variant={VERDICT_BADGE[report.verdict]}>
+      ) : report && task.factory.phase !== "done" ? (
+        // The verdict colours only while the human can act on it; with the author it is history.
+        <Badge
+          variant={
+            task.factory.phase === "under-review" ? "outline" : VERDICT_BADGE[report.verdict]
+          }
+        >
           {m(VERDICT_LABELS[report.verdict])}
           {report.score === undefined ? "" : ` · ${report.score}`}
         </Badge>
