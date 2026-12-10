@@ -12,7 +12,7 @@ import { memo } from "react";
 import { Link, useLocation, useNavigate } from "@tanstack/react-router";
 
 import { useAtomValue } from "@effect/atom-react";
-import { useEnvironmentIdentificationMode } from "../../hooks/useSettings";
+import { useEnvironmentIdentificationMode, usePrimarySettings } from "../../hooks/useSettings";
 import { useUpstreamRelease } from "../../hooks/useUpstreamRelease";
 import { shortcutLabelForCommand } from "../../keybindings";
 import {
@@ -317,6 +317,7 @@ const SidebarUtilityMenu = memo(function SidebarUtilityMenu() {
   const pullRequestsSupported = usePullRequestsSupported();
   const issuesSupported = useIssuesSupported();
   const upstreamRelease = useUpstreamRelease();
+  const footerItems = usePrimarySettings((settings) => settings.sidebarFooterItems);
   const closeMobileSidebar = () => {
     if (isMobile) {
       setOpenMobile(false);
@@ -385,27 +386,29 @@ const SidebarUtilityMenu = memo(function SidebarUtilityMenu() {
                 }
               : {})}
           />
-          {pullRequestsSupported ? (
+          {pullRequestsSupported && footerItems.pullRequests ? (
             <SidebarUtilityItem
               icon={<PullRequestGlyph.pullRequest />}
               label={gt("Pull requests")}
               onClick={handlePullRequestsClick}
             />
           ) : null}
-          <SidebarReviewingItem onClick={handleReviewingClick} />
-          {issuesSupported ? (
+          {footerItems.reviewing ? <SidebarReviewingItem onClick={handleReviewingClick} /> : null}
+          {issuesSupported && footerItems.issues ? (
             <SidebarUtilityItem
               icon={<IssueGlyph.issue />}
               label={gt("Issues", { $context: "sidebar link to the list of issues" })}
               onClick={handleIssuesClick}
             />
           ) : null}
-          <SidebarUtilityItem
-            icon={<ChartNoAxesColumnIcon />}
-            label={gt("Usage")}
-            onClick={handleUsageClick}
-          />
-          <SidebarFactoryItem onClick={handleFactoryClick} />
+          {footerItems.usage ? (
+            <SidebarUtilityItem
+              icon={<ChartNoAxesColumnIcon />}
+              label={gt("Usage")}
+              onClick={handleUsageClick}
+            />
+          ) : null}
+          {footerItems.factory ? <SidebarFactoryItem onClick={handleFactoryClick} /> : null}
         </>
       )}
       <SidebarThreadUndoNotice />

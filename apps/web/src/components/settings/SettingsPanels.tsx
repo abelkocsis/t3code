@@ -620,6 +620,9 @@ export function useSettingsRestore(onRestored?: () => void) {
     ...(settings.composerUsageLimitsButton !== DEFAULT_UNIFIED_SETTINGS.composerUsageLimitsButton
       ? [gt("Show Limits button")]
       : []),
+    ...(Object.values(settings.sidebarFooterItems).some((shown) => !shown)
+      ? [gt("Sidebar footer entries")]
+      : []),
     ...(settings.usageBarsFillUsed !== DEFAULT_UNIFIED_SETTINGS.usageBarsFillUsed
       ? [gt("Usage bars show what is used")]
       : []),
@@ -753,6 +756,7 @@ export function useSettingsRestore(onRestored?: () => void) {
       screenReaderWindowTitle: DEFAULT_UNIFIED_SETTINGS.screenReaderWindowTitle,
       usagePaceIncludesWeekends: DEFAULT_UNIFIED_SETTINGS.usagePaceIncludesWeekends,
       composerUsageLimitsButton: DEFAULT_UNIFIED_SETTINGS.composerUsageLimitsButton,
+      sidebarFooterItems: DEFAULT_UNIFIED_SETTINGS.sidebarFooterItems,
       usageBarsFillUsed: DEFAULT_UNIFIED_SETTINGS.usageBarsFillUsed,
       environmentIdentificationMode: DEFAULT_UNIFIED_SETTINGS.environmentIdentificationMode,
       glassOpacity: DEFAULT_UNIFIED_SETTINGS.glassOpacity,

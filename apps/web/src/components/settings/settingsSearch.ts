@@ -533,6 +533,14 @@ export const SETTINGS_SEARCH_ITEMS = [
     searchTerms: [msg("composer usage quota limits button")],
   },
   {
+    id: "sidebar-footer-items",
+    title: msg("Sidebar footer entries"),
+    to: "/settings/general",
+    searchTerms: [
+      msg("sidebar bottom footer icons hide pull requests issues usage factory reviewing"),
+    ],
+  },
+  {
     id: "usage-bars-fill-used",
     title: msg("Usage bars show what is used"),
     to: "/settings/general",

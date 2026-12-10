@@ -156,6 +156,17 @@ export const DEFAULT_SNOOZE_PRESETS: ReadonlyArray<SnoozePresetSetting> = [
   { kind: "at", day: "monday", time: "09:00" },
 ];
 
+/** Which entries show in the sidebar footer. Settings always shows. */
+export const SidebarFooterItems = Schema.Struct({
+  pullRequests: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(true))),
+  reviewing: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(true))),
+  issues: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(true))),
+  usage: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(true))),
+  factory: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(true))),
+});
+export type SidebarFooterItems = typeof SidebarFooterItems.Type;
+const DEFAULT_SIDEBAR_FOOTER_ITEMS: SidebarFooterItems = Schema.decodeSync(SidebarFooterItems)({});
+
 export const MIN_GLASS_OPACITY = 40;
 export const MAX_GLASS_OPACITY = 100;
 export const GlassOpacity = Schema.Int.check(
@@ -678,6 +689,9 @@ export const ClientSettingsSchema = Schema.Struct({
   // work weekends.
   usagePaceIncludesWeekends: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(true))),
   composerUsageLimitsButton: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(true))),
+  sidebarFooterItems: SidebarFooterItems.pipe(
+    Schema.withDecodingDefault(Effect.succeed(DEFAULT_SIDEBAR_FOOTER_ITEMS)),
+  ),
   // Usage limit bars fill with the quota spent; off, they fill with what is left.
   usageBarsFillUsed: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(false))),
   // Opt-in TeX typesetting in rendered Markdown. Off keeps math parsing and
@@ -2396,6 +2410,7 @@ export const ClientSettingsPatch = Schema.Struct({
   wordWrap: Schema.optionalKey(Schema.Boolean),
   usagePaceIncludesWeekends: Schema.optionalKey(Schema.Boolean),
   composerUsageLimitsButton: Schema.optionalKey(Schema.Boolean),
+  sidebarFooterItems: Schema.optionalKey(SidebarFooterItems),
   usageBarsFillUsed: Schema.optionalKey(Schema.Boolean),
   mathRenderingEnabled: Schema.optionalKey(Schema.Boolean),
 });

@@ -25,6 +25,11 @@ export const BITSAFE_SETTING_LOCATIONS: Readonly<
     label: msg("General"),
     hash: "composer-usage-limits-button",
   },
+  "sidebar-footer-items": {
+    to: "/settings/general",
+    label: msg("General"),
+    hash: "sidebar-footer-items",
+  },
   "usage-bars-fill-used": {
     to: "/settings/general",
     label: msg("General"),

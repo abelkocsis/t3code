@@ -3,7 +3,7 @@ import { useSettingsScope } from "./SettingsScopeContext";
 import { useState } from "react";
 import { msg, useGT, useMessages } from "gt-react";
 import { DEFAULT_UNIFIED_SETTINGS } from "@t3tools/contracts/settings";
-import type { DailySummaryLearning, ReviewAutoPost } from "@t3tools/contracts";
+import type { DailySummaryLearning, ReviewAutoPost, SidebarFooterItems } from "@t3tools/contracts";
 import { Plus, X } from "lucide-react";
 import { Button } from "../ui/button";
 import { Input } from "../ui/input";
@@ -17,6 +17,14 @@ import { ScopedSwitch } from "./ScopedSwitch";
 import { OverlaySettings } from "./OverlaySettings";
 import { UpstreamReleaseSection } from "./UpstreamReleaseSection";
 import { QuickRepliesSettings } from "./QuickRepliesSettings";
+
+const SIDEBAR_FOOTER_ITEM_LABELS: ReadonlyArray<[keyof SidebarFooterItems, string]> = [
+  ["pullRequests", msg("Pull requests")],
+  ["reviewing", msg("Reviewing")],
+  ["issues", msg("Issues")],
+  ["usage", msg("Usage")],
+  ["factory", msg("Factory")],
+];
 
 /**
  * The prompt template is long, so it edits in a draft and commits on blur: a server round
@@ -183,6 +191,33 @@ export function BitSafeGeneralSettings({
                 }
                 aria-label={gt("Show Limits button")}
               />
+            }
+          />
+          <SettingsRow
+            {...setting("sidebar-footer-items")}
+            description={gt(
+              "Which entries show at the bottom of the sidebar. Settings always shows.",
+            )}
+            control={
+              <div className="flex flex-col gap-2">
+                {SIDEBAR_FOOTER_ITEM_LABELS.map(([key, label]) => (
+                  <label key={key} className="flex items-center justify-between gap-3 text-sm">
+                    <span>{m(label)}</span>
+                    <Switch
+                      checked={settings.sidebarFooterItems[key]}
+                      onCheckedChange={(checked) =>
+                        updateSettings({
+                          sidebarFooterItems: {
+                            ...settings.sidebarFooterItems,
+                            [key]: Boolean(checked),
+                          },
+                        })
+                      }
+                      aria-label={m(label)}
+                    />
+                  </label>
+                ))}
+              </div>
             }
           />
           <SettingsRow
