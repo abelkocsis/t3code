@@ -1,4 +1,3 @@
-import { ThreadId } from "./baseSchemas.ts";
 import {
   PullRequestCommentAssessment,
   PullRequestCommentAssessmentInput,
@@ -17,6 +16,7 @@ import {
   AgentToolsListError,
   AgentToolsListInput,
 } from "./agentTools.ts";
+import {
   ForkThreadSetFactoryInput,
   ForkThreadSetFolderInput,
   ForkThreadSetSlackThreadInput,

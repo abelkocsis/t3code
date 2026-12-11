@@ -259,7 +259,7 @@ export function buildThreadActionMenuItems(
       ? [
           {
             id: "folder" as const,
-            label: resolve(msg("Folder", { $context: "submenu: move the thread into a folder" })),
+            label: resolve(msg({ context: "submenu: move the thread into a folder" })`Folder`),
             icon: "folder",
             children: [
               ...state.folders.map((folder) => ({
@@ -483,7 +483,7 @@ export function buildThreadActionMenuItems(
     },
     {
       id: "export",
-      label: resolve(msg("Export", { $context: "submenu to save the thread as a file" })),
+      label: resolve(msg({ context: "submenu to save the thread as a file" })`Export`),
       icon: "download",
       children: [
         { id: "export-human", label: resolve(msg("For a human…")) },

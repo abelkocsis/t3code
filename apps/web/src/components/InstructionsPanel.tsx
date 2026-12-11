@@ -166,7 +166,7 @@ export function InstructionsPanel(props: InstructionsPanelProps) {
           input: { instanceId, contents: draft },
         });
         if (written._tag !== "Success") {
-          setSaveError(gt("The global file could not be saved."));
+          setSaveError(gt`The global file could not be saved.`);
           return;
         }
         await refreshGlobal(globalInput);
@@ -177,7 +177,7 @@ export function InstructionsPanel(props: InstructionsPanelProps) {
           input: { cwd: repoInput.input.cwd, relativePath: fileName, contents: draft },
         });
         if (written._tag !== "Success") {
-          setSaveError(gt("{fileName} could not be saved.", { fileName }));
+          setSaveError(gt`${{ fileName }} could not be saved.`);
           return;
         }
         await refreshRepo(repoInput);
@@ -196,7 +196,7 @@ export function InstructionsPanel(props: InstructionsPanelProps) {
         environmentId,
         input: { cwd: repoInput.input.cwd, relativePath: "AGENTS.md", allowMissing: true },
       });
-      if (agents._tag !== "Success") return gt("AGENTS.md could not be read.");
+      if (agents._tag !== "Success") return gt`AGENTS.md could not be read.`;
       const extra = (draft ?? file.contents)
         .split("\n")
         .filter((line) => line.trim() !== "@AGENTS.md")
@@ -212,20 +212,20 @@ export function InstructionsPanel(props: InstructionsPanelProps) {
           },
         });
         if (written._tag !== "Success")
-          return gt("AGENTS.md could not be saved. CLAUDE.md was left unchanged.");
+          return gt`AGENTS.md could not be saved. CLAUDE.md was left unchanged.`;
       }
       const written = await writeRepo({
         environmentId,
         input: { cwd: repoInput.input.cwd, relativePath: "CLAUDE.md", contents: "@AGENTS.md\n" },
       });
-      if (written._tag !== "Success") return gt("CLAUDE.md could not be saved.");
+      if (written._tag !== "Success") return gt`CLAUDE.md could not be saved.`;
       setDraft(null);
       await refreshRepo(repoInput);
       return null;
     };
     const failure = await run()
       .catch((error: unknown) =>
-        error instanceof Error ? error.message : gt("The instructions could not be updated."),
+        error instanceof Error ? error.message : gt`The instructions could not be updated.`,
       )
       .finally(() => setSaving(false));
     if (failure !== null) setSaveError(failure);
@@ -233,12 +233,12 @@ export function InstructionsPanel(props: InstructionsPanelProps) {
 
   const location =
     scope === "global"
-      ? gt("Every thread of this provider on this server.")
+      ? gt`Every thread of this provider on this server.`
       : worktreeBranch !== null
-        ? gt("This worktree only ({worktreeBranch}).", { worktreeBranch })
+        ? gt`This worktree only (${{ worktreeBranch }}).`
         : scope === "agents"
-          ? gt("This repository, for all agents")
-          : gt("This repository, for Claude agents only");
+          ? gt`This repository, for all agents`
+          : gt`This repository, for Claude agents only`;
 
   return (
     <div className="flex h-full min-w-0 flex-col">
@@ -350,14 +350,10 @@ export function InstructionsPanel(props: InstructionsPanelProps) {
           value={draft ?? file.contents}
           spellCheck={false}
           aria-label={
-            scope === "global"
-              ? gt("{fileName}, global", { fileName })
-              : gt("{fileName}, this repo", { fileName })
+            scope === "global" ? gt`${{ fileName }}, global` : gt`${{ fileName }}, this repo`
           }
           placeholder={
-            file.exists
-              ? undefined
-              : gt("No {fileName} yet. Write one and save to create it.", { fileName })
+            file.exists ? undefined : gt`No ${{ fileName }} yet. Write one and save to create it.`
           }
           onChange={(event) => setDraft(event.target.value)}
           onKeyDown={(event) => {

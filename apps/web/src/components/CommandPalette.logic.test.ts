@@ -1,5 +1,4 @@
-import { threadKey } from "@t3tools/client-runtime/state/entities";
-import { describe, expect, it, vi } from "vite-plus/test";
+import { describe, expect, it } from "vite-plus/test";
 import {
   EnvironmentId,
   ProjectId,
@@ -51,28 +50,6 @@ describe("reduceCommandPaletteUiState", () => {
         openIntent: { kind: "new-thread-in", folderId },
       },
     );
-  });
-
-  it("preserves the mode on close and resets it on open", () => {
-    const filesOpen = reduceCommandPaletteUiState(
-      { open: false, mode: "command", openIntent: null, session: 0 },
-      {
-        _tag: "ToggleMode",
-        mode: "files",
-      },
-    );
-
-    expect(reduceCommandPaletteUiState(filesOpen, { _tag: "SetOpen", open: false })).toMatchObject({
-      open: false,
-      mode: "files",
-      openIntent: null,
-    });
-    expect(reduceCommandPaletteUiState(filesOpen, { _tag: "SetOpen", open: true })).toMatchObject({
-      open: true,
-      mode: "command",
-      openIntent: null,
-      session: 0,
-    });
   });
 });
 

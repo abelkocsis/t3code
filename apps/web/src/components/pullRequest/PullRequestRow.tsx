@@ -290,13 +290,13 @@ function ReviewPickButton({ url, number }: { url: string; number: number }) {
           aria-pressed={picked}
           aria-label={
             picked
-              ? gt("Remove #{number} from the review picks", { number })
-              : gt("Pick #{number} for review", { number })
+              ? gt`Remove #${{ number }} from the review picks`
+              : gt`Pick #${{ number }} for review`
           }
           onClick={() => toggle(url)}
         />
       }
-      label={picked ? gt("Picked for review") : gt("Pick for review")}
+      label={picked ? gt`Picked for review` : gt`Pick for review`}
     >
       <EyeIcon aria-hidden className="size-3.5" />
     </SharedTooltipTrigger>

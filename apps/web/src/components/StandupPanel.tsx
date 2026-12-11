@@ -194,7 +194,7 @@ export function StandupPanel({ environmentId }: { environmentId: EnvironmentId |
         <Button
           variant="ghost"
           size="icon-sm"
-          aria-label={gt("Previous day")}
+          aria-label={gt`Previous day`}
           disabled={day === null}
           onClick={() => day !== null && standup.showDay(shiftDay(day, -1))}
         >
@@ -204,13 +204,13 @@ export function StandupPanel({ environmentId }: { environmentId: EnvironmentId |
           {day !== null
             ? formatDayLabel(day)
             : isLoading
-              ? gt("Finding the last day with work...")
-              : gt("No work recorded yet")}
+              ? gt`Finding the last day with work...`
+              : gt`No work recorded yet`}
         </span>
         <Button
           variant="ghost"
           size="icon-sm"
-          aria-label={gt("Next day")}
+          aria-label={gt`Next day`}
           disabled={day === null}
           onClick={() => day !== null && standup.showDay(shiftDay(day, 1))}
         >
@@ -221,7 +221,7 @@ export function StandupPanel({ environmentId }: { environmentId: EnvironmentId |
             <Button
               variant="ghost"
               size="icon-sm"
-              aria-label={gt("Regenerate the summary")}
+              aria-label={gt`Regenerate the summary`}
               disabled={day === null || isGenerating || !hasWork}
               onClick={() => void generate()}
             >
@@ -238,7 +238,7 @@ export function StandupPanel({ environmentId }: { environmentId: EnvironmentId |
             <Button
               variant="ghost"
               size="icon-sm"
-              aria-label={gt("Learn from my edits")}
+              aria-label={gt`Learn from my edits`}
               disabled={!canLearn}
               onClick={() => void openLearn()}
             >
@@ -247,8 +247,8 @@ export function StandupPanel({ environmentId }: { environmentId: EnvironmentId |
           </TooltipTrigger>
           <TooltipPopup side="bottom">
             {canLearn || standup.isLearning
-              ? gt("Learn from my edits")
-              : gt("Edit, drop or add a bullet first")}
+              ? gt`Learn from my edits`
+              : gt`Edit, drop or add a bullet first`}
           </TooltipPopup>
         </Tooltip>
       </div>
@@ -361,7 +361,7 @@ export function StandupPanel({ environmentId }: { environmentId: EnvironmentId |
           }}
         >
           <ToggleGroup
-            aria-label={gt("What the box does")}
+            aria-label={gt`What the box does`}
             value={[inputMode]}
             onValueChange={(next) => {
               const value = next[0];
@@ -370,11 +370,11 @@ export function StandupPanel({ environmentId }: { environmentId: EnvironmentId |
               draftInputRef.current?.focus();
             }}
           >
-            <Toggle value="add" aria-label={gt("Add a bullet")}>
+            <Toggle value="add" aria-label={gt`Add a bullet`}>
               <Plus className="size-3.5" />
               <T>Add</T>
             </Toggle>
-            <Toggle value="ask" aria-label={gt("Ask or instruct the model")}>
+            <Toggle value="ask" aria-label={gt`Ask or instruct the model`}>
               <Bot className="size-3.5" />
               <T>AI</T>
             </Toggle>
@@ -385,8 +385,8 @@ export function StandupPanel({ environmentId }: { environmentId: EnvironmentId |
             className="min-w-0 flex-1"
             placeholder={
               inputMode === "add"
-                ? gt("Add something the summary missed")
-                : gt("Ask about the day, or change the list")
+                ? gt`Add something the summary missed`
+                : gt`Ask about the day, or change the list`
             }
             disabled={inputMode === "ask" && (summary === null || standup.isInstructing)}
             value={draft}
@@ -396,7 +396,7 @@ export function StandupPanel({ environmentId }: { environmentId: EnvironmentId |
             type="submit"
             variant="ghost"
             size="icon-sm"
-            aria-label={inputMode === "add" ? gt("Add this item") : gt("Send to the model")}
+            aria-label={inputMode === "add" ? gt`Add this item` : gt`Send to the model`}
             disabled={inputMode === "ask" && (summary === null || standup.isInstructing)}
           >
             {inputMode === "add" ? <Plus className="size-4" /> : <Bot className="size-4" />}
@@ -405,10 +405,8 @@ export function StandupPanel({ environmentId }: { environmentId: EnvironmentId |
         <Button variant="default" size="sm" disabled={keptCount === 0} onClick={() => void copy()}>
           <Copy className="size-4" />
           {copied
-            ? gt("Copied")
-            : gt("{count, plural, one {Copy {count} bullet} other {Copy {count} bullets}}", {
-                count: keptCount,
-              })}
+            ? gt`Copied`
+            : gt`{count, plural, one {Copy ${{ count: keptCount }} bullet} other {Copy ${{ count: keptCount }} bullets}}`}
         </Button>
       </div>
 
@@ -453,10 +451,8 @@ function LearnDialog({
           </DialogTitle>
           <DialogDescription>
             {proposals !== null && proposals.length === 0
-              ? gt("The edits on this day show nothing that would apply on another day.")
-              : gt(
-                  "Keep the rules that match how you want every summary written. They go to Settings, under the daily summary prompt.",
-                )}
+              ? gt`The edits on this day show nothing that would apply on another day.`
+              : gt`Keep the rules that match how you want every summary written. They go to Settings, under the daily summary prompt.`}
           </DialogDescription>
         </DialogHeader>
         {proposals !== null && proposals.length > 0 ? (
@@ -481,7 +477,7 @@ function LearnDialog({
                     <span className="flex min-w-0 flex-1 flex-col gap-1">
                       <Input
                         size="sm"
-                        aria-label={gt("Rule text")}
+                        aria-label={gt`Rule text`}
                         value={row.text}
                         onChange={(event) =>
                           setRows((current) =>
@@ -516,9 +512,7 @@ function LearnDialog({
               disabled={selected.length === 0}
               onClick={() => void onSave(selected.map((row) => row.text.trim()))}
             >
-              {gt("{count, plural, one {Save {count} rule} other {Save {count} rules}}", {
-                count: selected.length,
-              })}
+              {gt`{count, plural, one {Save ${{ count: selected.length }} rule} other {Save ${{ count: selected.length }} rules}}`}
             </Button>
           ) : null}
         </DialogFooter>
@@ -569,7 +563,7 @@ function StandupItemRow({
           "group-hover:opacity-100 focus-visible:opacity-100",
           isDragging && "cursor-grabbing opacity-100",
         )}
-        aria-label={gt("Reorder this item")}
+        aria-label={gt`Reorder this item`}
         {...attributes}
         {...listeners}
       >
@@ -584,7 +578,7 @@ function StandupItemRow({
           autoFocus
           rows={1}
           className="field-sizing-content min-w-0 flex-1 resize-none rounded-md border bg-transparent px-1 py-0.5 text-sm leading-relaxed outline-none focus-visible:ring-1 focus-visible:ring-inset"
-          aria-label={gt("Edit this item")}
+          aria-label={gt`Edit this item`}
           value={editing}
           onChange={(event) => setEditing(event.target.value)}
           onBlur={commit}
@@ -618,7 +612,7 @@ function StandupItemRow({
         <Button
           variant="ghost"
           size="icon-sm"
-          aria-label={gt("Edit this item")}
+          aria-label={gt`Edit this item`}
           onClick={() => setEditing(item.text)}
         >
           <Pencil className="size-3.5" />
@@ -633,7 +627,7 @@ function StandupItemRow({
         <Button
           variant="ghost"
           size="icon-sm"
-          aria-label={item.excluded ? gt("Put this item back") : gt("Leave this item out")}
+          aria-label={item.excluded ? gt`Put this item back` : gt`Leave this item out`}
           onClick={onToggle}
         >
           {item.excluded ? <Undo2 className="size-3.5" /> : <X className="size-3.5" />}

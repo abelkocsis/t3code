@@ -264,7 +264,7 @@ export function ReviewingPage() {
       folderId,
     });
     if (result._tag === "Failure") {
-      toastManager.add({ type: "error", title: gt("Could not move the review into the folder") });
+      toastManager.add({ type: "error", title: gt`Could not move the review into the folder` });
     }
   };
   const [draggingKey, setDraggingKey] = useState<string | null>(null);
@@ -364,7 +364,7 @@ export function ReviewingPage() {
       <div className="flex min-h-0 min-w-0 flex-1 flex-col bg-background text-foreground">
         <WorkspacePageHeader electron={isElectron}>
           <div className="flex w-full min-w-0 items-center gap-3">
-            <WorkspaceBreadcrumb ariaLabel={gt("Reviewing breadcrumb")} className="min-w-0 flex-1">
+            <WorkspaceBreadcrumb ariaLabel={gt`Reviewing breadcrumb`} className="min-w-0 flex-1">
               <WorkspaceBreadcrumbItem current>
                 <h1>
                   <T>Reviewing</T>
@@ -521,18 +521,18 @@ function FolderNameDialog({
       <AlertDialogPopup>
         <AlertDialogHeader>
           <AlertDialogTitle>
-            {request?.mode === "rename" ? gt("Rename folder") : gt("New folder")}
+            {request?.mode === "rename" ? gt`Rename folder` : gt`New folder`}
           </AlertDialogTitle>
           <AlertDialogDescription>
             {request?.mode === "rename"
-              ? gt("The reviews inside keep their place.")
-              : gt("Group reviews under one heading.")}
+              ? gt`The reviews inside keep their place.`
+              : gt`Group reviews under one heading.`}
           </AlertDialogDescription>
         </AlertDialogHeader>
         <Input
           autoFocus
           value={name}
-          aria-label={gt("Folder name")}
+          aria-label={gt`Folder name`}
           aria-invalid={taken}
           onChange={(event) => setName(event.target.value)}
           onKeyDown={(event) => {
@@ -549,7 +549,7 @@ function FolderNameDialog({
             <T>Cancel</T>
           </AlertDialogClose>
           <Button size="sm" disabled={!canSubmit} onClick={submit}>
-            {request?.mode === "rename" ? gt("Rename") : gt("Create")}
+            {request?.mode === "rename" ? gt`Rename` : gt`Create`}
           </Button>
         </AlertDialogFooter>
       </AlertDialogPopup>
@@ -610,7 +610,7 @@ function FolderSection({
           <span className="truncate">{name}</span>
           <span className="text-muted-foreground tabular-nums">{tasks.length}</span>
           {waiting > 0 ? (
-            <Badge variant="warning" aria-label={gt("{waiting} waiting on you", { waiting })}>
+            <Badge variant="warning" aria-label={gt`${{ waiting }} waiting on you`}>
               {waiting}
             </Badge>
           ) : null}
@@ -619,7 +619,7 @@ function FolderSection({
           <Button
             size="icon-sm"
             variant="ghost"
-            aria-label={gt("Move folder up")}
+            aria-label={gt`Move folder up`}
             disabled={!canMoveUp}
             onClick={() => onMove("up")}
           >
@@ -628,25 +628,20 @@ function FolderSection({
           <Button
             size="icon-sm"
             variant="ghost"
-            aria-label={gt("Move folder down")}
+            aria-label={gt`Move folder down`}
             disabled={!canMoveDown}
             onClick={() => onMove("down")}
           >
             <ArrowDownIcon aria-hidden className="size-3.5" />
           </Button>
-          <Button
-            size="icon-sm"
-            variant="ghost"
-            aria-label={gt("Rename folder")}
-            onClick={onRename}
-          >
+          <Button size="icon-sm" variant="ghost" aria-label={gt`Rename folder`} onClick={onRename}>
             <PencilIcon aria-hidden className="size-3.5" />
           </Button>
           <Button
             size="icon-sm"
             variant="ghost"
-            aria-label={gt("Delete folder")}
-            title={gt("The reviews inside move below the folders.")}
+            aria-label={gt`Delete folder`}
+            title={gt`The reviews inside move below the folders.`}
             onClick={onDelete}
           >
             <Trash2Icon aria-hidden className="size-3.5" />
@@ -707,7 +702,7 @@ function ReviewRow({
     m(KIND_LABELS[kind]),
     project && project.isScratch !== true ? project.title : null,
     task.pullRequest ? `#${task.pullRequest.number}` : null,
-    author ? gt("by {author}", { author }) : null,
+    author ? gt`by ${{ author }}` : null,
     task.factory.summary,
   ].filter((part): part is string => part !== null && part.length > 0);
 
@@ -760,7 +755,7 @@ function ReviewRow({
           "group-hover:opacity-100 focus-visible:opacity-100",
           isDragging && "cursor-grabbing opacity-100",
         )}
-        aria-label={gt("Reorder this review")}
+        aria-label={gt`Reorder this review`}
         onClick={(event) => event.stopPropagation()}
         {...attributes}
         {...listeners}
@@ -784,12 +779,12 @@ function ReviewRow({
       ) : null}
       {findings.length > 0 ? (
         <span className="shrink-0 text-xs text-muted-foreground tabular-nums">
-          {gt("{open} of {total} findings open", { open, total: findings.length })}
+          {gt`${{ open }} of ${{ total: findings.length }} findings open`}
         </span>
       ) : null}
       <span
         className="shrink-0 text-xs text-muted-foreground tabular-nums"
-        aria-label={gt("Time in this stage")}
+        aria-label={gt`Time in this stage`}
       >
         {formatElapsed(task.factory.updatedAt, now)}
       </span>
@@ -797,21 +792,21 @@ function ReviewRow({
         {task.factory.phase === "done" &&
         task.pullRequest?.snapshot?.state === "open" &&
         task.pullRequest.snapshot.reviewDecision === "approved"
-          ? gt("Approved")
+          ? gt`Approved`
           : m(reviewPhaseLabel(task.factory.phase))}
       </Badge>
       {checks ? (
         <Badge variant={checks === "failing" ? "error" : "info"}>
-          {checks === "failing" ? gt("CI failing") : gt("CI running")}
+          {checks === "failing" ? gt`CI failing` : gt`CI running`}
         </Badge>
       ) : null}
       <Badge variant={STATE_BADGE[task.state]}>
         {task.state === "idle" && task.factory.phase === "under-review"
-          ? gt("Waiting on author")
+          ? gt`Waiting on author`
           : task.state === "idle" && task.factory.phase === "done"
-            ? gt("Waiting for merge")
+            ? gt`Waiting for merge`
             : task.state === "idle" && checks === "pending"
-              ? gt("Waiting on CI")
+              ? gt`Waiting on CI`
               : m(factoryTaskStateLabel(task))}
       </Badge>
       <div
@@ -826,9 +821,7 @@ function ReviewRow({
                 <Button
                   size="icon-sm"
                   variant="ghost"
-                  aria-label={gt("Open pull request #{number}", {
-                    number: task.pullRequest.number,
-                  })}
+                  aria-label={gt`Open pull request #${{ number: task.pullRequest.number }}`}
                   onClick={openPullRequest}
                 />
               }
@@ -848,7 +841,7 @@ function ReviewRow({
               <Button
                 size="icon-sm"
                 variant="ghost"
-                aria-label={gt("Open as thread")}
+                aria-label={gt`Open as thread`}
                 onClick={onOpen}
               />
             }
@@ -887,26 +880,24 @@ function ReviewMenu({
     if (result._tag === "Failure") {
       toastManager.add({
         type: "error",
-        title: gt("Could not archive the review"),
-        description: gt("Stop the running turn first."),
+        title: gt`Could not archive the review`,
+        description: gt`Stop the running turn first.`,
       });
     }
   };
   const setPhase = async (phase: "under-review" | "human-gate") => {
     const result = await update({ ...task.factory, phase, updatedAt: new Date().toISOString() });
-    report(result._tag === "Success", gt("Could not change the review stage"));
+    report(result._tag === "Success", gt`Could not change the review stage`);
   };
   const fileIn = async (folderId: string | null) => {
     if ((task.factory.folderId ?? null) === folderId) return;
     const result = await update({ ...task.factory, folderId });
-    report(result._tag === "Success", gt("Could not move the review into the folder"));
+    report(result._tag === "Success", gt`Could not move the review into the folder`);
   };
 
   return (
     <Menu>
-      <MenuTrigger
-        render={<Button size="icon-sm" variant="ghost" aria-label={gt("More actions")} />}
-      >
+      <MenuTrigger render={<Button size="icon-sm" variant="ghost" aria-label={gt`More actions`} />}>
         <EllipsisIcon aria-hidden className="size-4" />
       </MenuTrigger>
       <MenuPopup align="end">
@@ -954,7 +945,7 @@ function ReviewMenu({
           checked={task.factory.showInSidebar === true}
           onCheckedChange={(checked) => {
             void update({ ...task.factory, showInSidebar: checked === true }).then((result) =>
-              report(result._tag === "Success", gt("Could not change the sidebar setting")),
+              report(result._tag === "Success", gt`Could not change the sidebar setting`),
             );
           }}
         >
@@ -1031,7 +1022,7 @@ function FindingsPanel({ task }: { task: FactoryTask }) {
         title: failure,
         description: readableFailure(
           squashAtomCommandFailure(result),
-          gt("Try again from the thread."),
+          gt`Try again from the thread.`,
         ),
       });
       return false;
@@ -1054,13 +1045,13 @@ function FindingsPanel({ task }: { task: FactoryTask }) {
 
   const postFindings = async () => {
     if (ticked.length === 0 || busy) return;
-    const sent = await send(buildPostFindingsMessage(ticked), gt("Could not send the findings"));
+    const sent = await send(buildPostFindingsMessage(ticked), gt`Could not send the findings`);
     if (!sent) return;
     await storeFindings(
       findings.map((finding) =>
         isOpen(finding) && checked.has(finding.text) ? { ...finding, posted: true } : finding,
       ),
-      gt("Could not mark the findings as posted"),
+      gt`Could not mark the findings as posted`,
     );
     setChecked(new Set());
   };
@@ -1074,12 +1065,12 @@ function FindingsPanel({ task }: { task: FactoryTask }) {
             : { ...candidate, dismissed: false }
           : candidate,
       ),
-      gt("Could not change the finding"),
+      gt`Could not change the finding`,
     );
   };
   const approve = async () => {
     if (busy) return;
-    const sent = await send(buildApproveMessage(findings), gt("Could not send the approval"));
+    const sent = await send(buildApproveMessage(findings), gt`Could not send the approval`);
     if (!sent) return;
     await storeFindings(
       findings.map((finding) =>
@@ -1087,7 +1078,7 @@ function FindingsPanel({ task }: { task: FactoryTask }) {
           ? { ...finding, accepted: true, disputed: false }
           : finding,
       ),
-      gt("Could not mark the findings as accepted"),
+      gt`Could not mark the findings as accepted`,
     );
   };
   // Accepting a pushback closes its review thread on the host; reopening only changes the list.
@@ -1097,27 +1088,27 @@ function FindingsPanel({ task }: { task: FactoryTask }) {
       findings.map((candidate) =>
         candidate.text === finding.text ? { ...candidate, accepted, disputed: false } : candidate,
       ),
-      gt("Could not change the finding"),
+      gt`Could not change the finding`,
     );
     if (stored && accepted) {
-      await send(buildReviewAcceptMessage([finding]), gt("Could not close the review thread"));
+      await send(buildReviewAcceptMessage([finding]), gt`Could not close the review thread`);
     }
   };
   const merge = async () => {
     if (busy) return;
-    await send(MERGE_MESSAGE, gt("Could not send the merge"));
+    await send(MERGE_MESSAGE, gt`Could not send the merge`);
   };
   const recheck = async () => {
     if (busy) return;
     await send(
       buildReviewRecheckMessage(findings.filter(isReviewFindingWithAuthor)),
-      gt("Could not send the re-check"),
+      gt`Could not send the re-check`,
     );
   };
   const sendReply = async () => {
     const text = reply.trim();
     if (text.length === 0 || busy) return;
-    if (await send(text, gt("Could not send the reply"))) setReply("");
+    if (await send(text, gt`Could not send the reply`)) setReply("");
   };
   const openThread = () =>
     void navigate({ to: "/$environmentId/$threadId", params: buildThreadRouteParams(ref) });
@@ -1150,7 +1141,7 @@ function FindingsPanel({ task }: { task: FactoryTask }) {
         <ReportSummary report={report} />
       ) : (
         <p className="text-sm text-muted-foreground">
-          {working ? gt("The agent is reviewing.") : gt("No report yet.")}
+          {working ? gt`The agent is reviewing.` : gt`No report yet.`}
         </p>
       )}
 
@@ -1158,7 +1149,7 @@ function FindingsPanel({ task }: { task: FactoryTask }) {
         <div className="flex flex-col gap-2">
           <div className="flex items-center justify-between gap-2">
             <h3 className="text-xs font-medium text-muted-foreground">
-              {gt("{open} of {total} findings open", { open: openCount, total: findings.length })}
+              {gt`${{ open: openCount }} of ${{ total: findings.length }} findings open`}
             </h3>
             <Button
               size="xs"
@@ -1187,7 +1178,7 @@ function FindingsPanel({ task }: { task: FactoryTask }) {
                   )}
                 >
                   <Checkbox
-                    aria-label={gt("Post this finding")}
+                    aria-label={gt`Post this finding`}
                     className="mt-0.5"
                     checked={finding.posted === true || checked.has(finding.text)}
                     disabled={!open || busy}
@@ -1235,13 +1226,13 @@ function FindingsPanel({ task }: { task: FactoryTask }) {
                             target="_blank"
                             rel="noopener noreferrer"
                             className="inline-flex items-center gap-0.5 font-sans hover:text-foreground"
-                            aria-label={gt("Open the review comment")}
+                            aria-label={gt`Open the review comment`}
                             onContextMenu={(event) => {
                               event.preventDefault();
                               event.stopPropagation();
                               void showPullRequestLinkContextMenu({
                                 url: finding.url ?? "",
-                                openLabel: gt("Open on GitHub"),
+                                openLabel: gt`Open on GitHub`,
                                 position: { x: event.clientX, y: event.clientY },
                                 source: contextMenuSourceOf(event),
                               });
@@ -1265,7 +1256,7 @@ function FindingsPanel({ task }: { task: FactoryTask }) {
                         size="icon-sm"
                         variant="ghost"
                         aria-expanded={shown}
-                        aria-label={shown ? gt("Hide detail") : gt("Show detail")}
+                        aria-label={shown ? gt`Hide detail` : gt`Show detail`}
                         onClick={() => expand(finding.text, !shown)}
                       >
                         {shown ? (
@@ -1280,7 +1271,7 @@ function FindingsPanel({ task }: { task: FactoryTask }) {
                         <Button
                           size="icon-sm"
                           variant="ghost"
-                          aria-label={gt("Reopen finding")}
+                          aria-label={gt`Reopen finding`}
                           disabled={busy}
                           onClick={() => void accept(finding, false)}
                         >
@@ -1290,7 +1281,7 @@ function FindingsPanel({ task }: { task: FactoryTask }) {
                         <Button
                           size="icon-sm"
                           variant="ghost"
-                          aria-label={gt("Accept the pushback")}
+                          aria-label={gt`Accept the pushback`}
                           disabled={busy}
                           onClick={() => void accept(finding, true)}
                         >
@@ -1301,7 +1292,7 @@ function FindingsPanel({ task }: { task: FactoryTask }) {
                       <Button
                         size="icon-sm"
                         variant="ghost"
-                        aria-label={gt("Restore finding")}
+                        aria-label={gt`Restore finding`}
                         disabled={busy}
                         onClick={() => dismiss(finding, false)}
                       >
@@ -1311,7 +1302,7 @@ function FindingsPanel({ task }: { task: FactoryTask }) {
                       <Button
                         size="icon-sm"
                         variant="ghost"
-                        aria-label={gt("Dismiss finding")}
+                        aria-label={gt`Dismiss finding`}
                         disabled={busy}
                         onClick={() => dismiss(finding, true)}
                       >
@@ -1352,12 +1343,7 @@ function FindingsPanel({ task }: { task: FactoryTask }) {
           disabled={busy || ticked.length === 0}
           onClick={() => void postFindings()}
         >
-          {gt(
-            "{count, plural, =0 {Post findings} one {Post {count} finding} other {Post {count} findings}}",
-            {
-              count: ticked.length,
-            },
-          )}
+          {gt`{count, plural, =0 {Post findings} one {Post ${{ count: ticked.length }} finding} other {Post ${{ count: ticked.length }} findings}}`}
         </Button>
         {readyToMerge ? (
           <Button
@@ -1387,7 +1373,7 @@ function FindingsPanel({ task }: { task: FactoryTask }) {
           {latestReply ? (
             <div className="flex flex-col gap-1">
               <p className="text-xs font-medium text-muted-foreground">
-                {working ? gt("Agent is working. Last reply:") : gt("Last reply from the agent:")}
+                {working ? gt`Agent is working. Last reply:` : gt`Last reply from the agent:`}
               </p>
               <p className="line-clamp-6 whitespace-pre-wrap text-sm">{latestReply.text}</p>
             </div>
@@ -1402,7 +1388,7 @@ function FindingsPanel({ task }: { task: FactoryTask }) {
                 void sendReply();
               }
             }}
-            placeholder={gt("Reply to the agent. Enter sends, Shift+Enter adds a line.")}
+            placeholder={gt`Reply to the agent. Enter sends, Shift+Enter adds a line.`}
             rows={2}
             disabled={busy}
           />
@@ -1412,7 +1398,7 @@ function FindingsPanel({ task }: { task: FactoryTask }) {
               disabled={busy || reply.trim().length === 0}
               onClick={() => void sendReply()}
             >
-              {busy ? gt("Sending...") : gt("Send")}
+              {busy ? gt`Sending...` : gt`Send`}
             </Button>
           </div>
         </div>
@@ -1428,16 +1414,10 @@ function FindingsPanel({ task }: { task: FactoryTask }) {
             </AlertDialogTitle>
             <AlertDialogDescription>
               {checks === "failing"
-                ? gt(
-                    "CI is failing on this pull request. The agent still approves it on the host under your account and answers the Slack thread when there is one.",
-                  )
+                ? gt`CI is failing on this pull request. The agent still approves it on the host under your account and answers the Slack thread when there is one.`
                 : checks === "pending"
-                  ? gt(
-                      "CI is still running on this pull request. The agent still approves it on the host under your account and answers the Slack thread when there is one.",
-                    )
-                  : gt(
-                      "Findings are still open or with the author. The agent still approves it on the host under your account and answers the Slack thread when there is one.",
-                    )}
+                  ? gt`CI is still running on this pull request. The agent still approves it on the host under your account and answers the Slack thread when there is one.`
+                  : gt`Findings are still open or with the author. The agent still approves it on the host under your account and answers the Slack thread when there is one.`}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
@@ -1452,7 +1432,7 @@ function FindingsPanel({ task }: { task: FactoryTask }) {
                 void approve();
               }}
             >
-              {checks === null ? gt("Approve") : gt("Approve anyway")}
+              {checks === null ? gt`Approve` : gt`Approve anyway`}
             </Button>
           </AlertDialogFooter>
         </AlertDialogPopup>
@@ -1467,10 +1447,7 @@ function FindingsPanel({ task }: { task: FactoryTask }) {
               <T>Merge the pull request?</T>
             </AlertDialogTitle>
             <AlertDialogDescription>
-              {gt(
-                "The agent merges {title} into the base branch on the host under your account. This cannot be undone. The author usually merges; only continue when that is your job here.",
-                { title: task.pullRequest?.snapshot?.title ?? gt("the pull request") },
-              )}
+              {gt`The agent merges ${{ title: task.pullRequest?.snapshot?.title ?? gt`the pull request` }} into the base branch on the host under your account. This cannot be undone. The author usually merges; only continue when that is your job here.`}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
@@ -1581,7 +1558,7 @@ function ReportSummary({ report }: { report: FactoryReviewReport }) {
               </div>
             );
           })}
-          <span className="sr-only">{gt("Report sections")}</span>
+          <span className="sr-only">{gt`Report sections`}</span>
         </div>
       ) : null}
     </div>
@@ -1645,9 +1622,7 @@ function StartReviewForm() {
     setText("");
     toastManager.add({
       type: "success",
-      title: gt("{count, plural, one {Review started} other {# reviews started}}", {
-        count: started,
-      }),
+      title: gt`{count, plural, one {Review started} other {# reviews started}}`,
     });
   };
 
@@ -1659,13 +1634,13 @@ function StartReviewForm() {
       <Textarea
         value={text}
         onChange={(event) => setText(event.target.value)}
-        placeholder={gt("Pull request URL or Slack message link, one per line")}
+        placeholder={gt`Pull request URL or Slack message link, one per line`}
         rows={2}
         disabled={starting}
       />
       <div className="flex flex-wrap items-center gap-2">
         <ToggleGroup
-          aria-label={gt("Review kind")}
+          aria-label={gt`Review kind`}
           value={[kind]}
           onValueChange={(next) => {
             const value = next[0];
@@ -1700,7 +1675,7 @@ function StartReviewForm() {
           onClick={() => void start()}
         >
           <PlayIcon aria-hidden className="size-3.5" />
-          {starting ? gt("Starting...") : gt("Go")}
+          {starting ? gt`Starting...` : gt`Go`}
         </Button>
       </div>
     </section>

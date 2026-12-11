@@ -448,11 +448,11 @@ export const ChatHeader = memo(function ChatHeader({
                   href={slackThread.url}
                   target="_blank"
                   rel="noreferrer"
-                  aria-label={gt("Open the linked Slack thread")}
+                  aria-label={gt`Open the linked Slack thread`}
                   className="inline-flex shrink-0 items-center rounded-sm text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
                 />
               }
-              label={gt("Linked Slack thread")}
+              label={gt`Linked Slack thread`}
               side="top"
             >
               <HashIcon aria-hidden className="size-3.5" />

@@ -37,8 +37,8 @@ export function ComposerLimitsButton({
     ? "var(--color-error)"
     : "color-mix(in oklab, var(--color-muted-foreground) 72%, transparent)";
   const label = fillUsed
-    ? gt("{label}: {used}% used", { label: window.label, used: 100 - remaining })
-    : gt("{label}: {remaining}% left", { label: window.label, remaining });
+    ? gt`${{ label: window.label }}: ${{ used: 100 - remaining }}% used`
+    : gt`${{ label: window.label }}: ${{ remaining }}% left`;
   return (
     <Button
       type="button"

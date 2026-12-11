@@ -779,6 +779,7 @@ function PreviewSidebar(props: { layout: SidebarRowLayout }) {
           >
             {threads.map((sample) => (
               <SidebarThreadRow
+                factory={null}
                 key={sample.thread.id}
                 preview
                 thread={sample.thread}

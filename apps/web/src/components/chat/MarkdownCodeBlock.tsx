@@ -246,14 +246,14 @@ export function MarkdownCodeBlock({
           ) : null}
           {canRun ? (
             <SharedTooltipTrigger
-              label={gt("Paste into terminal")}
+              label={gt`Paste into terminal`}
               render={
                 <Button
                   type="button"
                   variant="ghost-muted"
                   size="icon-xs"
                   onClick={() => onRunShellCommand(command)}
-                  aria-label={gt("Paste into terminal")}
+                  aria-label={gt`Paste into terminal`}
                 />
               }
             >

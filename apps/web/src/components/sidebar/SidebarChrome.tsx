@@ -266,15 +266,15 @@ function SidebarFactoryItem({ onClick }: { onClick: () => void }) {
   return (
     <SidebarUtilityItem
       icon={<FactoryIcon />}
-      label={gt("Factory")}
+      label={gt`Factory`}
       onClick={onClick}
       badge={waiting > 0}
       {...(waiting > 0
         ? {
             badgeLabel:
               waiting === 1
-                ? gt("Factory. 1 task waits on you")
-                : gt("Factory. {count} tasks wait on you", { count: waiting }),
+                ? gt`Factory. 1 task waits on you`
+                : gt`Factory. ${{ count: waiting }} tasks wait on you`,
           }
         : {})}
     />
@@ -292,15 +292,15 @@ function SidebarReviewingItem({ onClick }: { onClick: () => void }) {
   return (
     <SidebarUtilityItem
       icon={<EyeIcon />}
-      label={gt("Reviewing")}
+      label={gt`Reviewing`}
       onClick={onClick}
       badge={waiting > 0}
       {...(waiting > 0
         ? {
             badgeLabel:
               waiting === 1
-                ? gt("Reviewing. 1 review waits on you")
-                : gt("Reviewing. {count} reviews wait on you", { count: waiting }),
+                ? gt`Reviewing. 1 review waits on you`
+                : gt`Reviewing. ${{ count: waiting }} reviews wait on you`,
           }
         : {})}
     />
@@ -383,13 +383,13 @@ const SidebarUtilityMenu = memo(function SidebarUtilityMenu() {
             badge={upstreamRelease?.isBehind === true}
             {...(upstreamRelease?.isBehind === true
               ? {
-                  badgeLabel: gt("Settings. Upstream {tag} is out", {
-                    tag: upstreamRelease.latest.tag,
-                  }),
+                  badgeLabel: gt`Settings. Upstream ${{ tag: upstreamRelease.latest.tag }} is out`,
                 }
               : {})}
           />
-          {pullRequestsSupported && footerItems.pullRequests && !hiddenEntries.includes("pullRequests") ? (
+          {pullRequestsSupported &&
+          footerItems.pullRequests &&
+          !hiddenEntries.includes("pullRequests") ? (
             <SidebarUtilityItem
               icon={<PullRequestGlyph.pullRequest />}
               label={gt`Pull requests`}

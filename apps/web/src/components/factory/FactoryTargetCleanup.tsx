@@ -51,10 +51,10 @@ function CleanupAction({
   const size = `${(bytes / 1024 ** 3).toFixed(2)} GB`;
   const label =
     scope === "completed"
-      ? gt("Clean completed targets (~{size})", { size })
+      ? gt`Clean completed targets (~${{ size }})`
       : scope === "all"
-        ? gt("Clean all targets (~{size})", { size })
-        : gt("Delete target folder (~{size})", { size });
+        ? gt`Clean all targets (~${{ size }})`
+        : gt`Delete target folder (~${{ size }})`;
   const run = async () => {
     setBusy(true);
     const result = await clean({

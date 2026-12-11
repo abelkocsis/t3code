@@ -4,6 +4,7 @@ import { assert, describe, it } from "@effect/vitest";
 import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
+import * as Layer from "effect/Layer";
 import * as Path from "effect/Path";
 import * as HostProcess from "@t3tools/shared/HostProcess";
 import { autoUpdater, DebUpdater } from "electron-updater";
@@ -121,7 +122,7 @@ describe.skipIf(HostProcess.Platform.defaultValue() !== "linux")(
           `-i ${path.join(dir, "t3-code_1.0.1_amd64.deb")}`,
         );
         assert.strictEqual(electronApp.relaunches, 1);
-      }).pipe(Effect.provide([ElectronUpdater.layer, NodeServices.layer])),
+      }).pipe(Effect.provide(ElectronUpdater.layer.pipe(Layer.provideMerge(NodeServices.layer)))),
     );
   },
 );

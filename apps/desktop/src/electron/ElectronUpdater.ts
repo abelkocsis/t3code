@@ -230,52 +230,6 @@ export const make = Effect.gen(function* () {
         autoUpdater.setFeedURL(options);
         return Effect.void;
       });
-    },
-  ),
-  checkForUpdates: Effect.suspend(() => {
-    const channel = autoUpdater.channel;
-    return Effect.tryPromise({
-      try: () => autoUpdater.checkForUpdates(),
-      catch: (cause) => new ElectronUpdaterCheckForUpdatesError({ channel, cause }),
-    }).pipe(Effect.asVoid);
-  }),
-  downloadUpdate: Effect.suspend(() => {
-    const channel = autoUpdater.channel;
-    return Effect.tryPromise({
-      try: () => autoUpdater.downloadUpdate(),
-      catch: (cause) => new ElectronUpdaterDownloadUpdateError({ channel, cause }),
-    }).pipe(Effect.asVoid);
-  }),
-  quitAndInstall: Effect.fn("ElectronUpdater.quitAndInstall")(function ({
-    isSilent,
-    isForceRunAfter,
-  }) {
-    return Effect.suspend(() => {
-      const channel = autoUpdater.channel;
-      if (autoUpdater instanceof AppImageUpdater) relaunchWithoutInheritedDescriptors(autoUpdater);
-      if (autoUpdater instanceof DebUpdater) {
-        const updater = autoUpdater as unknown as DebUpdaterInternals;
-        return Effect.tryPromise({
-          try: () => installDebInBackground(updater, isSilent, isForceRunAfter),
-          catch: (cause) =>
-            new ElectronUpdaterQuitAndInstallError({
-              channel,
-              isSilent,
-              isForceRunAfter,
-              cause,
-            }),
-        });
-      }
-      return Effect.try({
-        try: () => autoUpdater.quitAndInstall(isSilent, isForceRunAfter),
-        catch: (cause) =>
-          new ElectronUpdaterQuitAndInstallError({
-            channel,
-            isSilent,
-            isForceRunAfter,
-            cause,
-          }),
-      });
     }),
     setAutoDownload: Effect.fn("ElectronUpdater.setAutoDownload")(function (value) {
       return Effect.suspend(() => {
@@ -374,6 +328,12 @@ export const make = Effect.gen(function* () {
               await runPromise(installHomebrewUpdate(bundle, availableVersion, arch));
               app.relaunch();
               app.quit();
+            } else if (autoUpdater instanceof DebUpdater) {
+              await installDebInBackground(
+                autoUpdater as unknown as DebUpdaterInternals,
+                isSilent,
+                isForceRunAfter,
+              );
             } else {
               autoUpdater.quitAndInstall(isSilent, isForceRunAfter);
             }

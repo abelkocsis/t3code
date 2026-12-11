@@ -1,6 +1,7 @@
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { assert, describe, it } from "@effect/vitest";
 import { DesktopSnapShotId } from "@t3tools/contracts";
+import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
 import * as Exit from "effect/Exit";
 import * as Layer from "effect/Layer";
@@ -389,6 +390,122 @@ function layerTest(input: {
 
 const captureOne = DesktopSnapShotId.make("11111111-1111-4111-8111-111111111111");
 const captureTwo = DesktopSnapShotId.make("22222222-2222-4222-8222-222222222222");
+
+const layerElectronMenu = Layer.succeed(ElectronMenu.ElectronMenu, {
+  pasteAndMatchStyle: Effect.void,
+  setApplicationMenu: () => Effect.void,
+  popupTemplate: () => Effect.void,
+  showContextMenu: () => Effect.succeedNone,
+} satisfies ElectronMenu.ElectronMenu["Service"]);
+
+const makeSplashScenario = (createOutcomes: readonly (Electron.BrowserWindow | null)[]) =>
+  Effect.gen(function* () {
+    const createdWindows = yield* Ref.make<Electron.BrowserWindow[]>([]);
+    const createCalls = yield* Ref.make(0);
+    const mainWindow = yield* Ref.make<Option.Option<Electron.BrowserWindow>>(Option.none());
+    const revealedWindows = yield* Ref.make<Electron.BrowserWindow[]>([]);
+    const fallbackWindow = createOutcomes.find(
+      (window): window is Electron.BrowserWindow => window !== null,
+    );
+
+    const currentMainOrFirst = Effect.gen(function* () {
+      const registered = yield* Ref.get(mainWindow);
+      if (Option.isSome(registered)) {
+        return registered;
+      }
+      const created = yield* Ref.get(createdWindows);
+      return Option.fromNullishOr(created[0] ?? null);
+    });
+
+    const electronWindowShape = {
+      create: () =>
+        Effect.gen(function* () {
+          const index = yield* Ref.getAndUpdate(createCalls, (count) => count + 1);
+          const outcome = createOutcomes[index] ?? null;
+          if (outcome === null) {
+            return yield* new ElectronWindow.ElectronWindowCreateError({
+              options: {
+                title: null,
+                width: null,
+                height: null,
+                minWidth: null,
+                minHeight: null,
+                show: null,
+                modal: null,
+                frame: null,
+                transparent: null,
+                backgroundColor: null,
+                webPreferences: {
+                  preload: null,
+                  partition: null,
+                  backgroundThrottling: null,
+                  sandbox: null,
+                  contextIsolation: null,
+                  nodeIntegration: null,
+                  webviewTag: null,
+                },
+              },
+              cause: new Error("simulated window-open failure"),
+            });
+          }
+          yield* Ref.update(createdWindows, (windows) => [...windows, outcome]);
+          return outcome;
+        }),
+      main: Ref.get(mainWindow),
+      currentMainOrFirst,
+      focusedMainOrFirst: currentMainOrFirst,
+      setMain: (window) => Ref.set(mainWindow, Option.some(window)),
+      clearMain: () => Ref.set(mainWindow, Option.none()),
+      prepareReveal: () => Effect.succeed(false),
+      reveal: (window) => Ref.update(revealedWindows, (windows) => [...windows, window]),
+      sendAll: () => Effect.void,
+      destroyAll: Effect.void,
+      syncAllAppearance: (sync) =>
+        fallbackWindow ? sync(fallbackWindow, { titleBarOverlay: true }) : Effect.void,
+    } satisfies ElectronWindow.ElectronWindow["Service"];
+
+    const layer = DesktopWindow.layer.pipe(
+      Layer.provide(
+        Layer.mergeAll(
+          layerDesktopAssets,
+          Layer.succeed(DesktopRendererHistory.DesktopRendererHistory, {
+            register: () => Effect.void,
+            recordMetrics: () => Effect.void,
+            shutdown: Effect.void,
+          }),
+          layerDesktopEnvironment,
+          DesktopAppSettings.layerTest(),
+          layerDesktopClientSettings,
+          layerDesktopServerExposure,
+          DesktopState.layer,
+          layerElectronApp,
+          layerElectronMenu,
+          Layer.succeed(ElectronShell.ElectronShell, {
+            openExternal: () => Effect.succeed(true),
+            openSystemSettings: () => Effect.succeed(true),
+            copyText: () => Effect.void,
+          } satisfies ElectronShell.ElectronShell["Service"]),
+          layerElectronTheme,
+          Layer.succeed(ElectronWindow.ElectronWindow, electronWindowShape),
+          Layer.succeed(DesktopPrimaryPaste.DesktopPrimaryPaste, { enabled: true }),
+          Layer.mock(PreviewPasskeys.PreviewPasskeys)({
+            bridgeEnabled: false,
+            installSessionHandlers: () => {},
+            attachGuest: () => () => {},
+          }),
+          Layer.mock(PreviewManager.PreviewManager)({
+            getBrowserSession: () => Effect.succeed({} as Electron.Session),
+            setMainWindow: () => Effect.void,
+            isBrowserPartition: (partition) => partition.startsWith("persist:t3code-preview-"),
+            getBrowserPartition: () => Effect.succeed("persist:t3code-preview-test"),
+          }),
+        ),
+      ),
+      Layer.merge(DesktopState.layer),
+    );
+
+    return { layer, createCalls, mainWindow, revealedWindows } as const;
+  });
 
 describe("DesktopWindow", () => {
   it("restores bounds only when the window fits within a connected display", () => {

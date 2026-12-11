@@ -681,12 +681,8 @@ export function WorktreeCleanupSection({
         managedPaths={lockablePath("worktreeIgnorePatterns")}
         description={
           settings.worktreeKeepWhen === "any-local-files"
-            ? gt(
-                "Ignored paths that match these patterns, such as build output, no longer keep the worktree. One .gitignore pattern per line.",
-              )
-            : gt(
-                "Choose Any local files under Worktrees → Keep worktrees with local changes to use these patterns.",
-              )
+            ? gt`Ignored paths that match these patterns, such as build output, no longer keep the worktree. One .gitignore pattern per line.`
+            : gt`Choose Any local files under Worktrees → Keep worktrees with local changes to use these patterns.`
         }
         serverScoped={!isProjectScope}
       >
@@ -704,7 +700,7 @@ export function WorktreeCleanupSection({
             }}
             rows={3}
             placeholder={"target/\ndist/"}
-            aria-label={gt("Ignore matching gitignored files")}
+            aria-label={gt`Ignore matching gitignored files`}
             disabled={settings.worktreeKeepWhen !== "any-local-files"}
           />
         </div>
@@ -736,7 +732,7 @@ export function WorktreeCleanupSection({
 
   if (ignorePatternsOnly)
     return (
-      <SettingsSection id="bitsafe-worktrees" title={gt("Worktrees")}>
+      <SettingsSection id="bitsafe-worktrees" title={gt`Worktrees`}>
         {ignorePatternsRow}
       </SettingsSection>
     );

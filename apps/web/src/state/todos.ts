@@ -108,7 +108,7 @@ export function useTodos(environmentId: EnvironmentId | null): TodoView {
     open,
     done,
     isLoading: result.waiting && pending === null,
-    error: result._tag === "Failure" ? gt("The to-do list could not be read.") : null,
+    error: result._tag === "Failure" ? gt`The to-do list could not be read.` : null,
     addItem,
     editItem,
     setItemDone,

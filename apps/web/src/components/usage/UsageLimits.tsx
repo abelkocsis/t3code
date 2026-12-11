@@ -73,9 +73,7 @@ function useLimitReading() {
   const fillUsed = usePrimarySettings((settings) => settings.usageBarsFillUsed);
   return (window: ServerProviderUsageWindow) => {
     const remaining = remainingPercent(window);
-    return fillUsed
-      ? gt("{used}% used", { used: 100 - remaining })
-      : gt("{remaining}% left", { remaining });
+    return fillUsed ? gt`${{ used: 100 - remaining }}% used` : gt`${{ remaining }}% left`;
   };
 }
 
@@ -168,15 +166,13 @@ function WindowBar({
     ? formatUpcomingTimestamp(window.resetsAt, timestampFormat, now, undefined, m)
     : null;
   const label = window.label;
-  const percentText = fillUsed
-    ? gt("{filled}% used", { filled })
-    : gt("{filled}% left", { filled });
+  const percentText = fillUsed ? gt`${{ filled }}% used` : gt`${{ filled }}% left`;
   const markText =
     mark === null
       ? null
       : fillUsed
-        ? gt("{mark}% of the window elapsed", { mark })
-        : gt("{mark}% of the window left", { mark });
+        ? gt`${{ mark }}% of the window elapsed`
+        : gt`${{ mark }}% of the window left`;
   const reading = [percentText, markText].filter(Boolean).join(" · ");
   const summary = `${label}: ${[percentText, markText, resetsIn].filter(Boolean).join(", ")}`;
 

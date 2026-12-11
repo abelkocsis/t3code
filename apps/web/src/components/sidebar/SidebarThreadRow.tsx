@@ -929,7 +929,14 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
     ? null
     : resolveThreadAttention({
         ...thread,
-        status: status === "request" ? "input" : status === "preparing" ? "working" : status,
+        status:
+          status === "request"
+            ? "input"
+            : status === "preparing"
+              ? "working"
+              : status === "connecting" || status === "reconnecting" || status === "offline"
+                ? "waiting"
+                : status,
       });
   const unseenPhase = attention
     ? isUnread
@@ -1432,7 +1439,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
       render={
         <span
           role="img"
-          aria-label={props.factory.reviewKind === undefined ? gt("Factory task") : gt("Review")}
+          aria-label={props.factory.reviewKind === undefined ? gt`Factory task` : gt`Review`}
           className="inline-flex shrink-0 items-center"
         />
       }

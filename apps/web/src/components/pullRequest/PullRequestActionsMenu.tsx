@@ -26,7 +26,7 @@ import {
   ScrollTextIcon,
   Trash2Icon,
 } from "lucide-react";
-import { Branch, Select, msg, T, useGT, useMessages, select } from "gt-react";
+import { Select, msg, T, useGT, useMessages, select } from "gt-react";
 import { useId, useState, type ReactNode } from "react";
 
 import { useOpenLink } from "~/browser/useOpenLink";

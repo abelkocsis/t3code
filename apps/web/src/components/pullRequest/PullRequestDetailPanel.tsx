@@ -504,16 +504,6 @@ export function PullRequestDetailPanel({
     ? forkStates.get(scopedThreadKey(scopeThreadRef(factoryThread.environmentId, factoryThread.id)))
     : null;
   const [factoryStarting, setFactoryStarting] = useState(false);
-  const {
-    canWriteSourceControl,
-    detailQuery,
-    activityQuery,
-    activity,
-    sharedSummary,
-    coreDetail,
-    detail,
-    observedAt,
-  } = usePullRequestDetail(environmentId, reference, matchingListEntry);
   const revealAnchor = parsePullRequestAnchor(revealUrl);
   const [selectedTab, setTab] = useState<PullRequestDetailTab>(
     () => linkedTab(revealAnchor) ?? initialTab,
@@ -1853,7 +1843,7 @@ export function PullRequestDetailPanel({
         }
         onClick={() => setOpenReviewRequest((count) => count + 1)}
       >
-        {gt("Approve")}
+        {gt`Approve`}
       </Button>
     ) : (
       <PullRequestPrimaryAction
@@ -1897,21 +1887,21 @@ export function PullRequestDetailPanel({
                 );
                 toastManager.add(
                   result.ok
-                    ? { type: "success", title: gt("Added to factory") }
+                    ? { type: "success", title: gt`Added to factory` }
                     : { type: "error", title: result.title, description: result.detail },
                 );
               }
             } catch (error) {
               toastManager.add({
                 type: "error",
-                title: gt("Could not add to factory"),
-                description: readableFailure(error, gt("Try again.")),
+                title: gt`Could not add to factory`,
+                description: readableFailure(error, gt`Try again.`),
               });
             }
             setFactoryStarting(false);
           }}
         >
-          {factoryStarting ? gt("Adding…") : gt("Add to factory")}
+          {factoryStarting ? gt`Adding…` : gt`Add to factory`}
         </Button>
       </div>
     ) : null
@@ -2007,19 +1997,19 @@ export function PullRequestDetailPanel({
                           await createFactoryReviewThread(factoryThread, detail.url, detail.title);
                           toastManager.add({
                             type: "success",
-                            title: gt("Created factory review thread"),
+                            title: gt`Created factory review thread`,
                           });
                         } catch (error) {
                           toastManager.add({
                             type: "error",
-                            title: gt("Could not create review thread"),
-                            description: readableFailure(error, gt("Try again.")),
+                            title: gt`Could not create review thread`,
+                            description: readableFailure(error, gt`Try again.`),
                           });
                         }
                         setFactoryStarting(false);
                       }}
                     >
-                      {gt("Add to factory as a new thread")}
+                      {gt`Add to factory as a new thread`}
                     </MenuItem>
                   ) : null
                 }
@@ -2342,7 +2332,7 @@ export function PullRequestDetailPanel({
         {detail && focusedView ? (
           <div className="col-span-2 mx-4 my-3 grid grid-cols-2 gap-4 rounded-lg border border-border/60 bg-muted/20 p-4">
             <div className="space-y-2">
-              <h3 className="text-sm font-medium">{gt("CI checks")}</h3>
+              <h3 className="text-sm font-medium">{gt`CI checks`}</h3>
               <div className="flex items-center gap-2 text-lg font-semibold">
                 {checksState ? (
                   <PullRequestChecksPopover
@@ -2352,14 +2342,14 @@ export function PullRequestDetailPanel({
                     threadRef={threadRef}
                   />
                 ) : null}
-                {checksSummary || gt("No checks")}
+                {checksSummary || gt`No checks`}
               </div>
               {checksStale ? (
-                <p className="text-xs text-muted-foreground">{gt("Refreshing checks…")}</p>
+                <p className="text-xs text-muted-foreground">{gt`Refreshing checks…`}</p>
               ) : null}
             </div>
             <div className="space-y-2 border-l border-border/60 pl-4">
-              <h3 className="text-sm font-medium">{gt("Review")}</h3>
+              <h3 className="text-sm font-medium">{gt`Review`}</h3>
               <div className="flex items-center gap-2 text-lg font-semibold">
                 {reviewStatus.clear ? (
                   <CircleCheckIcon className="size-5 shrink-0 text-success" />
@@ -2374,33 +2364,29 @@ export function PullRequestDetailPanel({
                 onClick={() => selectTab("timeline")}
               >
                 {activityPending
-                  ? gt("Loading…")
+                  ? gt`Loading…`
                   : activityError
-                    ? gt("Unavailable")
-                    : gt("{count} unresolved review threads", {
-                        count: detail.reviewThreads.filter((thread) => !thread.isResolved).length,
-                      })}
+                    ? gt`Unavailable`
+                    : gt`${{ count: detail.reviewThreads.filter((thread) => !thread.isResolved).length }} unresolved review threads`}
               </button>
               <p role="status" aria-live="polite" className="text-xs text-muted-foreground">
                 {commentAssessment.stage
                   ? `${commentAssessment.stage}…`
                   : (commentAssessment.error ??
                     (commentAssessment.result
-                      ? gt("{count} comment issues open or uncertain", {
+                      ? gt`${{
                           count: commentAssessment.result.issues.filter(
                             (issue) => issue.status !== "resolved",
                           ).length,
-                        })
+                        }} comment issues open or uncertain`
                       : automaticAssessment
-                        ? gt("Comment analysis requires an open thread.")
-                        : gt("Automatic comment analysis is off.")))}
+                        ? gt`Comment analysis requires an open thread.`
+                        : gt`Automatic comment analysis is off.`))}
               </p>
               {commentAssessment.result?.issues.length ? (
                 <details className="text-xs">
                   <summary>
-                    {gt("Comment issues ({count})", {
-                      count: commentAssessment.result.issues.length,
-                    })}
+                    {gt`Comment issues (${{ count: commentAssessment.result.issues.length }})`}
                   </summary>
                   <ul className="mt-2 space-y-2">
                     {commentAssessment.result.issues.map((issue) => (

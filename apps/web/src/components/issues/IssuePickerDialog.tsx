@@ -164,7 +164,7 @@ export function IssuePickerDialog({
   const workspaceItems: ReadonlyArray<{ readonly value: WorkspaceChoice; readonly label: string }> =
     [
       ...repositoryProjects.map((project) => ({ value: project.id, label: project.title })),
-      { value: CLONE_CHOICE, label: gt("Clone a fresh copy") },
+      { value: CLONE_CHOICE, label: gt`Clone a fresh copy` },
     ];
   // A bare number is the only entry the locked repository changes the meaning
   // of, so it is the only case that lets a selection change rerun the search.
@@ -385,23 +385,16 @@ export function IssuePickerDialog({
       <DialogPopup className="sm:max-w-2xl">
         <DialogHeader>
           <DialogTitle>
-            {onPick ? gt("Pick a GitHub issue") : gt("Start from a GitHub issue")}
+            {onPick ? gt`Pick a GitHub issue` : gt`Start from a GitHub issue`}
           </DialogTitle>
           <DialogDescription>
             {onPick
-              ? gt("Search every repository you can read, or paste an issue link.")
+              ? gt`Search every repository you can read, or paste an issue link.`
               : step === "compose"
-                ? gt(
-                    "This is the thread's first message. Edit it as you like; Start work puts it in the composer.",
-                  )
+                ? gt`This is the thread's first message. Edit it as you like; Start work puts it in the composer.`
                 : repository === null
-                  ? gt(
-                      "Search every repository you can read, or paste an issue link. Picking an issue locks the list to its repository.",
-                    )
-                  : gt(
-                      "Picking more issues from {repository}. A different repository starts the selection again.",
-                      { repository },
-                    )}
+                  ? gt`Search every repository you can read, or paste an issue link. Picking an issue locks the list to its repository.`
+                  : gt`Picking more issues from ${{ repository }}. A different repository starts the selection again.`}
           </DialogDescription>
         </DialogHeader>
         {step === "pick" ? (
@@ -413,9 +406,7 @@ export function IssuePickerDialog({
                     <SearchIcon aria-hidden />
                   </InputGroupAddon>
                   <InputGroupInput
-                    placeholder={gt(
-                      "Search open issues, or paste a link, owner/repo or owner/repo#123",
-                    )}
+                    placeholder={gt`Search open issues, or paste a link, owner/repo or owner/repo#123`}
                     value={query}
                     onChange={(event) => setQuery(event.target.value)}
                     autoFocus
@@ -425,7 +416,7 @@ export function IssuePickerDialog({
                   <Switch
                     checked={assignedToViewer}
                     onCheckedChange={(checked) => setAssignedToViewer(Boolean(checked))}
-                    aria-label={gt("Only issues assigned to me")}
+                    aria-label={gt`Only issues assigned to me`}
                   />
                   <T>Assigned to me</T>
                 </label>
@@ -436,7 +427,7 @@ export function IssuePickerDialog({
                   <p className="p-4 text-sm text-muted-foreground">{failure}</p>
                 ) : issues.length === 0 ? (
                   <p className="p-4 text-sm text-muted-foreground">
-                    {phase === "searching" ? gt("Searching…") : gt("No open issues match.")}
+                    {phase === "searching" ? gt`Searching…` : gt`No open issues match.`}
                   </p>
                 ) : (
                   <ul>
@@ -483,13 +474,13 @@ export function IssuePickerDialog({
                   value={instructionsText}
                   onChange={(event) => setInstructions(event.target.value)}
                   rows={4}
-                  aria-label={gt("Instructions for the agent")}
+                  aria-label={gt`Instructions for the agent`}
                 />
                 <Textarea
                   value={sections}
                   onChange={(event) => setSections(event.target.value)}
                   rows={10}
-                  aria-label={gt("The issues, as the agent will read them")}
+                  aria-label={gt`The issues, as the agent will read them`}
                 />
               </div>
 
@@ -513,7 +504,7 @@ export function IssuePickerDialog({
                       setWorkspaceChoice(value as WorkspaceChoice);
                     }}
                   >
-                    <SelectTrigger aria-label={gt("Repository to work in")}>
+                    <SelectTrigger aria-label={gt`Repository to work in`}>
                       <SelectValue />
                     </SelectTrigger>
                     <SelectPopup>

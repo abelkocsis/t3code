@@ -116,11 +116,11 @@ export function TodoPanel({ environmentId }: { environmentId: EnvironmentId | nu
         <Input
           size="sm"
           className="min-w-0 flex-1"
-          placeholder={gt("Add a to-do")}
+          placeholder={gt`Add a to-do`}
           value={draft}
           onChange={(event) => setDraft(event.target.value)}
         />
-        <Button type="submit" variant="ghost" size="icon-sm" aria-label={gt("Add this to-do")}>
+        <Button type="submit" variant="ghost" size="icon-sm" aria-label={gt`Add this to-do`}>
           <Plus className="size-4" />
         </Button>
       </form>
@@ -175,7 +175,7 @@ function TodoRow({
           item.done && "invisible",
           isDragging && "cursor-grabbing opacity-100",
         )}
-        aria-label={gt("Reorder this to-do")}
+        aria-label={gt`Reorder this to-do`}
         {...attributes}
         {...listeners}
       >
@@ -185,7 +185,7 @@ function TodoRow({
         variant="ghost"
         size="icon-sm"
         className="shrink-0"
-        aria-label={item.done ? gt("Put this to-do back") : gt("Mark this to-do done")}
+        aria-label={item.done ? gt`Put this to-do back` : gt`Mark this to-do done`}
         onClick={onToggle}
       >
         {item.done ? <Undo2 className="size-3.5" /> : <Check className="size-3.5" />}
@@ -205,7 +205,7 @@ function TodoRow({
         <input
           autoFocus
           className="min-w-0 flex-1 rounded-sm bg-transparent text-sm leading-relaxed outline-none"
-          aria-label={gt("Edit this to-do")}
+          aria-label={gt`Edit this to-do`}
           value={draft}
           onChange={(event) => setDraft(event.target.value)}
           onBlur={commit}
@@ -219,7 +219,7 @@ function TodoRow({
         <Button
           variant="ghost"
           size="icon-sm"
-          aria-label={gt("Delete this to-do")}
+          aria-label={gt`Delete this to-do`}
           onClick={onRemove}
         >
           <X className="size-3.5" />

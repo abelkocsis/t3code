@@ -211,8 +211,8 @@ function StepAwayToggle() {
       render={<span className="flex shrink-0" />}
       label={
         active
-          ? gt("Leave step away mode")
-          : gt("Step away mode: a large overlay you can read from across the room")
+          ? gt`Leave step away mode`
+          : gt`Step away mode: a large overlay you can read from across the room`
       }
       side="bottom"
     >
@@ -220,7 +220,7 @@ function StepAwayToggle() {
         className="shrink-0 [-webkit-app-region:no-drag]"
         pressed={active}
         onPressedChange={toggle}
-        aria-label={active ? gt("Leave step away mode") : gt("Step away mode")}
+        aria-label={active ? gt`Leave step away mode` : gt`Step away mode`}
         variant="ghost"
         size="sm"
       >
@@ -239,14 +239,14 @@ function TodoToggle({ open, onOpen }: { open: boolean; onOpen: () => void }) {
   return (
     <SharedTooltipTrigger
       render={<span className="flex shrink-0" />}
-      label={gt("Your to-do list")}
+      label={gt`Your to-do list`}
       side="bottom"
     >
       <Toggle
         className="shrink-0 [-webkit-app-region:no-drag]"
         pressed={open}
         onPressedChange={onOpen}
-        aria-label={gt("To-do list")}
+        aria-label={gt`To-do list`}
         variant="ghost"
         size="sm"
       >
@@ -265,14 +265,14 @@ function StandupToggle({ open, onOpen }: { open: boolean; onOpen: () => void }) 
   return (
     <SharedTooltipTrigger
       render={<span className="flex shrink-0" />}
-      label={gt("Daily summary for your standup")}
+      label={gt`Daily summary for your standup`}
       side="bottom"
     >
       <Toggle
         className="shrink-0 [-webkit-app-region:no-drag]"
         pressed={open}
         onPressedChange={onOpen}
-        aria-label={gt("Daily summary")}
+        aria-label={gt`Daily summary`}
         variant="ghost"
         size="sm"
       >
@@ -291,14 +291,14 @@ function OpenInWindowControl({ onOpen }: { onOpen: () => void }) {
   return (
     <SharedTooltipTrigger
       render={<span className="flex shrink-0" />}
-      label={gt("Open in new window")}
+      label={gt`Open in new window`}
       side="bottom"
     >
       <Toggle
         className="shrink-0 [-webkit-app-region:no-drag]"
         pressed={false}
         onPressedChange={onOpen}
-        aria-label={gt("Open in new window")}
+        aria-label={gt`Open in new window`}
         variant="ghost"
         size="sm"
       >

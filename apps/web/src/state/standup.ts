@@ -275,7 +275,7 @@ export function useStandup(environmentId: EnvironmentId | null): StandupView {
     hasWork: state?.hasWork ?? false,
     isLoading: result.waiting,
     isGenerating,
-    error: result._tag === "Failure" ? gt("The daily summary could not be read.") : null,
+    error: result._tag === "Failure" ? gt`The daily summary could not be read.` : null,
     text,
     showDay: (next) => setRequestedDay(StandupDay.make(next)),
     generate,

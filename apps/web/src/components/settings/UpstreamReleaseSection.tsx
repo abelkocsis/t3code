@@ -25,17 +25,9 @@ export function UpstreamReleaseSection() {
       description={
         status.isBehind
           ? published
-            ? gt(
-                "Upstream released {tag} on {published}. This build is on {baseTag}. Run scripts/fork-update.sh to replay onto it.",
-                { tag: status.latest.tag, published, baseTag: status.baseTag },
-              )
-            : gt(
-                "Upstream released {tag}. This build is on {baseTag}. Run scripts/fork-update.sh to replay onto it.",
-                { tag: status.latest.tag, baseTag: status.baseTag },
-              )
-          : gt("This build is on {baseTag}, the newest upstream stable release.", {
-              baseTag: status.baseTag,
-            })
+            ? gt`Upstream released ${{ tag: status.latest.tag }} on ${{ published }}. This build is on ${{ baseTag: status.baseTag }}. Run scripts/fork-update.sh to replay onto it.`
+            : gt`Upstream released ${{ tag: status.latest.tag }}. This build is on ${{ baseTag: status.baseTag }}. Run scripts/fork-update.sh to replay onto it.`
+          : gt`This build is on ${{ baseTag: status.baseTag }}, the newest upstream stable release.`
       }
       status={
         status.isBehind ? (

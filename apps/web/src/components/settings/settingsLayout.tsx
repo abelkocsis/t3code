@@ -7,12 +7,7 @@ import { usePrimaryEnvironmentId, usePrimaryEnvironment } from "../../state/envi
 import { useEnvironmentScope, useEnvironmentsWithScope } from "../../state/session";
 import { useServerConfigs } from "../../state/entities";
 import { InfoIcon, Undo2Icon } from "lucide-react";
-import {
-  DEFAULT_SERVER_SETTINGS,
-  isManagedSettingPath,
-  type ServerSettings,
-} from "@t3tools/contracts";
-import * as Equal from "effect/Equal";
+import { isManagedSettingPath, type ServerSettings } from "@t3tools/contracts";
 import { useGT, useMessages } from "gt-react";
 import { useLocation, useNavigate } from "@tanstack/react-router";
 import { createContext, type ComponentPropsWithoutRef, type ReactNode, useContext } from "react";
@@ -556,7 +551,7 @@ export function SettingsRow({
             ) : null}
             {bitsafeLocation && (
               <Badge variant="outline" size="sm">
-                {gt("BitSafe feature")}
+                {gt`BitSafe feature`}
               </Badge>
             )}
             {renderedInheritance ? (
@@ -580,7 +575,7 @@ export function SettingsRow({
               search={(previous) => previous}
               className="text-xs text-muted-foreground underline"
             >
-              {gt("Also in {label}", { label: messages(bitsafeLocation.label) })}
+              {gt`Also in ${{ label: messages(bitsafeLocation.label) }}`}
             </Link>
           )}
           {description ? (

@@ -192,6 +192,7 @@ const makeHarness = Effect.fn("makeFactoryReviewHarness")(function* (options: Ha
     getSettings: Ref.get(settings),
     updateSettings: () => Effect.die("unexpected settings write"),
     updateProviderInstance: () => Effect.die("unexpected provider mutation"),
+    updateProjectMcpServer: () => Effect.die("unexpected MCP server write"),
     withSettingsSnapshot: (use) => Ref.get(settings).pipe(Effect.flatMap(use)),
     streamChanges: Stream.fromPubSub(settingsChanges),
     subscribeChanges: PubSub.subscribe(settingsChanges).pipe(

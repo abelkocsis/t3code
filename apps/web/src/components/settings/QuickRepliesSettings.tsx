@@ -89,13 +89,11 @@ export function QuickRepliesSettings() {
       serverScoped
       settingKeys={["quickReplies"]}
       {...setting("quick-replies")}
-      description={gt(
-        "One tap sends the reply. Shift-click puts it in the composer instead. The chips show while the draft is empty. A ticked reply also shows on a new thread. Drag the grip to change the chip order.",
-      )}
+      description={gt`One tap sends the reply. Shift-click puts it in the composer instead. The chips show while the draft is empty. A ticked reply also shows on a new thread. Drag the grip to change the chip order.`}
       resetAction={
         sameReplies(replies, DEFAULT_QUICK_REPLIES) ? null : (
           <SettingResetButton
-            ariaLabel={gt("Reset quick replies to default")}
+            ariaLabel={gt`Reset quick replies to default`}
             onClick={() => {
               setDraft(null);
               updateSettings({ quickReplies: DEFAULT_QUICK_REPLIES });
@@ -182,7 +180,7 @@ function QuickReplyRow({
           "flex h-8 flex-none cursor-grab items-center text-muted-foreground sm:h-7",
           isDragging && "cursor-grabbing",
         )}
-        aria-label={gt("Reorder {label}", { label: reply.label || gt("reply") })}
+        aria-label={gt`Reorder ${{ label: reply.label || gt`reply` }}`}
         {...attributes}
         {...listeners}
       >
@@ -191,8 +189,8 @@ function QuickReplyRow({
       <div className="w-32 flex-none rounded-lg border border-border bg-input">
         <Input
           size="sm"
-          aria-label={gt("Chip label")}
-          placeholder={gt("Chip")}
+          aria-label={gt`Chip label`}
+          placeholder={gt`Chip`}
           value={reply.label}
           onChange={(event) => onEdit({ label: event.target.value })}
           onBlur={onBlur}
@@ -202,16 +200,16 @@ function QuickReplyRow({
         size="sm"
         compact
         rows={1}
-        aria-label={gt("Message sent")}
-        placeholder={gt("Message the agent receives")}
+        aria-label={gt`Message sent`}
+        placeholder={gt`Message the agent receives`}
         value={reply.text}
         onChange={(event) => onEdit({ text: event.target.value })}
         onBlur={onBlur}
       />
       <div className="flex h-8 flex-none items-center sm:h-7">
         <Checkbox
-          aria-label={gt("Show {label} on new threads", { label: reply.label || gt("reply") })}
-          title={gt("Show on new threads")}
+          aria-label={gt`Show ${{ label: reply.label || gt`reply` }} on new threads`}
+          title={gt`Show on new threads`}
           checked={reply.showInNewThread === true}
           onCheckedChange={(checked) => onShowInNewThreadChange(checked === true)}
         />
@@ -219,7 +217,7 @@ function QuickReplyRow({
       <Button
         variant="ghost"
         size="icon-sm"
-        aria-label={gt("Remove {label}", { label: reply.label || gt("reply") })}
+        aria-label={gt`Remove ${{ label: reply.label || gt`reply` }}`}
         onClick={onRemove}
       >
         <Trash2Icon />

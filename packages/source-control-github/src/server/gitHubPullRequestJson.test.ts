@@ -4,6 +4,7 @@ import { describe, expect, it } from "vite-plus/test";
 
 import {
   buildReviewSubmission,
+  pullRequestLookup,
   referenceSearchQuery,
   toPullRequestSummary,
   toRepositoryReferences,

@@ -438,11 +438,11 @@ function PopBackControl() {
           <Button
             size="icon-sm"
             variant="ghost"
-            aria-label={gt("Pop back to main window")}
+            aria-label={gt`Pop back to main window`}
             onClick={popBackThreadWindow}
           />
         }
-        label={gt("Pop back to main window")}
+        label={gt`Pop back to main window`}
         side="bottom"
       >
         <SquareArrowDownLeftIcon className="size-4" />

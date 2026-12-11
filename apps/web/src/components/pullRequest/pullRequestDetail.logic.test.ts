@@ -41,7 +41,6 @@ import {
   readPullRequestDetailSnapshot,
   resolveDisplayedPullRequestDetail,
   pullRequestReferenceHostTarget,
-  resolvePullRequestReferenceHost,
   resolvePullRequestMergeBlockers,
   resolvePullRequestPrimaryControl,
   allowsSinglePullRequestMerge,
@@ -181,8 +180,6 @@ describe("pull request merge blockers", () => {
     ).toEqual([]);
     expect(resolvePullRequestMergeBlockers({ ...open, state: "merged" })).toEqual([]);
   });
-});
-
 });
 
 describe("review verdicts", () => {

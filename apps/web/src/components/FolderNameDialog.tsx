@@ -66,11 +66,11 @@ function FolderNameDialog({ request }: { readonly request: Request }) {
             event.preventDefault();
             const name = value.trim();
             if (name.length === 0) {
-              setError(gt("Enter a folder name."));
+              setError(gt`Enter a folder name.`);
               return;
             }
             if (name !== request.initialValue && request.takenNames?.includes(name)) {
-              setError(gt("A folder with that name already exists."));
+              setError(gt`A folder with that name already exists.`);
               return;
             }
             finish(name);

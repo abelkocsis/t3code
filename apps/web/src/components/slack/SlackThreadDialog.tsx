@@ -87,9 +87,7 @@ function SlackThreadDialog({
     setPending(false);
     if (results.some((result) => result._tag === "Failure")) {
       setSubmitError(
-        slackThread
-          ? gt("Could not link the Slack thread.")
-          : gt("Could not unlink the Slack thread."),
+        slackThread ? gt`Could not link the Slack thread.` : gt`Could not unlink the Slack thread.`,
       );
       return;
     }
@@ -102,7 +100,7 @@ function SlackThreadDialog({
   };
 
   const validation =
-    dirty && parsed === null ? gt("Paste a Slack message link (Slack → Copy link).") : null;
+    dirty && parsed === null ? gt`Paste a Slack message link (Slack → Copy link).` : null;
   const count = threadRefs.length;
 
   return (
@@ -114,13 +112,8 @@ function SlackThreadDialog({
           </DialogTitle>
           <DialogDescription>
             {count === 1
-              ? gt(
-                  "This thread's agents are told about the Slack thread, and review requests can be posted under it as replies.",
-                )
-              : gt(
-                  "These {count} threads' agents are told about the Slack thread, and review requests can be posted under it as replies.",
-                  { count },
-                )}
+              ? gt`This thread's agents are told about the Slack thread, and review requests can be posted under it as replies.`
+              : gt`These ${{ count }} threads' agents are told about the Slack thread, and review requests can be posted under it as replies.`}
           </DialogDescription>
         </DialogHeader>
         <DialogPanel>
@@ -158,7 +151,7 @@ function SlackThreadDialog({
             <T>Cancel</T>
           </Button>
           <Button type="button" size="sm" disabled={pending || parsed === null} onClick={submit}>
-            {pending ? gt("Linking...") : gt("Link")}
+            {pending ? gt`Linking...` : gt`Link`}
           </Button>
         </DialogFooter>
       </DialogPopup>

@@ -1,6 +1,11 @@
 import "../../index.css";
 
-import { ProviderDriverKind, ProviderInstanceId, type ServerProvider } from "@t3tools/contracts";
+import {
+  EnvironmentId,
+  ProviderDriverKind,
+  ProviderInstanceId,
+  type ServerProvider,
+} from "@t3tools/contracts";
 import { expect, it, vi } from "vite-plus/test";
 import { page } from "vite-plus/test/browser";
 
@@ -51,6 +56,7 @@ it("a new thread shows the selected provider's limits before it has any context"
   settings.usageBarsFillUsed = false;
   await using screen = await render(
     <ThreadDetailsUsage
+      environmentId={EnvironmentId.make("env-test")}
       providerInstanceId={codex}
       model={null}
       providers={[provider]}
@@ -66,6 +72,7 @@ it("rows fill with what is used when the usage bars do", async () => {
   settings.usageBarsFillUsed = true;
   await using screen = await render(
     <ThreadDetailsUsage
+      environmentId={EnvironmentId.make("env-test")}
       providerInstanceId={codex}
       model={null}
       providers={[provider]}

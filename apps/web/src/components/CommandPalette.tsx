@@ -1614,7 +1614,7 @@ function OpenCommandPaletteDialog(props: {
       {
         kind: "action",
         value: "action:export-thread-human",
-        title: gt("Export thread for a human"),
+        title: gt`Export thread for a human`,
         searchTerms: ["export", "share", "save", "transcript", "markdown", "download"],
         icon: <DownloadIcon className={ITEM_ICON_CLASS} />,
         run: () => exportThread(activeThread, "human"),
@@ -1622,7 +1622,7 @@ function OpenCommandPaletteDialog(props: {
       {
         kind: "action",
         value: "action:export-thread-agent",
-        title: gt("Export thread for an agent"),
+        title: gt`Export thread for an agent`,
         searchTerms: ["export", "share", "save", "handoff", "transcript", "markdown", "download"],
         icon: <DownloadIcon className={ITEM_ICON_CLASS} />,
         run: () => exportThread(activeThread, "agent"),
@@ -1779,8 +1779,8 @@ function OpenCommandPaletteDialog(props: {
       kind: "action",
       value: "action:open-in-window",
       searchTerms: ["window", "pop out", "popout", "new window", "detach", "side by side"],
-      title: gt("Open in new window"),
-      description: gt("Show this thread in its own window"),
+      title: gt`Open in new window`,
+      description: gt`Show this thread in its own window`,
       icon: <ExternalLinkIcon className={ITEM_ICON_CLASS} />,
       run: async () => {
         openThreadInWindow(threadRef);
@@ -2010,8 +2010,8 @@ function OpenCommandPaletteDialog(props: {
       kind: "action",
       value: "action:open-todos",
       searchTerms: ["todo", "to-do", "todos", "task list", "next", "backlog"],
-      title: gt("To-do list"),
-      description: gt("Your ordered list of what to do next"),
+      title: gt`To-do list`,
+      description: gt`Your ordered list of what to do next`,
       icon: <ListChecksIcon className={ITEM_ICON_CLASS} />,
       run: async () => {
         useRightPanelStore.getState().open(panelRef, "todo");
@@ -2021,8 +2021,8 @@ function OpenCommandPaletteDialog(props: {
       kind: "action",
       value: "action:open-standup",
       searchTerms: ["standup", "daily summary", "what did i do", "yesterday", "recap", "report"],
-      title: gt("Daily summary"),
-      description: gt("What you worked on, ready to paste into standup"),
+      title: gt`Daily summary`,
+      description: gt`What you worked on, ready to paste into standup`,
       icon: <CalendarDaysIcon className={ITEM_ICON_CLASS} />,
       run: async () => {
         useRightPanelStore.getState().open(panelRef, "standup");
@@ -2032,8 +2032,8 @@ function OpenCommandPaletteDialog(props: {
       kind: "action",
       value: "action:open-instructions",
       searchTerms: ["instructions", "agents.md", "claude.md", "rules", "memory", "prompt"],
-      title: gt("Agent instructions"),
-      description: gt("The CLAUDE.md or AGENTS.md this thread's agent reads"),
+      title: gt`Agent instructions`,
+      description: gt`The CLAUDE.md or AGENTS.md this thread's agent reads`,
       icon: <ScrollTextIcon className={ITEM_ICON_CLASS} />,
       run: async () => {
         useRightPanelStore.getState().open(panelRef, "instructions");
@@ -2045,7 +2045,7 @@ function OpenCommandPaletteDialog(props: {
     kind: "action",
     value: "action:factory",
     searchTerms: ["factory", "code factory", "tasks", "issues", "review", "autonomous"],
-    title: gt("Open factory"),
+    title: gt`Open factory`,
     icon: <FactoryIcon className={ITEM_ICON_CLASS} />,
     run: async () => {
       await navigate({ to: "/factory" });
@@ -2055,7 +2055,7 @@ function OpenCommandPaletteDialog(props: {
     kind: "action",
     value: "action:reviewing",
     searchTerms: ["reviewing", "review", "pr review", "pull request review"],
-    title: gt("Open reviewing"),
+    title: gt`Open reviewing`,
     icon: <EyeIcon className={ITEM_ICON_CLASS} />,
     run: async () => {
       await navigate({ to: "/reviewing" });
@@ -2067,13 +2067,13 @@ function OpenCommandPaletteDialog(props: {
       kind: "action",
       value: "action:new-folder",
       searchTerms: ["new folder", "folder", "group", "sidebar"],
-      title: gt("New folder"),
+      title: gt`New folder`,
       icon: <FolderIcon className={ITEM_ICON_CLASS} />,
       run: async () => {
         const name = await requestFolderName({
-          title: gt("New folder"),
-          description: gt("Group threads in the sidebar under one heading."),
-          confirmLabel: gt("Create"),
+          title: gt`New folder`,
+          description: gt`Group threads in the sidebar under one heading.`,
+          confirmLabel: gt`Create`,
           takenNames: threadFolders.folders.map((folder) => folder.name),
         });
         if (name !== null) await threadFolders.createFolder(name);

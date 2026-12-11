@@ -669,9 +669,9 @@ export function summarizePullRequestChecks(
   // Each state counted on its own: "1 of 9 running" read as if only one check had got anywhere.
   const counts = () =>
     [
-      failed > 0 ? resolve(msg("{failed} failing", { failed })) : null,
-      passed > 0 ? resolve(msg("{passed} passed", { passed })) : null,
-      pending > 0 ? resolve(msg("{pending} running", { pending })) : null,
+      failed > 0 ? resolve(msg`${{ failed }} failing`) : null,
+      passed > 0 ? resolve(msg`${{ passed }} passed`) : null,
+      pending > 0 ? resolve(msg`${{ pending }} running`) : null,
     ]
       .filter((segment) => segment !== null)
       .join(" · ");

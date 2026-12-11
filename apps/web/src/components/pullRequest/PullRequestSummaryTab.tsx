@@ -1053,7 +1053,7 @@ export const PullRequestSummaryTab = memo(function PullRequestSummaryTab({
                               ? entry.stale
                                 ? pullRequestReviewOutcomeStaleLabel(entry.outcome, resolve)
                                 : pullRequestReviewOutcomeLabel(entry.outcome, resolve)
-                              : gt("Pending")}
+                              : gt`Pending`}
                           </span>
                         ) : null}
                         {entry.outcome ? (
@@ -1139,13 +1139,13 @@ export const PullRequestSummaryTab = memo(function PullRequestSummaryTab({
       </section>
 
       {focused ? (
-        <section className="px-4 py-4" aria-label={gt("Summary")}>
-          <h3 className="mb-2 text-sm font-medium">{gt("Summary")}</h3>
+        <section className="px-4 py-4" aria-label={gt`Summary`}>
+          <h3 className="mb-2 text-sm font-medium">{gt`Summary`}</h3>
           <p role="status" className="text-sm text-muted-foreground">
             {summary ??
               (summaryPending
-                ? gt("Generating summary…")
-                : (summaryError ?? gt("Open this PR in a thread to generate its summary.")))}
+                ? gt`Generating summary…`
+                : (summaryError ?? gt`Open this PR in a thread to generate its summary.`))}
           </p>
         </section>
       ) : null}
@@ -1208,48 +1208,39 @@ export const PullRequestSummaryTab = memo(function PullRequestSummaryTab({
       </PullRequestSection>
 
       {!focused ? (
-      <PullRequestSection
-        key={`checks:${detail.url}`}
-        openKey={`${viewKey}:checks`}
-        title={gt({ context: "CI checks section" })`Checks`}
-        name="checks"
-        defaultOpen={false}
-        revealCount={checksReveals}
-      >
-        {checksStale ? (
-          <div className="flex items-center gap-2 text-xs text-muted-foreground">
-            <span>
-              <T>Check details are out of date.</T>
-            </span>
-            <Button size="xs" variant="ghost" onClick={onRefreshChecks}>
-              <T context="verb, button">Refresh</T>
-            </Button>
-          </div>
-        ) : detail.checks.length === 0 ? (
-          <p className="text-xs text-muted-foreground">
-            <T>No checks reported.</T>
-          </p>
-        ) : (
-          detail.checks.map(
-            (
-              check,
-              index,
-            ) => /* oxlint-disable react/no-array-index-key -- Check names and URLs can repeat; these status rows have no local state. */ {
-                const finding = { kind: "check", check } as const;
-                const failing = check.status === "failure" || check.status === "cancelled";
-                return (
-                  <div
-                    key={`${index}:${check.name}:${check.url ?? ""}`}
-                    className="group flex items-center gap-2 rounded-md pr-1 hover:bg-accent/60"
-                  >
-                    <button
-                      type="button"
-                      disabled={!check.url}
-                      onClick={() => check.url && openCheck(check.url)}
-                      className={cn(
-                        "flex min-w-0 flex-1 items-start gap-2 rounded-md px-2 py-2 text-left text-xs leading-5 [&>svg]:mt-0.5",
-                        check.url ? "cursor-pointer" : "cursor-default",
-                      )}
+        <PullRequestSection
+          key={`checks:${detail.url}`}
+          openKey={`${viewKey}:checks`}
+          title={gt({ context: "CI checks section" })`Checks`}
+          name="checks"
+          defaultOpen={false}
+          revealCount={checksReveals}
+        >
+          {checksStale ? (
+            <div className="flex items-center gap-2 text-xs text-muted-foreground">
+              <span>
+                <T>Check details are out of date.</T>
+              </span>
+              <Button size="xs" variant="ghost" onClick={onRefreshChecks}>
+                <T context="verb, button">Refresh</T>
+              </Button>
+            </div>
+          ) : detail.checks.length === 0 ? (
+            <p className="text-xs text-muted-foreground">
+              <T>No checks reported.</T>
+            </p>
+          ) : (
+            detail.checks.map(
+              (
+                check,
+                index,
+              ) => /* oxlint-disable react/no-array-index-key -- Check names and URLs can repeat; these status rows have no local state. */ {
+                  const finding = { kind: "check", check } as const;
+                  const failing = check.status === "failure" || check.status === "cancelled";
+                  return (
+                    <div
+                      key={`${index}:${check.name}:${check.url ?? ""}`}
+                      className="group flex items-center gap-2 rounded-md pr-1 hover:bg-accent/60"
                     >
                       <button
                         type="button"
@@ -1260,147 +1251,161 @@ export const PullRequestSummaryTab = memo(function PullRequestSummaryTab({
                           check.url ? "cursor-pointer" : "cursor-default",
                         )}
                       >
-                        <HammerIcon className="size-3" />
-                        {pendingFinding === pullRequestFindingKey(finding)
-                          ? gt`Preparing...`
-                          : fixCheckLabel}
-                      </Button>
-                    ) : null}
-                  </div>
-                );
-              } /* oxlint-enable react/no-array-index-key */,
-          )
-        )}
-      </PullRequestSection>
+                        <PullRequestCheckStatusIcon status={check.status} />
+                        <span className="min-w-0 flex-1 wrap-anywhere">{check.name}</span>
+                        <span className="shrink-0 text-muted-foreground">
+                          {pullRequestCheckStatusLabel(check, resolve)}
+                        </span>
+                      </button>
+                      {onFixFinding && failing ? (
+                        <Button
+                          size="xs"
+                          variant="ghost"
+                          className="shrink-0"
+                          disabled={pendingFinding !== null && pendingFinding !== undefined}
+                          onClick={() => onFixFinding(finding)}
+                        >
+                          <HammerIcon className="size-3" />
+                          {pendingFinding === pullRequestFindingKey(finding)
+                            ? gt`Preparing...`
+                            : fixCheckLabel}
+                        </Button>
+                      ) : null}
+                    </div>
+                  );
+                } /* oxlint-enable react/no-array-index-key */,
+            )
+          )}
+        </PullRequestSection>
       ) : null}
 
       {!focused ? (
-      <PullRequestSection
-        key={`comments:${detail.url}`}
-        openKey={`${viewKey}:comments`}
-        title={gt`Comments (${{ count: detail.commentCount }})`}
-        actions={
-          <div className="flex shrink-0 items-center gap-1">
-            <Menu>
-              <MenuTrigger
-                render={<Button size="xs" variant="ghost-muted" />}
-                aria-label={gt`Filter comments`}
+        <PullRequestSection
+          key={`comments:${detail.url}`}
+          openKey={`${viewKey}:comments`}
+          title={gt`Comments (${{ count: detail.commentCount }})`}
+          actions={
+            <div className="flex shrink-0 items-center gap-1">
+              <Menu>
+                <MenuTrigger
+                  render={<Button size="xs" variant="ghost-muted" />}
+                  aria-label={gt`Filter comments`}
+                >
+                  <ListFilterIcon aria-hidden className="size-3" />
+                  {filteredOutCount > 0
+                    ? gt`${plural(
+                        { count: filteredOutCount },
+                        {
+                          one: part`${{ count: filteredOutCount }} hidden`,
+                          other: part`${{ count: filteredOutCount }} hidden`,
+                        },
+                      )}`
+                    : gt({ context: "noun, filter menu" })`Filter`}
+                </MenuTrigger>
+                <MenuPopup align="end">
+                  <MenuGroup>
+                    <MenuGroupLabel>
+                      <T context="which comments to show">Show</T>
+                    </MenuGroupLabel>
+                    <MenuCheckboxItem
+                      checked={commentFilter.bots}
+                      closeOnClick={false}
+                      onCheckedChange={(bots) => setCommentFilter((value) => ({ ...value, bots }))}
+                    >
+                      <T>Bot comments</T>
+                    </MenuCheckboxItem>
+                    <MenuCheckboxItem
+                      checked={commentFilter.resolved}
+                      closeOnClick={false}
+                      onCheckedChange={(resolved) =>
+                        setCommentFilter((value) => ({ ...value, resolved }))
+                      }
+                    >
+                      <T>Resolved or dismissed</T>
+                    </MenuCheckboxItem>
+                  </MenuGroup>
+                </MenuPopup>
+              </Menu>
+              <Button
+                size="xs"
+                variant="ghost-muted"
+                aria-label={
+                  commentOrder === "newest"
+                    ? gt`Show oldest comments first`
+                    : gt`Show newest comments first`
+                }
+                onClick={() => {
+                  const order = commentOrder === "newest" ? "oldest" : "newest";
+                  setCommentOrder(order);
+                  rememberView({ order });
+                }}
               >
-                <ListFilterIcon aria-hidden className="size-3" />
-                {filteredOutCount > 0
-                  ? gt`${plural(
-                      { count: filteredOutCount },
-                      {
-                        one: part`${{ count: filteredOutCount }} hidden`,
-                        other: part`${{ count: filteredOutCount }} hidden`,
-                      },
-                    )}`
-                  : gt({ context: "noun, filter menu" })`Filter`}
-              </MenuTrigger>
-              <MenuPopup align="end">
-                <MenuGroup>
-                  <MenuGroupLabel>
-                    <T context="which comments to show">Show</T>
-                  </MenuGroupLabel>
-                  <MenuCheckboxItem
-                    checked={commentFilter.bots}
-                    closeOnClick={false}
-                    onCheckedChange={(bots) => setCommentFilter((value) => ({ ...value, bots }))}
-                  >
-                    <T>Bot comments</T>
-                  </MenuCheckboxItem>
-                  <MenuCheckboxItem
-                    checked={commentFilter.resolved}
-                    closeOnClick={false}
-                    onCheckedChange={(resolved) =>
-                      setCommentFilter((value) => ({ ...value, resolved }))
-                    }
-                  >
-                    <T>Resolved or dismissed</T>
-                  </MenuCheckboxItem>
-                </MenuGroup>
-              </MenuPopup>
-            </Menu>
-            <Button
-              size="xs"
-              variant="ghost-muted"
-              aria-label={
-                commentOrder === "newest"
-                  ? gt`Show oldest comments first`
-                  : gt`Show newest comments first`
-              }
-              onClick={() => {
-                const order = commentOrder === "newest" ? "oldest" : "newest";
-                setCommentOrder(order);
-                rememberView({ order });
-              }}
-            >
-              <ArrowDownUpIcon aria-hidden className="size-3" />
-              {commentOrder === "newest" ? gt`Newest first` : gt`Oldest first`}
-            </Button>
-          </div>
-        }
-      >
-        {activityPending ? (
-          <PullRequestConversationGhost terminology={terminology} />
-        ) : activityError ? (
-          <PullRequestActivityUnavailableState
-            compact
-            error={activityError}
-            term={changeRequestTermKind(terminology)}
-            onRetry={onRefresh}
-          />
-        ) : (
-          <>
-            {detail.commentsTruncated ? (
-              <p className="mb-2 rounded-md border border-warning/30 bg-warning-surface px-2 py-1.5 text-xs">
-                {gt`${plural(
-                  { count: commentCount },
-                  {
-                    one: part`This conversation is only partially loaded. ${{ count: commentCount }} comment is loaded; open it on the host to read the rest.`,
-                    other: part`This conversation is only partially loaded. ${{ count: commentCount }} comments are loaded; open it on the host to read the rest.`,
-                  },
-                )}`}
-              </p>
-            ) : null}
-            {items.length === 0 ? (
-              <p className="py-2 text-xs text-muted-foreground">
-                <T>No comments yet.</T>
-              </p>
-            ) : filteredItems.length === 0 ? (
-              <p className="py-2 text-xs text-muted-foreground">
-                {filteredOutCount === 1
-                  ? gt`The only comment is hidden by the filter.`
-                  : gt`${plural(
-                      { count: filteredOutCount },
-                      {
-                        one: part`All ${{ count: filteredOutCount }} comments are hidden by the filter.`,
-                        other: part`All ${{ count: filteredOutCount }} comments are hidden by the filter.`,
-                      },
-                    )}`}
-              </p>
-            ) : (
-              <div className="space-y-3">
-                {commentOrder === "oldest" ? showOldestCommentsButton : null}
-                {visibleItems.map(renderItem)}
-                {commentOrder === "newest" ? showOldestCommentsButton : null}
-                {shownConversations > COMMENT_PAGE ? (
-                  <Button
-                    size="sm"
-                    variant="ghost"
-                    className="w-full"
-                    onClick={() => setShown({ url: detail.url, count: COMMENT_PAGE })}
-                  >
-                    <T>
-                      Show only <Var>{COMMENT_PAGE}</Var> recent conversations
-                    </T>
-                  </Button>
-                ) : null}
-              </div>
-            )}
-          </>
-        )}
-      </PullRequestSection>
+                <ArrowDownUpIcon aria-hidden className="size-3" />
+                {commentOrder === "newest" ? gt`Newest first` : gt`Oldest first`}
+              </Button>
+            </div>
+          }
+        >
+          {activityPending ? (
+            <PullRequestConversationGhost terminology={terminology} />
+          ) : activityError ? (
+            <PullRequestActivityUnavailableState
+              compact
+              error={activityError}
+              term={changeRequestTermKind(terminology)}
+              onRetry={onRefresh}
+            />
+          ) : (
+            <>
+              {detail.commentsTruncated ? (
+                <p className="mb-2 rounded-md border border-warning/30 bg-warning-surface px-2 py-1.5 text-xs">
+                  {gt`${plural(
+                    { count: commentCount },
+                    {
+                      one: part`This conversation is only partially loaded. ${{ count: commentCount }} comment is loaded; open it on the host to read the rest.`,
+                      other: part`This conversation is only partially loaded. ${{ count: commentCount }} comments are loaded; open it on the host to read the rest.`,
+                    },
+                  )}`}
+                </p>
+              ) : null}
+              {items.length === 0 ? (
+                <p className="py-2 text-xs text-muted-foreground">
+                  <T>No comments yet.</T>
+                </p>
+              ) : filteredItems.length === 0 ? (
+                <p className="py-2 text-xs text-muted-foreground">
+                  {filteredOutCount === 1
+                    ? gt`The only comment is hidden by the filter.`
+                    : gt`${plural(
+                        { count: filteredOutCount },
+                        {
+                          one: part`All ${{ count: filteredOutCount }} comments are hidden by the filter.`,
+                          other: part`All ${{ count: filteredOutCount }} comments are hidden by the filter.`,
+                        },
+                      )}`}
+                </p>
+              ) : (
+                <div className="space-y-3">
+                  {commentOrder === "oldest" ? showOldestCommentsButton : null}
+                  {visibleItems.map(renderItem)}
+                  {commentOrder === "newest" ? showOldestCommentsButton : null}
+                  {shownConversations > COMMENT_PAGE ? (
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      className="w-full"
+                      onClick={() => setShown({ url: detail.url, count: COMMENT_PAGE })}
+                    >
+                      <T>
+                        Show only <Var>{COMMENT_PAGE}</Var> recent conversations
+                      </T>
+                    </Button>
+                  ) : null}
+                </div>
+              )}
+            </>
+          )}
+        </PullRequestSection>
       ) : null}
     </div>
   );

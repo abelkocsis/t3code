@@ -216,6 +216,12 @@ import * as WorkspaceFileSystem from "../src/workspace/WorkspaceFileSystem.ts";
 import * as WorkspaceFolders from "../src/workspace/WorkspaceFolders.ts";
 import * as WorkspacePaths from "../src/workspace/WorkspacePaths.ts";
 import * as Ws from "../src/ws.ts";
+import * as AgentInstructionsService from "../src/fork/AgentInstructionsService.ts";
+import * as ForkThreadStateStore from "../src/fork/ForkThreadStateStore.ts";
+import * as SlackReplyService from "../src/slack/SlackReplyService.ts";
+import * as SourceControlIssueService from "../src/sourceControl/SourceControlIssueService.ts";
+import * as StandupService from "../src/standup/StandupService.ts";
+import * as TodoStore from "../src/todos/TodoStore.ts";
 import {
   diffWebSocketTransferTotals,
   measureHttpGet,
@@ -1309,6 +1315,12 @@ const runModeBenchmark = Effect.fn("wireBench.runModeBenchmark")(function* (
       const layerUnusedServices = Layer.mergeAll(
         Layer.mock(BuiltInDrivers.SourceControlDrivers)({ kinds: [], loaded: () => [] }),
         Layer.mock(DocumentText.DocumentText)({}),
+        Layer.mock(AgentInstructionsService.AgentInstructionsService)({}),
+        Layer.mock(ForkThreadStateStore.ForkThreadStateStore)({}),
+        Layer.mock(SlackReplyService.SlackReplyService)({}),
+        Layer.mock(SourceControlIssueService.SourceControlIssueService)({}),
+        Layer.mock(StandupService.StandupService)({}),
+        Layer.mock(TodoStore.TodoStore)({}),
         Layer.mock(ServerSecretStore.ServerSecretStore)({}),
         Layer.mock(SecretCheck.SecretCheck)({}),
         Layer.mock(WorkspacePaths.WorkspacePaths)({}),

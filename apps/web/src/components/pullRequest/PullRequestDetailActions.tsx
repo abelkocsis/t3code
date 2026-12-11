@@ -235,16 +235,16 @@ export function PullRequestPrimaryAction({
   const inlineConfirm = useInlineActionConfirm(pullRequestKey);
   const mergeWarning =
     checksState === "failing"
-      ? gt("CI failed. Merge only if you accept the failed checks.")
+      ? gt`CI failed. Merge only if you accept the failed checks.`
       : checksState === "pending"
-        ? gt("CI is still running. Merge before checks finish?")
+        ? gt`CI is still running. Merge before checks finish?`
         : null;
   const confirmMergeLabel =
     checksState === "failing"
-      ? gt("Merge despite failed CI?")
+      ? gt`Merge despite failed CI?`
       : checksState === "pending"
-        ? gt("Merge before CI finishes?")
-        : gt("Confirm merge?");
+        ? gt`Merge before CI finishes?`
+        : gt`Confirm merge?`;
   const actionPending = pendingAction !== null;
   return (
     <>

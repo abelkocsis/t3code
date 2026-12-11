@@ -9,10 +9,10 @@ export function BitSafeSettings() {
   return (
     <BitSafeSettingsViewContext value={true}>
       <SettingsPageContainer>
-        <SettingsSection id="bitsafe-factory" title={gt("Code factory")}>
+        <SettingsSection id="bitsafe-factory" title={gt`Code factory`}>
           <BitSafeGeneralSettings section="factory" />
         </SettingsSection>
-        <SettingsSection id="bitsafe-general" title={gt("General")}>
+        <SettingsSection id="bitsafe-general" title={gt`General`}>
           <BitSafeGeneralSettings section="organization" />
           <BitSafeGeneralSettings section="behavior" />
           <BitSafeGeneralSettings section="desktop" />

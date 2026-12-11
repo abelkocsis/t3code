@@ -1,4 +1,5 @@
 import { assert, it } from "@effect/vitest";
+import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import {
   EventId,
@@ -22,6 +23,7 @@ import * as FactoryTargetStorage from "./FactoryTargetStorage.ts";
 
 const dependencies = Layer.mergeAll(ProjectionStore.layer, ForkThreadStateStore.layer).pipe(
   Layer.provideMerge(Sqlite.layerMemory),
+  Layer.provideMerge(NodeCrypto.layerDigest),
 );
 const layer = FactoryTargetStorage.layer.pipe(
   Layer.provideMerge(dependencies),

@@ -271,14 +271,14 @@ function LimitRow({
   // Filling with the quota spent, the even-spending mark moves with the time elapsed instead.
   const filled = fillUsed ? 100 - left : left;
   const mark = timeLeft === null ? null : fillUsed ? 100 - timeLeft : timeLeft;
-  const reading = fillUsed
-    ? gt("{used}% used", { used: filled })
-    : gt("{left}% left", { left: filled });
+  const reading = fillUsed ? gt`${{ used: filled }}% used` : gt`${{ left: filled }}% left`;
   const resetsAt = window.resetsAt ? Date.parse(window.resetsAt) : Number.NaN;
   const details = [
     accountLabel || null,
-    pace && timeLeft !== null
-      ? `${m(PACE_LABEL[pace])} · ${gt`${{ timeLeft }}% of the window left`}`
+    pace && mark !== null
+      ? `${m(PACE_LABEL[pace])} · ${
+          fillUsed ? gt`${{ mark }}% of the window elapsed` : gt`${{ mark }}% of the window left`
+        }`
       : null,
     window.resetsAt && resetsAt > now
       ? gt`Resets in ${{ duration: formatDuration(resetsAt - now, m) }} · ${{ time: formatUpcomingTimestamp(window.resetsAt, timestampFormat, now, undefined, m) }}`
@@ -292,19 +292,14 @@ function LimitRow({
       tick={mark}
       value={`${filled}%`}
       ariaValue={reading}
+      description={details}
       opensUsage
       tooltip={
         <>
-          <span className="text-foreground">
-            {gt("{label}: {reading}", { label: window.label, reading })}
-          </span>
-          {accountLabel ? <span className="text-muted-foreground">{accountLabel}</span> : null}
-          {pace && mark !== null ? (
-            <span className="text-muted-foreground">
-              {m(PACE_LABEL[pace])} ·{" "}
-              {fillUsed
-                ? gt("{mark}% of the window elapsed", { mark })
-                : gt("{mark}% of the window left", { mark })}
+          <span className="text-foreground">{gt`${{ label: window.label }}: ${{ reading }}`}</span>
+          {details.map((detail) => (
+            <span key={detail} className="text-muted-foreground">
+              {detail}
             </span>
           ))}
         </>

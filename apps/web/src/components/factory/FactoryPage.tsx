@@ -113,7 +113,7 @@ import { threadEnvironment } from "../../state/threads";
 import { useAtomCommand } from "../../state/use-atom-command";
 import { buildThreadRouteParams } from "../../threadRoutes";
 import { useUiStateStore } from "../../uiStateStore";
-import { requestCustomSnooze } from "../CustomSnoozeDialog";
+import { requestCustomSnooze } from "../customSnoozeDialogStore";
 import {
   PULL_REQUEST_MERGE_METHOD_LABELS,
   readableFailure,
@@ -362,7 +362,7 @@ export function FactoryPage() {
       folderId,
     });
     if (result._tag === "Failure") {
-      toastManager.add({ type: "error", title: gt("Could not move the task into the folder") });
+      toastManager.add({ type: "error", title: gt`Could not move the task into the folder` });
     }
   };
   // The dragged row floats in an overlay so it follows the pointer across folders; its
@@ -470,7 +470,7 @@ export function FactoryPage() {
       <div className="flex min-h-0 min-w-0 flex-1 flex-col bg-background text-foreground">
         <WorkspacePageHeader electron={isElectron}>
           <div className="flex w-full min-w-0 items-center gap-3">
-            <WorkspaceBreadcrumb ariaLabel={gt("Factory breadcrumb")} className="min-w-0 flex-1">
+            <WorkspaceBreadcrumb ariaLabel={gt`Factory breadcrumb`} className="min-w-0 flex-1">
               <WorkspaceBreadcrumbItem current>
                 <h1>
                   <T>Factory</T>
@@ -634,7 +634,7 @@ export function FactoryPage() {
                 <Button
                   size="icon-xs"
                   variant="ghost"
-                  aria-label={gt("Close {pane}", { pane: m(SIDE_PANE_TITLES[sidePane]) })}
+                  aria-label={gt`Close ${{ pane: m(SIDE_PANE_TITLES[sidePane]) }}`}
                   onClick={() => setSidePane(null)}
                 >
                   <XIcon aria-hidden className="size-3.5" />
@@ -702,18 +702,18 @@ function FolderNameDialog({
       <AlertDialogPopup>
         <AlertDialogHeader>
           <AlertDialogTitle>
-            {request?.mode === "rename" ? gt("Rename folder") : gt("New folder")}
+            {request?.mode === "rename" ? gt`Rename folder` : gt`New folder`}
           </AlertDialogTitle>
           <AlertDialogDescription>
             {request?.mode === "rename"
-              ? gt("The tasks inside keep their place.")
-              : gt("Group factory tasks under one heading.")}
+              ? gt`The tasks inside keep their place.`
+              : gt`Group factory tasks under one heading.`}
           </AlertDialogDescription>
         </AlertDialogHeader>
         <Input
           autoFocus
           value={name}
-          aria-label={gt("Folder name")}
+          aria-label={gt`Folder name`}
           aria-invalid={taken}
           onChange={(event) => setName(event.target.value)}
           onKeyDown={(event) => {
@@ -730,7 +730,7 @@ function FolderNameDialog({
             <T>Cancel</T>
           </AlertDialogClose>
           <Button size="sm" disabled={!canSubmit} onClick={submit}>
-            {request?.mode === "rename" ? gt("Rename") : gt("Create")}
+            {request?.mode === "rename" ? gt`Rename` : gt`Create`}
           </Button>
         </AlertDialogFooter>
       </AlertDialogPopup>
@@ -795,7 +795,7 @@ function FolderSection({
           <span className="truncate">{name}</span>
           <span className="text-muted-foreground tabular-nums">{tasks.length}</span>
           {waiting > 0 ? (
-            <Badge variant="warning" aria-label={gt("{waiting} waiting on you", { waiting })}>
+            <Badge variant="warning" aria-label={gt`${{ waiting }} waiting on you`}>
               {waiting}
             </Badge>
           ) : null}
@@ -804,7 +804,7 @@ function FolderSection({
           <Button
             size="icon-sm"
             variant="ghost"
-            aria-label={gt("Move folder up")}
+            aria-label={gt`Move folder up`}
             disabled={!canMoveUp}
             onClick={() => onMove("up")}
           >
@@ -813,25 +813,20 @@ function FolderSection({
           <Button
             size="icon-sm"
             variant="ghost"
-            aria-label={gt("Move folder down")}
+            aria-label={gt`Move folder down`}
             disabled={!canMoveDown}
             onClick={() => onMove("down")}
           >
             <ArrowDownIcon aria-hidden className="size-3.5" />
           </Button>
-          <Button
-            size="icon-sm"
-            variant="ghost"
-            aria-label={gt("Rename folder")}
-            onClick={onRename}
-          >
+          <Button size="icon-sm" variant="ghost" aria-label={gt`Rename folder`} onClick={onRename}>
             <PencilIcon aria-hidden className="size-3.5" />
           </Button>
           <Button
             size="icon-sm"
             variant="ghost"
-            aria-label={gt("Delete folder")}
-            title={gt("The tasks inside move below the folders.")}
+            aria-label={gt`Delete folder`}
+            title={gt`The tasks inside move below the folders.`}
             onClick={onDelete}
           >
             <Trash2Icon aria-hidden className="size-3.5" />
@@ -921,7 +916,7 @@ function TaskRow({
       input: { threadId: task.thread.id, title },
     });
     if (result._tag === "Failure") {
-      toastManager.add({ type: "error", title: gt("Could not rename the task") });
+      toastManager.add({ type: "error", title: gt`Could not rename the task` });
     }
   };
 
@@ -957,7 +952,7 @@ function TaskRow({
           "group-hover:opacity-100 focus-visible:opacity-100",
           isDragging && "cursor-grabbing opacity-100",
         )}
-        aria-label={gt("Reorder this task")}
+        aria-label={gt`Reorder this task`}
         onClick={(event) => event.stopPropagation()}
         {...attributes}
         {...listeners}
@@ -967,7 +962,7 @@ function TaskRow({
       {checked !== null ? (
         <span className="flex shrink-0 items-center" onClick={(event) => event.stopPropagation()}>
           <Checkbox
-            aria-label={gt("Include in the review request")}
+            aria-label={gt`Include in the review request`}
             checked={checked}
             onCheckedChange={(next) => onCheckedChange(next === true)}
           />
@@ -979,7 +974,7 @@ function TaskRow({
             size="compact"
             autoFocus
             value={draftTitle}
-            aria-label={gt("Task name")}
+            aria-label={gt`Task name`}
             onClick={(event) => event.stopPropagation()}
             onChange={(event) => setDraftTitle(event.target.value)}
             onBlur={() => void commitTitle()}
@@ -1019,7 +1014,7 @@ function TaskRow({
             </Tooltip>
             <button
               type="button"
-              aria-label={gt("Rename task")}
+              aria-label={gt`Rename task`}
               className="shrink-0 rounded p-0.5 text-muted-foreground opacity-0 group-hover:opacity-100 focus-visible:opacity-100"
               onClick={(event) => {
                 event.stopPropagation();
@@ -1031,21 +1026,19 @@ function TaskRow({
           </span>
         )}
         <span className="truncate text-xs text-muted-foreground">
-          {project?.title ?? gt("Unknown project")}
+          {project?.title ?? gt`Unknown project`}
           {task.factory.summary ? ` · ${task.factory.summary}` : ""}
         </span>
         <TaskProgress task={task} />
       </div>
       {(task.factory.reviewRound ?? 0) > 0 ? (
         <span className="shrink-0 text-xs text-muted-foreground">
-          {gt("{count, plural, one {{count} review round} other {{count} review rounds}}", {
-            count: task.factory.reviewRound,
-          })}
+          {gt`{count, plural, one {{count} review round} other {{count} review rounds}}`}
         </span>
       ) : null}
       <span
         className="shrink-0 text-xs text-muted-foreground tabular-nums"
-        aria-label={gt("Time in this stage")}
+        aria-label={gt`Time in this stage`}
       >
         {formatElapsed(task.factory.updatedAt, now)}
       </span>
@@ -1097,9 +1090,7 @@ function TaskRow({
                 <Button
                   size="icon-sm"
                   variant="ghost"
-                  aria-label={gt("Open pull request #{number}", {
-                    number: task.pullRequest.number,
-                  })}
+                  aria-label={gt`Open pull request #${{ number: task.pullRequest.number }}`}
                   onClick={openPullRequest}
                   // A right-click copies the link, as on the pull request number elsewhere.
                   onContextMenu={(event) => {
@@ -1132,7 +1123,7 @@ function TaskRow({
               <Button
                 size="icon-sm"
                 variant="ghost"
-                aria-label={gt("Open as thread")}
+                aria-label={gt`Open as thread`}
                 onClick={onOpen}
               />
             }
@@ -1160,18 +1151,10 @@ function TaskProgress({ task }: { task: FactoryTask }) {
   const { stage, gated, complete } = factoryProgress(task);
   const label =
     stage === null
-      ? gt("Waiting on you")
+      ? gt`Waiting on you`
       : gated
-        ? gt("{stage}, stage {index} of {total}, waiting on you", {
-            stage: FACTORY_PROGRESS_STAGES[stage],
-            index: stage + 1,
-            total: FACTORY_PROGRESS_STAGES.length,
-          })
-        : gt("{stage}, stage {index} of {total}", {
-            stage: FACTORY_PROGRESS_STAGES[stage],
-            index: stage + 1,
-            total: FACTORY_PROGRESS_STAGES.length,
-          });
+        ? gt`${{ stage: FACTORY_PROGRESS_STAGES[stage] }}, stage ${{ index: stage + 1 }} of ${{ total: FACTORY_PROGRESS_STAGES.length }}, waiting on you`
+        : gt`${{ stage: FACTORY_PROGRESS_STAGES[stage] }}, stage ${{ index: stage + 1 }} of ${{ total: FACTORY_PROGRESS_STAGES.length }}`;
   return (
     <Tooltip>
       <TooltipTrigger
@@ -1230,27 +1213,27 @@ function TaskMenu({ task, now }: { task: FactoryTask; now: number }) {
   const update = (factory: ThreadFactory) => setFactory(ref.environmentId, ref.threadId, factory);
   const snoozeUntil = async (snoozedUntil: string) => {
     const result = await snoozeThread(ref, snoozedUntil);
-    report(result._tag === "Success", gt("Could not snooze the task"));
+    report(result._tag === "Success", gt`Could not snooze the task`);
   };
   const wake = async () => {
     if (blockedBy) await update({ ...task.factory, blockedBy: null });
     const result = await unsnoozeThread(ref);
-    report(result._tag === "Success", gt("Could not wake the task"));
+    report(result._tag === "Success", gt`Could not wake the task`);
   };
   const archive = async () => {
     const result = await archiveThread(ref);
     if (result._tag === "Failure") {
       toastManager.add({
         type: "error",
-        title: gt("Could not archive the task"),
-        description: gt("Stop the running turn first."),
+        title: gt`Could not archive the task`,
+        description: gt`Stop the running turn first.`,
       });
     }
   };
   const blockOn = async (url: string) => {
     const parsed = sourceControlClients.parseChangeRequestUrl(url)?.link;
     if (!parsed) {
-      toastManager.add({ type: "error", title: gt("That is not a pull request link") });
+      toastManager.add({ type: "error", title: gt`That is not a pull request link` });
       return;
     }
     const flagged = await update({
@@ -1263,17 +1246,14 @@ function TaskMenu({ task, now }: { task: FactoryTask; now: number }) {
       },
     });
     if (flagged._tag === "Failure") {
-      report(false, gt("Could not record the blocking pull request"));
+      report(false, gt`Could not record the blocking pull request`);
       return;
     }
     await snoozeUntil(blockedSnoozeUntil());
     toastManager.add({
       type: "success",
-      title: gt("Sleeping until {repository}#{number} merges", {
-        repository: parsed.repository,
-        number: parsed.number,
-      }),
-      description: gt("The server checks once an hour."),
+      title: gt`Sleeping until ${{ repository: parsed.repository }}#${{ number: parsed.number }} merges`,
+      description: gt`The server checks once an hour.`,
     });
   };
   // Moves the task by hand when the agent lost track of it. The agent owns the phases up to
@@ -1288,7 +1268,7 @@ function TaskMenu({ task, now }: { task: FactoryTask; now: number }) {
       updatedAt: new Date().toISOString(),
     });
     if (result._tag === "Failure") {
-      report(false, gt("Could not change the phase"));
+      report(false, gt`Could not change the phase`);
       return;
     }
     if (FACTORY_REVIEW_PHASES.includes(phase) || FACTORY_COMPLETED_PHASES.includes(phase)) return;
@@ -1307,24 +1287,19 @@ function TaskMenu({ task, now }: { task: FactoryTask; now: number }) {
         interactionMode: task.thread.interactionMode,
       },
     });
-    report(sent._tag === "Success", gt("Phase changed, but the agent could not be told"));
+    report(sent._tag === "Success", gt`Phase changed, but the agent could not be told`);
   };
   const wakeLabel = blockedBy
-    ? gt("Wake up (sleeping until {repository}#{number} merges)", {
-        repository: blockedBy.repository,
-        number: blockedBy.number,
-      })
+    ? gt`Wake up (sleeping until ${{ repository: blockedBy.repository }}#${{ number: blockedBy.number }} merges)`
     : task.thread.snoozedUntil
-      ? gt("Wake up (snoozed until {until})", {
-          until: snoozeWakeLabel(task.thread.snoozedUntil, { now: new Date(now).toISOString() }, m),
-        })
-      : gt("Wake up");
+      ? gt`Wake up (snoozed until ${{ until: snoozeWakeLabel(task.thread.snoozedUntil, { now: new Date(now).toISOString() }, m) }})`
+      : gt`Wake up`;
 
   return (
     <>
       <Menu>
         <MenuTrigger
-          render={<Button size="icon-sm" variant="ghost" aria-label={gt("More actions")} />}
+          render={<Button size="icon-sm" variant="ghost" aria-label={gt`More actions`} />}
         >
           <EllipsisIcon aria-hidden className="size-4" />
         </MenuTrigger>
@@ -1391,7 +1366,7 @@ function TaskMenu({ task, now }: { task: FactoryTask; now: number }) {
             onCheckedChange={(checked) => {
               void update({ ...task.factory, showInSidebar: checked === true }).then((result) => {
                 if (result._tag === "Failure")
-                  report(false, gt("Could not change the sidebar setting"));
+                  report(false, gt`Could not change the sidebar setting`);
               });
             }}
           >
@@ -1401,7 +1376,7 @@ function TaskMenu({ task, now }: { task: FactoryTask; now: number }) {
             checked={task.factory.ignoreCi === true}
             onCheckedChange={(checked) => {
               void update({ ...task.factory, ignoreCi: checked === true }).then((result) => {
-                if (result._tag === "Failure") report(false, gt("Could not change Ignore CI"));
+                if (result._tag === "Failure") report(false, gt`Could not change Ignore CI`);
               });
             }}
           >
@@ -1498,12 +1473,12 @@ function IgnoreCiSwitch() {
       >
         <Switch
           checked={ignoreCi.enabled}
-          aria-label={gt("Ignore CI")}
+          aria-label={gt`Ignore CI`}
           onCheckedChange={(checked) =>
             void ignoreCi
               .setEnabled(Boolean(checked))
               .catch(() =>
-                toastManager.add({ type: "error", title: gt("Could not change Ignore CI") }),
+                toastManager.add({ type: "error", title: gt`Could not change Ignore CI` }),
               )
           }
         />
@@ -1537,7 +1512,7 @@ function TokenSavingSwitch() {
             void tokenSaving
               .setEnabled(Boolean(checked))
               .catch(() =>
-                toastManager.add({ type: "error", title: gt("Could not change token saving") }),
+                toastManager.add({ type: "error", title: gt`Could not change token saving` }),
               )
           }
         />
@@ -1576,7 +1551,7 @@ function StartWorkButton({ task }: { task: FactoryTask }) {
     });
     if (flagged._tag === "Failure") {
       setBusy(false);
-      toastManager.add({ type: "error", title: gt("Could not start the work") });
+      toastManager.add({ type: "error", title: gt`Could not start the work` });
       return;
     }
     const sent = await startTurn({
@@ -1595,7 +1570,7 @@ function StartWorkButton({ task }: { task: FactoryTask }) {
     });
     setBusy(false);
     if (sent._tag === "Failure") {
-      toastManager.add({ type: "error", title: gt("Could not send the work to the agent") });
+      toastManager.add({ type: "error", title: gt`Could not send the work to the agent` });
     }
   };
 
@@ -1653,7 +1628,7 @@ function ReviewActions({ task, compact }: { task: FactoryTask; compact: boolean 
       },
     });
     if (result._tag === "Failure") {
-      toastManager.add({ type: "error", title: gt("Could not mark the task under review") });
+      toastManager.add({ type: "error", title: gt`Could not mark the task under review` });
     }
   };
 
@@ -1662,22 +1637,22 @@ function ReviewActions({ task, compact }: { task: FactoryTask; compact: boolean 
     try {
       await writeTextToClipboard(
         buildReviewRequestMessage([pullRequest.url], { reReview }),
-        namedClipboardTarget(gt("review request")),
+        namedClipboardTarget(gt`review request`),
       );
-      toastManager.add({ type: "success", title: gt("Review request copied") });
+      toastManager.add({ type: "success", title: gt`Review request copied` });
     } catch (error) {
       toastManager.add({
         type: "error",
-        title: gt("Failed to copy review request"),
+        title: gt`Failed to copy review request`,
         description: error instanceof Error ? error.message : String(error),
       });
     }
   };
 
-  const copyLabel = reReview ? gt("Copy re-review request") : gt("Copy review request");
+  const copyLabel = reReview ? gt`Copy re-review request` : gt`Copy review request`;
   const copyTooltip = reReview
-    ? gt("Copy re-review request for the reviewers")
-    : gt("Copy review request for the reviewers");
+    ? gt`Copy re-review request for the reviewers`
+    : gt`Copy review request for the reviewers`;
   const copyButton = (
     <Tooltip>
       <TooltipTrigger
@@ -1706,12 +1681,12 @@ function ReviewActions({ task, compact }: { task: FactoryTask; compact: boolean 
             render={
               <Button
                 size="xs"
-                aria-label={gt("Mark under review")}
+                aria-label={gt`Mark under review`}
                 onClick={() => void markUnderReview()}
               />
             }
           >
-            {compact ? <EyeIcon aria-hidden className="size-3.5" /> : gt("Mark under review")}
+            {compact ? <EyeIcon aria-hidden className="size-3.5" /> : gt`Mark under review`}
           </TooltipTrigger>
           <TooltipPopup>
             <T>Mark under review: the agent reads the reviews and answers new ones</T>
@@ -1741,17 +1716,17 @@ function CombinedReviewRequest({
     try {
       await writeTextToClipboard(
         buildReviewRequestMessage(urls, { reReview: isReReviewRequest(tasks) }),
-        namedClipboardTarget(gt("review request")),
+        namedClipboardTarget(gt`review request`),
       );
       toastManager.add({
         type: "success",
-        title: gt("Review request for {count} copied", { count: urls.length }),
+        title: gt`Review request for ${{ count: urls.length }} copied`,
       });
       onDone();
     } catch (error) {
       toastManager.add({
         type: "error",
-        title: gt("Failed to copy review request"),
+        title: gt`Failed to copy review request`,
         description: error instanceof Error ? error.message : String(error),
       });
     }
@@ -1801,17 +1776,17 @@ function MergeButton({ task }: { task: FactoryTask }) {
     if (result._tag === "Failure") {
       toastManager.add({
         type: "error",
-        title: gt("Could not merge #{number}", { number: pullRequest.number }),
+        title: gt`Could not merge #${{ number: pullRequest.number }}`,
         description: readableFailure(
           squashAtomCommandFailure(result),
-          gt("Check the pull request on the host for what still blocks it."),
+          gt`Check the pull request on the host for what still blocks it.`,
         ),
       });
       return;
     }
     toastManager.add({
       type: "success",
-      title: gt("Merged #{number}", { number: pullRequest.number }),
+      title: gt`Merged #${{ number: pullRequest.number }}`,
     });
     await settleThread(scopeThreadRef(task.thread.environmentId, task.thread.id));
   };
@@ -1820,7 +1795,7 @@ function MergeButton({ task }: { task: FactoryTask }) {
     <>
       <Button size="xs" disabled={pending} onClick={() => setConfirming(true)}>
         <PullRequestGlyph.merged aria-hidden className="size-3.5" />
-        {pending ? gt("Merging...") : gt("Merge")}
+        {pending ? gt`Merging...` : gt`Merge`}
       </Button>
       <AlertDialog open={confirming} onOpenChange={(open) => (!open ? setConfirming(false) : null)}>
         <AlertDialogPopup>
@@ -1829,10 +1804,7 @@ function MergeButton({ task }: { task: FactoryTask }) {
               <T>Merge pull request?</T>
             </AlertDialogTitle>
             <AlertDialogDescription>
-              {gt("This merges #{number} using {method}, then settles the thread.", {
-                number: pullRequest.number,
-                method: m(PULL_REQUEST_MERGE_METHOD_LABELS[method]).toLowerCase(),
-              })}
+              {gt`This merges #${{ number: pullRequest.number }} using ${{ method: m(PULL_REQUEST_MERGE_METHOD_LABELS[method]).toLowerCase() }}, then settles the thread.`}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
@@ -1902,7 +1874,7 @@ function GatePanel({ task }: { task: FactoryTask }) {
         title,
         description: readableFailure(
           squashAtomCommandFailure(result),
-          gt("Try again from the thread."),
+          gt`Try again from the thread.`,
         ),
       });
       return false;
@@ -1918,7 +1890,7 @@ function GatePanel({ task }: { task: FactoryTask }) {
       input: { threadId: ref.threadId, requestId: pending.requestId, answers },
     });
     setBusy(false);
-    if (report(result, gt("Could not send the answers"))) setDrafts({});
+    if (report(result, gt`Could not send the answers`)) setDrafts({});
   };
 
   const sendReply = async () => {
@@ -1935,7 +1907,7 @@ function GatePanel({ task }: { task: FactoryTask }) {
       },
     });
     setBusy(false);
-    if (report(result, gt("Could not send the reply"))) setReply("");
+    if (report(result, gt`Could not send the reply`)) setReply("");
   };
 
   const openThread = () =>
@@ -2000,22 +1972,20 @@ function GatePanel({ task }: { task: FactoryTask }) {
               disabled={busy || answers === null}
               onClick={() => void sendAnswers()}
             >
-              {gt("{count, plural, =1 {Send answer} other {Send answers}}", {
-                count: pending.questions.length,
-              })}
+              {gt`{count, plural, =1 {Send answer} other {Send answers}}`}
             </Button>
           </div>
         </>
       ) : latestReply ? (
         <div className="flex flex-col gap-1">
           <p className="text-xs font-medium text-muted-foreground">
-            {working ? gt("Agent is working. Last reply:") : gt("Last reply from the agent:")}
+            {working ? gt`Agent is working. Last reply:` : gt`Last reply from the agent:`}
           </p>
           <p className="line-clamp-6 whitespace-pre-wrap text-sm">{latestReply.text}</p>
         </div>
       ) : (
         <p className="text-sm text-muted-foreground">
-          {working ? gt("The agent is working.") : gt("No question is open.")}
+          {working ? gt`The agent is working.` : gt`No question is open.`}
         </p>
       )}
       <div className="flex flex-col gap-2">
@@ -2028,7 +1998,7 @@ function GatePanel({ task }: { task: FactoryTask }) {
               void sendReply();
             }
           }}
-          placeholder={gt("Reply to the agent. Enter sends, Shift+Enter adds a line.")}
+          placeholder={gt`Reply to the agent. Enter sends, Shift+Enter adds a line.`}
           rows={3}
           disabled={busy}
         />
@@ -2038,7 +2008,7 @@ function GatePanel({ task }: { task: FactoryTask }) {
             disabled={busy || reply.trim().length === 0}
             onClick={() => void sendReply()}
           >
-            {busy ? gt("Sending...") : gt("Send")}
+            {busy ? gt`Sending...` : gt`Send`}
           </Button>
         </div>
       </div>
@@ -2094,7 +2064,7 @@ function StartTaskForm() {
     }
     setText("");
     setChosenProjectKey(null);
-    toastManager.add({ type: "success", title: gt("Factory task started") });
+    toastManager.add({ type: "success", title: gt`Factory task started` });
   };
 
   return (
@@ -2105,7 +2075,7 @@ function StartTaskForm() {
       <Textarea
         value={text}
         onChange={(event) => setText(event.target.value)}
-        placeholder={gt("GitHub issue URL, pull request URL, or describe the task")}
+        placeholder={gt`GitHub issue URL, pull request URL, or describe the task`}
         rows={3}
         disabled={starting}
       />
@@ -2140,11 +2110,11 @@ function StartTaskForm() {
         ) : null}
         {resolution?.kind === "ask" ? (
           <Select value={chosenProjectKey} onValueChange={(value) => setChosenProjectKey(value)}>
-            <SelectTrigger size="sm" aria-label={gt("Project")}>
-              <SelectValue placeholder={gt("Pick the project")}>
+            <SelectTrigger size="sm" aria-label={gt`Project`}>
+              <SelectValue placeholder={gt`Pick the project`}>
                 {(value: string | null) =>
                   candidates.find((candidate) => projectKey(candidate) === value)?.title ??
-                  gt("Pick the project")
+                  gt`Pick the project`
                 }
               </SelectValue>
             </SelectTrigger>
@@ -2174,7 +2144,7 @@ function StartTaskForm() {
           }}
         >
           <PlayIcon aria-hidden className="size-3.5" />
-          {starting ? gt("Starting...") : gt("Run the code-factory")}
+          {starting ? gt`Starting...` : gt`Run the code-factory`}
         </Button>
       </div>
     </section>

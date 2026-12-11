@@ -605,7 +605,7 @@ export function useSettingsRestore(onRestored?: () => void) {
       : []),
     ...(settings.pullRequestAutoMergeEnabled !==
     DEFAULT_UNIFIED_SETTINGS.pullRequestAutoMergeEnabled
-      ? [gt("Pull request auto-merge")]
+      ? [gt`Pull request auto-merge`]
       : []),
     ...(settings.showSkillsInSlashMenu !== DEFAULT_UNIFIED_SETTINGS.showSkillsInSlashMenu
       ? [gt`Show skills in slash menu`]
@@ -630,16 +630,16 @@ export function useSettingsRestore(onRestored?: () => void) {
       ? [gt`Screen reader window title`]
       : []),
     ...(settings.usagePaceIncludesWeekends !== DEFAULT_UNIFIED_SETTINGS.usagePaceIncludesWeekends
-      ? [gt("Count weekends in usage pace")]
+      ? [gt`Count weekends in usage pace`]
       : []),
     ...(settings.composerUsageLimitsButton !== DEFAULT_UNIFIED_SETTINGS.composerUsageLimitsButton
-      ? [gt("Show Limits button")]
+      ? [gt`Show Limits button`]
       : []),
     ...(Object.values(settings.sidebarFooterItems).some((shown) => !shown)
-      ? [gt("Sidebar footer entries")]
+      ? [gt`Sidebar footer entries`]
       : []),
     ...(settings.usageBarsFillUsed !== DEFAULT_UNIFIED_SETTINGS.usageBarsFillUsed
-      ? [gt("Usage bars show what is used")]
+      ? [gt`Usage bars show what is used`]
       : []),
     ...(settings.responseStreamingMode !== DEFAULT_UNIFIED_SETTINGS.responseStreamingMode
       ? [gt`Response streaming`]
@@ -1276,10 +1276,10 @@ export function GeneralSettingsPanel() {
           }
         />
       </SettingsSection>
-      <SettingsSection id="daily-summary" title={gt("Daily summary")}>
+      <SettingsSection id="daily-summary" title={gt`Daily summary`}>
         <BitSafeGeneralSettings section="text-generation" />
       </SettingsSection>
-      <SettingsSection id="factory" title={gt("Code factory")}>
+      <SettingsSection id="factory" title={gt`Code factory`}>
         <BitSafeGeneralSettings section="factory" />
       </SettingsSection>
     </SettingsPageContainer>

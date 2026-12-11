@@ -61,7 +61,7 @@ function makeService(providers: ReadonlyArray<Provider>) {
     Effect.provide(
       Layer.mergeAll(
         Layer.mock(SourceControlProviderRegistry.SourceControlProviderRegistry)({
-          resolveLink: () => undefined,
+          resolveLink: () => Effect.undefined,
           get: (kind) =>
             Effect.succeed(
               providers.find((provider) => provider.kind === kind) ?? makeProvider(kind),

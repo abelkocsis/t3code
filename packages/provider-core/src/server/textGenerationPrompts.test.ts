@@ -5,7 +5,6 @@ import {
   buildDailySummaryLearnPrompt,
   buildDailySummaryPrompt,
   buildPrContentPrompt,
-  buildThreadTitlePrompt,
 } from "./textGenerationPrompts.ts";
 import { normalizeCliError } from "./textGenerationUtils.ts";
 

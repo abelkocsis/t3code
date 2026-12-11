@@ -168,7 +168,7 @@ export function SidebarFolderHeader(props: {
             render={
               <button
                 type="button"
-                aria-label={gt("New thread in folder")}
+                aria-label={gt`New thread in folder`}
                 onPointerDown={(event) => event.stopPropagation()}
                 onClick={(event) => {
                   event.stopPropagation();
@@ -180,7 +180,7 @@ export function SidebarFolderHeader(props: {
           >
             <PlusIcon className="size-3" />
           </TooltipTrigger>
-          <TooltipPopup side="top">{gt("New thread in folder")}</TooltipPopup>
+          <TooltipPopup side="top">{gt`New thread in folder`}</TooltipPopup>
         </Tooltip>
       </span>
     </SortableSidebarMarker>

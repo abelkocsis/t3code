@@ -1,6 +1,6 @@
 // @effect-diagnostics globalDate:off -- Compares wall-clock stamps from the shell against the visit watermark.
 import { mFallback, msg } from "gt-i18n";
-import type { MFunctionType } from "gt-i18n/types";
+import type { M } from "gt-i18n";
 
 const ATTENTION_PHASES = [
   "waiting_for_approval",
@@ -98,10 +98,7 @@ export function isThreadAttentionDismissed(input: {
 }
 
 /** Compact phase label for narrow surfaces such as the overlay rows. */
-export function shortAttentionLabel(
-  phase: AttentionPhase,
-  resolve: MFunctionType = mFallback,
-): string {
+export function shortAttentionLabel(phase: AttentionPhase, resolve: M = mFallback): string {
   switch (phase) {
     case "waiting_for_approval":
       return resolve(msg("Approval"));
