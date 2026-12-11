@@ -123,9 +123,11 @@ function checksStateOf(checks: PullRequestDetail["checks"]): PullRequestChecksSt
 }
 
 function mergeStateOf(
-  detail: Pick<PullRequestDetail, "mergeability" | "baseComparison" | "behindBy">,
+  detail: Pick<PullRequestDetail, "mergeability" | "baseComparison" | "behindBy" | "mergeState">,
 ): FactoryMergeState {
   if (detail.mergeability === "conflicting") return "dirty";
+  // A branch behind its base needs no rebase when the host's own rules already let it merge.
+  if (detail.mergeState === "clean") return "clean";
   if (detail.baseComparison === "behind" || (detail.behindBy ?? 0) > 0) return "behind";
   return detail.mergeability === "mergeable" ? "clean" : "unknown";
 }
@@ -136,7 +138,7 @@ export function factoryPullRequestView(
     PullRequestDetail,
     "state" | "title" | "baseBranch" | "updatedAt" | "checks" | "mergeability" | "author"
   > &
-    Partial<Pick<PullRequestDetail, "baseComparison" | "behindBy">>,
+    Partial<Pick<PullRequestDetail, "baseComparison" | "behindBy" | "mergeState">>,
   activity: Pick<PullRequestActivity, "comments" | "reviewThreads" | "author"> | null,
 ): FactoryPullRequestView {
   const author = (activity?.author ?? detail.author)?.login.toLowerCase() ?? null;

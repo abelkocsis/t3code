@@ -727,6 +727,17 @@ describe("factoryPullRequestView", () => {
     ).toBe("dirty");
   });
 
+  it("counts a behind branch as clean when the host lets it merge", () => {
+    expect(
+      factoryPullRequestView(snapshot, { ...detail, behindBy: 5, mergeState: "clean" }, null)
+        .mergeState,
+    ).toBe("clean");
+    expect(
+      factoryPullRequestView(snapshot, { ...detail, behindBy: 5, mergeState: "behind" }, null)
+        .mergeState,
+    ).toBe("behind");
+  });
+
   it("derives the checks state from the detail when the snapshot has none", () => {
     const checks: PullRequestDetail["checks"] = [
       { name: "build", status: "success", description: null, url: null },
