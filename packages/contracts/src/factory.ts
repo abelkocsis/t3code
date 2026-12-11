@@ -277,6 +277,10 @@ const ReviewReportBlock = Schema.Struct({
         posted: Schema.optional(Schema.Boolean),
         /** True when a re-check found the author addressed it. */
         resolved: Schema.optional(Schema.Boolean),
+        accepted: Schema.optional(Schema.Boolean),
+        disputed: Schema.optional(Schema.Boolean),
+        /** The link of the review comment on the host, once posted. */
+        url: Schema.optional(TrimmedString),
       }),
     ),
   ),

@@ -990,6 +990,13 @@ function FindingsPanel({ task }: { task: FactoryTask }) {
   const gt = useGT();
   const m = useMessages();
   const navigate = useNavigate();
+  const projects = useProjects();
+  const project =
+    projects.find(
+      (candidate) =>
+        candidate.environmentId === task.thread.environmentId &&
+        candidate.id === task.thread.projectId,
+    ) ?? null;
   const ref = scopeThreadRef(task.thread.environmentId, task.thread.id);
   const projection = useThreadProjection(ref)?.projection ?? null;
   const latestReply =
@@ -1233,31 +1240,9 @@ function FindingsPanel({ task }: { task: FactoryTask }) {
                         </Badge>
                       ) : null}
                     </div>
-                    {finding.location || finding.url ? (
-                      <span className="flex items-center gap-1.5 font-mono text-xs text-muted-foreground">
+                    {finding.location ? (
+                      <span className="font-mono text-xs text-muted-foreground">
                         {finding.location}
-                        {finding.url ? (
-                          <a
-                            href={finding.url}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="inline-flex items-center gap-0.5 font-sans hover:text-foreground"
-                            aria-label={gt`Open the review comment`}
-                            onContextMenu={(event) => {
-                              event.preventDefault();
-                              event.stopPropagation();
-                              void showPullRequestLinkContextMenu({
-                                url: finding.url ?? "",
-                                openLabel: gt`Open on GitHub`,
-                                position: { x: event.clientX, y: event.clientY },
-                                source: contextMenuSourceOf(event),
-                              });
-                            }}
-                          >
-                            <ExternalLinkIcon aria-hidden className="size-3" />
-                            <T>Comment</T>
-                          </a>
-                        ) : null}
                       </span>
                     ) : null}
                     {finding.detail && shown ? (
@@ -1280,6 +1265,31 @@ function FindingsPanel({ task }: { task: FactoryTask }) {
                         ) : (
                           <ChevronRightIcon aria-hidden className="size-3.5" />
                         )}
+                      </Button>
+                    ) : null}
+                    {finding.posted && finding.url ? (
+                      <Button
+                        size="icon-sm"
+                        variant="ghost"
+                        aria-label={gt`Open the review comment`}
+                        onClick={() => {
+                          if (finding.url)
+                            window.open(finding.url, "_blank", "noopener,noreferrer");
+                        }}
+                        onContextMenu={(event) => {
+                          event.preventDefault();
+                          event.stopPropagation();
+                          void showPullRequestLinkContextMenu({
+                            url: finding.url ?? "",
+                            openLabel: openOnHostLabel(
+                              sourceControlClients.get(project?.repositoryIdentity?.provider),
+                            ),
+                            position: { x: event.clientX, y: event.clientY },
+                            source: contextMenuSourceOf(event),
+                          });
+                        }}
+                      >
+                        <ExternalLinkIcon aria-hidden className="size-3.5" />
                       </Button>
                     ) : null}
                     {finding.posted && !finding.resolved ? (
