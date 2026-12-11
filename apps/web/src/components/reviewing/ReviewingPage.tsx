@@ -1,5 +1,6 @@
 import { scopeThreadRef } from "@t3tools/client-runtime/environment";
 import { squashAtomCommandFailure } from "@t3tools/client-runtime/state/runtime";
+import { sourceControlClients } from "@t3tools/client-runtime/source-control-clients";
 import {
   buildReviewAcceptMessage,
   buildReviewRecheckMessage,
@@ -71,7 +72,10 @@ import { useAtomCommand } from "../../state/use-atom-command";
 import { buildThreadRouteParams } from "../../threadRoutes";
 import { readableFailure } from "../pullRequest/pullRequestDetail.logic";
 import { PullRequestGlyph } from "../pullRequest/pullRequestIcons";
-import { showPullRequestLinkContextMenu } from "../pullRequest/pullRequestLinkContextMenu";
+import {
+  openOnHostLabel,
+  showPullRequestLinkContextMenu,
+} from "../pullRequest/pullRequestLinkContextMenu";
 import { contextMenuSourceOf } from "../../contextMenuSource";
 import {
   AlertDialog,
@@ -823,6 +827,18 @@ function ReviewRow({
                   variant="ghost"
                   aria-label={gt`Open pull request #${{ number: task.pullRequest.number }}`}
                   onClick={openPullRequest}
+                  onContextMenu={(event) => {
+                    event.preventDefault();
+                    event.stopPropagation();
+                    void showPullRequestLinkContextMenu({
+                      url: task.pullRequest?.url ?? "",
+                      openLabel: openOnHostLabel(
+                        sourceControlClients.get(project?.repositoryIdentity?.provider),
+                      ),
+                      position: { x: event.clientX, y: event.clientY },
+                      source: contextMenuSourceOf(event),
+                    });
+                  }}
                 />
               }
             >
