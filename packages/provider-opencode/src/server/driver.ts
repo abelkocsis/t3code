@@ -231,6 +231,11 @@ function selectOpenCodeRuntimeTextGeneration(
         v1: v1.generateThreadTitle(input),
         v2: v2.generateThreadTitle(input),
       }),
+    assessPullRequestComments: (input) =>
+      byOpenCodeRuntime(resolve, {
+        v1: v1.assessPullRequestComments!(input),
+        v2: v2.assessPullRequestComments!(input),
+      }),
     generateReviewGuide: (input) =>
       byOpenCodeRuntime(resolve, {
         v1: v1.generateReviewGuide(input),
@@ -240,6 +245,21 @@ function selectOpenCodeRuntimeTextGeneration(
       byOpenCodeRuntime(resolve, {
         v1: v1.generateTranscriptionPostProcessing(input),
         v2: v2.generateTranscriptionPostProcessing(input),
+      }),
+    generateDailySummary: (input) =>
+      byOpenCodeRuntime(resolve, {
+        v1: v1.generateDailySummary(input),
+        v2: v2.generateDailySummary(input),
+      }),
+    instructDailySummary: (input) =>
+      byOpenCodeRuntime(resolve, {
+        v1: v1.instructDailySummary(input),
+        v2: v2.instructDailySummary(input),
+      }),
+    learnDailySummary: (input) =>
+      byOpenCodeRuntime(resolve, {
+        v1: v1.learnDailySummary(input),
+        v2: v2.learnDailySummary(input),
       }),
   };
 }

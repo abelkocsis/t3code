@@ -139,6 +139,11 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(t3-mobil
   --workspace-controls-left: calc(env(safe-area-inset-left) + var(--workspace-controls-left-inset));
   --workspace-controls-right: calc(env(safe-area-inset-right) + 0.75rem);
   --workspace-native-controls-inset: 0px;
+  /* How much of the top row the floating controls take; measured at runtime
+     (see useTitlebarControlsInset) so the tab strip never runs under them. */
+  --workspace-controls-inset: 7rem;
+  --workspace-titlebar-control-size: 1.75rem;
+  --workspace-titlebar-control-gap: 0.75rem;
   --workspace-titlebar-scroll-fade-height: 1.5rem;
   --chat-content-max-width: 46rem;
   --html-preview-max-width: var(--chat-content-max-width);
@@ -260,6 +265,10 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(t3-mobil
   --color-update: var(--update);
   --color-success-foreground: var(--success-foreground);
   --color-success: var(--success);
+  --color-warning-button-foreground: var(--color-amber-950);
+  --color-success-button-foreground: var(--color-emerald-950);
+  --color-caution: var(--color-orange-400);
+  --color-caution-foreground: var(--color-orange-950);
   --color-diff-addition: var(--diff-addition);
   --color-diff-deletion: var(--diff-deletion);
   --color-diff-addition-foreground: var(--diff-addition-foreground);

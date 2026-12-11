@@ -1,3 +1,5 @@
+import * as ProjectionStore from "./orchestration-v2/ProjectionStore.ts";
+import * as FactoryTargetStorage from "./fork/FactoryTargetStorage.ts";
 import {
   AgentToolsListError,
   GitCommandError,
@@ -242,6 +244,11 @@ import * as ServerSettings from "./serverSettings.ts";
 import { invalidateSettingsSecrets } from "./sourceControl/sourceControlHostSecrets.ts";
 import * as DatabaseStorage from "./persistence/DatabaseStorage.ts";
 import * as StorageCleanup from "./storageCleanup.ts";
+import * as ForkThreadStateStore from "./fork/ForkThreadStateStore.ts";
+import * as SlackReplyService from "./slack/SlackReplyService.ts";
+import * as StandupService from "./standup/StandupService.ts";
+import * as TodoStore from "./todos/TodoStore.ts";
+import * as AgentInstructionsService from "./fork/AgentInstructionsService.ts";
 import * as TerminalManager from "./terminal/Manager.ts";
 import { makePrepareTerminalLaunch } from "./workspace/restoreMissingWorktree.ts";
 import { terminalOutputStream, withOutputWindow } from "./terminal/OutputProtocol.ts";
@@ -317,6 +324,7 @@ import * as OtlpEndpointCheck from "./observability/OtlpEndpointCheck.ts";
 import * as TextGenerators from "./textGeneration/TextGenerators.ts";
 import * as SourceControlRepositoryService from "./sourceControl/SourceControlRepositoryService.ts";
 import * as SourceControlSignIn from "./sourceControl/SourceControlSignIn.ts";
+import * as SourceControlIssueService from "./sourceControl/SourceControlIssueService.ts";
 import * as SourceControlBuiltInDrivers from "./sourceControl/builtInDrivers.ts";
 import * as SourceControlProviderRegistry from "./sourceControl/SourceControlProviderRegistry.ts";
 import * as GitVcsDriver from "./vcs/GitVcsDriver.ts";
@@ -2013,6 +2021,12 @@ export const layerWsRpc = (
       const threadWorkspace = yield* ThreadWorkspaceService.ThreadWorkspaceService;
       const eventLoopMonitor = yield* EventLoopMonitor.EventLoopMonitor;
       const threadSearch = yield* ThreadSearch.ThreadSearch;
+      const factoryTargetStorage = yield* FactoryTargetStorage.FactoryTargetStorage;
+      const forkThreadState = yield* ForkThreadStateStore.ForkThreadStateStore;
+      const slackReplies = yield* SlackReplyService.SlackReplyService;
+      const standup = yield* StandupService.StandupService;
+      const todos = yield* TodoStore.TodoStore;
+      const agentInstructions = yield* AgentInstructionsService.AgentInstructionsService;
 
       const providerSessionsV2 = yield* ProviderSessionManager.ProviderSessionManagerV2;
       const mcpAppRequests = yield* McpAppRequests.McpAppRequests;
@@ -2161,6 +2175,7 @@ export const layerWsRpc = (
       const sourceControlRepositories =
         yield* SourceControlRepositoryService.SourceControlRepositoryService;
       const sourceControlSignIn = yield* SourceControlSignIn.SourceControlSignIn;
+      const sourceControlIssues = yield* SourceControlIssueService.SourceControlIssueService;
       const withPullRequestViewer = pullRequests.withRoutingCredential;
       // The panel's reads for a pull request the user opened go out during a rate-limit pause.
       const openedPullRequestRead = Effect.provideService(SourceControlRateLimit.Interactive, true);
@@ -2643,6 +2658,28 @@ export const layerWsRpc = (
       );
 
       const handlers = ServerWsRpcGroup.of({
+        [WS_METHODS.factoryTargetStorage]: (input) => factoryTargetStorage.inspect(input),
+        [WS_METHODS.factoryCleanTargets]: (input) => factoryTargetStorage.clean(input),
+        [WS_METHODS.forkThreadStateSubscribe]: () => forkThreadState.subscribe,
+        [WS_METHODS.forkThreadSetFolder]: (input) =>
+          forkThreadState.setFolder(input.threadId, input.folderId),
+        [WS_METHODS.forkThreadSetFactory]: (input) =>
+          forkThreadState.setFactory(input.threadId, input.factory),
+        [WS_METHODS.forkThreadSetSlackThread]: (input) =>
+          forkThreadState.setSlackThread(input.threadId, input.slackThread),
+        [WS_METHODS.forkReplyInSlackThread]: (input) => slackReplies.replyInThread(input),
+        [WS_METHODS.serverGetStandupState]: (input) => standup.getState(input),
+        [WS_METHODS.serverGenerateStandupSummary]: (input) => standup.generate(input),
+        [WS_METHODS.serverUpdateStandupItems]: (input) => standup.updateItems(input),
+        [WS_METHODS.serverSaveStandupSummary]: (input) => standup.save(input),
+        [WS_METHODS.serverInstructStandupSummary]: (input) => standup.instruct(input),
+        [WS_METHODS.serverLearnStandupSummary]: (input) => standup.learn(input),
+        [WS_METHODS.serverGetTodoList]: () => todos.read,
+        [WS_METHODS.serverSetTodoList]: (input) => todos.write(input.items),
+        [WS_METHODS.forkReadGlobalAgentInstructions]: (input) =>
+          agentInstructions.readGlobal(input.instanceId),
+        [WS_METHODS.forkWriteGlobalAgentInstructions]: (input) =>
+          agentInstructions.writeGlobal(input.instanceId, input.contents),
         [WS_METHODS.issuesList]: (input) => issues.list(input),
         [WS_METHODS.issuesDetail]: (input) => issues.detail(input),
         [WS_METHODS.issuesComments]: (input) => issues.comments(input),
@@ -3768,6 +3805,8 @@ export const layerWsRpc = (
           withPullRequestViewer(input, pullRequests.checks(input)),
         [WS_METHODS.pullRequestsActivity]: (input) =>
           withPullRequestViewer(input, openedPullRequestRead(pullRequests.activity(input))),
+        [WS_METHODS.pullRequestsAssessComments]: (input) =>
+          withPullRequestViewer(input, reviewGuides.assessComments(input)),
         [WS_METHODS.pullRequestsReviewGuide]: (input) =>
           withPullRequestViewer(input, reviewGuides.get(input)),
         [WS_METHODS.pullRequestsGenerateReviewGuide]: (input) =>
@@ -3845,6 +3884,9 @@ export const layerWsRpc = (
         [WS_METHODS.sourceControlAppAccess]: (input) => sourceControlSignIn.access(input),
         [WS_METHODS.sourceControlStarred]: (input) => sourceControlSignIn.starred(input),
         [WS_METHODS.sourceControlStar]: (input) => sourceControlSignIn.star(input),
+        [WS_METHODS.sourceControlSearchIssues]: (input) => sourceControlIssues.searchIssues(input),
+        [WS_METHODS.sourceControlIssueDetails]: (input) =>
+          sourceControlIssues.getIssueDetails(input),
         [WS_METHODS.projectCloneStart]: (input) =>
           projectCloneTracker.start(input, {
             createProject: (project) =>
@@ -4688,7 +4730,7 @@ export const layerWsRpc = (
         yield* OtherWsRpcGroup.toHandlers(otherHandlers),
       );
     }),
-  );
+  ).pipe(Layer.provide(FactoryTargetStorage.layer.pipe(Layer.provide(ProjectionStore.layer))));
 
 // Default socket-level Defect frames end every pending client request.
 export const WS_RPC_SERVER_OPTIONS = {

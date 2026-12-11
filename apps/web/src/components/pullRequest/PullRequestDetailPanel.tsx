@@ -8,7 +8,19 @@ import { PULL_REQUEST_ACTIVITY_STALE_TIME_MS } from "@t3tools/client-runtime/sta
 import { normalizeThreadPullRequestKey } from "@t3tools/client-runtime/thread-pull-requests";
 import { useAtomValue } from "@effect/atom-react";
 import { usePullRequestStack } from "~/state/usePullRequestStack";
-import { scopeProjectRef, scopeThreadRef } from "@t3tools/client-runtime/environment";
+import {
+  scopedThreadKey,
+  scopeProjectRef,
+  scopeThreadRef,
+} from "@t3tools/client-runtime/environment";
+import { useForkThreadStates } from "~/state/fork";
+import { useCreateFactoryReviewThread } from "../factory/useCreateFactoryReviewThread";
+import { focusedReviewStatus } from "./focusedReviewStatus";
+import { MenuItem } from "../ui/menu";
+import { useCommentAssessment } from "./useCommentAssessment";
+import { useFactoryMembership } from "../factory/useFactoryMembership";
+import { useThreadShell } from "~/state/entities";
+import { useStartFactoryTask } from "../factory/useStartFactoryTask";
 import {
   executeAtomQuery,
   isAtomCommandInterrupted,
@@ -33,6 +45,8 @@ import {
   ArrowDownUpIcon,
   ArrowLeftIcon,
   CircleDotIcon,
+  CircleCheckIcon,
+  CircleXIcon,
   FileDiffIcon,
   GitCommitHorizontalIcon,
   MessageSquareIcon,
@@ -55,7 +69,7 @@ import { m } from "~/i18n/messages";
 
 import { type DraftId, useComposerDraftStore } from "~/composerDraftStore";
 import { type PullRequestDetailTab, useRightPanelStore } from "~/rightPanelStore";
-import { useEnvironmentSettings } from "~/hooks/useSettings";
+import { useClientSettings, useEnvironmentSettings } from "~/hooks/useSettings";
 import { useNewThreadHandler } from "~/hooks/useHandleNewThread";
 import { useCopyToClipboard } from "~/hooks/useCopyToClipboard";
 import { isCommandPaletteOpen } from "~/commandPaletteBus";
@@ -156,6 +170,7 @@ import {
   readableFailure,
   pullRequestReferenceHostTarget,
   resolvePullRequestReferenceHost,
+  resolvePullRequestMergeBlockers,
   resolvePullRequestPrimaryControl,
   allowedPullRequestMergeMethods,
   allowsSinglePullRequestMerge,
@@ -477,10 +492,33 @@ export function PullRequestDetailPanel({
   const [threadPickerOpen, setThreadPickerOpen] = useState(false);
   const [openReviewRequest, setOpenReviewRequest] = useState(0);
   const backgroundThread = use(BackgroundThreadContext);
+  const focusedView = useClientSettings((settings) => settings.focusedPullRequestView);
+  const startFactoryTask = useStartFactoryTask();
+  const factoryThread = useThreadShell(
+    threadRef ?? (typeof composerDraftTarget === "object" ? composerDraftTarget : null),
+  );
+  const { addToFactory } = useFactoryMembership();
+  const createFactoryReviewThread = useCreateFactoryReviewThread(environmentId);
+  const forkStates = useForkThreadStates();
+  const factoryState = factoryThread
+    ? forkStates.get(scopedThreadKey(scopeThreadRef(factoryThread.environmentId, factoryThread.id)))
+    : null;
+  const [factoryStarting, setFactoryStarting] = useState(false);
+  const {
+    canWriteSourceControl,
+    detailQuery,
+    activityQuery,
+    activity,
+    sharedSummary,
+    coreDetail,
+    detail,
+    observedAt,
+  } = usePullRequestDetail(environmentId, reference, matchingListEntry);
   const revealAnchor = parsePullRequestAnchor(revealUrl);
   const [selectedTab, setTab] = useState<PullRequestDetailTab>(
     () => linkedTab(revealAnchor) ?? initialTab,
   );
+  const autoMergeOffered = useClientSettings((settings) => settings.pullRequestAutoMergeEnabled);
   const reviewGuidesEnabled = useEnvironmentSettings(
     environmentId,
     (settings) => settings.reviewGuidesEnabled,
@@ -527,7 +565,9 @@ export function PullRequestDetailPanel({
     else setTab(next);
     onTabChange?.(next);
   };
-  const [timelineOrder, setTimelineOrder] = useState<"newest" | "oldest">("newest");
+  const [timelineOrder, setTimelineOrder] = useState<"newest" | "oldest">(
+    focusedView ? "oldest" : "newest",
+  );
   const [codeCommitScope, setCodeCommitScope] = useState<{
     readonly pullRequestKey: string;
     readonly oid: string | null;
@@ -794,6 +834,18 @@ export function PullRequestDetailPanel({
       : gt`Checking stack membership…`;
   const activityPending = activityQuery.isPending && activity === null;
   const activityError = activity === null ? activityQuery.error : null;
+  const automaticAssessment = useClientSettings(
+    (settings) => settings.automaticPrCommentAssessment,
+  );
+  const commentAssessment = useCommentAssessment({
+    enabled: focusedView && factoryThread !== null,
+    includeIssues: automaticAssessment,
+    reading: activityQuery.isPending,
+    detail,
+    environmentId,
+    reference,
+    modelSelection: factoryThread?.modelSelection ?? null,
+  });
   // Reads only the refresh functions: the query views are new whenever a read starts or settles,
   // and this goes to every comment's reaction bar and resolve button.
   const { refresh: refreshDetailQuery } = detailQuery;
@@ -850,8 +902,12 @@ export function PullRequestDetailPanel({
   useLiveRefresh(
     () => {
       detailQuery.refresh();
+      if (focusedView) activityQuery.refresh();
     },
-    { key: `pull-request:${environmentId}:${pullRequestKey}` },
+    {
+      key: `pull-request:${environmentId}:${pullRequestKey}`,
+      ...(focusedView ? { intervalMs: 30_000 } : {}),
+    },
   );
   const invalidate = useAtomCommand(pullRequestEnvironment.invalidate, { reportFailure: false });
   const [isInvalidating, setIsInvalidating] = useState(false);
@@ -1607,17 +1663,26 @@ export function PullRequestDetailPanel({
       ? "pending"
       : latestChecksState;
   const checksStale = checksState !== detailChecksState;
+  const mergeBlockers = detail
+    ? resolvePullRequestMergeBlockers({
+        state: detail.state,
+        mergeState: detail.mergeState,
+        reviewDecision: detail.reviewDecision,
+        checksState,
+      })
+    : [];
+  // A blocked merge takes the Merge button's slot and says why, so the header never offers a
+  // merge GitHub would refuse.
   const primaryAction = detail
     ? resolvePullRequestPrimaryControl({
         state: detail.state,
         isDraft: detail.isDraft,
         mergeability: detail.mergeability,
-        checksState,
         autoMergeEnabled: detail.autoMergeEnabled,
         hasMergeMethod: allowedMergeMethods.length > 0,
         canMerge: !stackOwnsMerge && can("merge"),
         canMarkReady: can("ready"),
-        canEnableAutoMerge: !stackOwnsMerge && can("enable-auto-merge"),
+        blocked: mergeBlockers.length > 0,
       })
     : null;
   const showsDraftToggle =
@@ -1629,15 +1694,17 @@ export function PullRequestDetailPanel({
     detail?.state === "open" &&
     ((autoMergeArmed && can("disable-auto-merge")) ||
       (!autoMergeArmed &&
-        primaryAction !== "enable-auto-merge" &&
+        autoMergeOffered &&
         !detail.isDraft &&
         !conflicting &&
         can("enable-auto-merge") &&
         allowedMergeMethods.length > 0));
+  // The header has no Merge button while the host blocks it or holds an armed auto-merge, so the
+  // menu carries one for a reader whose permissions let them bypass the rules.
   const showsMergeNow =
     canMergeSinglePullRequest &&
     detail?.state === "open" &&
-    (primaryAction === "enable-auto-merge" || primaryAction === "auto-merge-armed") &&
+    (primaryAction === "blocked" || primaryAction === "auto-merge-armed") &&
     can("merge") &&
     !detail.isDraft &&
     !conflicting &&
@@ -1684,6 +1751,15 @@ export function PullRequestDetailPanel({
           (entry) => entry.outcome === "approved" && !entry.stale,
         ).length
       : 0;
+
+  const viewerHasApproved =
+    detail !== null &&
+    latestPullRequestReviewOutcomes(detail.comments, detail.commits).some(
+      (entry) =>
+        entry.actor?.login.toLowerCase() === detail.viewer?.toLowerCase() &&
+        entry.outcome === "approved" &&
+        !entry.stale,
+    );
 
   const checkoutControl =
     context === "page" ? (
@@ -1742,6 +1818,104 @@ export function PullRequestDetailPanel({
     );
   }
 
+  const reviewStatus = focusedReviewStatus({
+    hasReview:
+      detail !== null &&
+      detail.comments.some(
+        (comment) => comment.kind === "review" && comment.reviewState?.toLowerCase() !== "pending",
+      ),
+    unresolvedThreads: detail?.reviewThreads.filter((thread) => !thread.isResolved).length ?? 0,
+    commentIssues:
+      automaticAssessment && commentAssessment.result
+        ? commentAssessment.result.issues.filter((issue) => issue.status !== "resolved").length
+        : null,
+    pending: activityPending || commentAssessment.stage !== null,
+    unavailable:
+      activityError !== null ||
+      commentAssessment.error !== undefined ||
+      detail?.commentsTruncated === true,
+  });
+  const primaryReviewAction = detail ? (
+    focusedView &&
+    detail.state === "open" &&
+    !detail.isDraft &&
+    !viewerHasApproved &&
+    detail.viewer &&
+    detail.viewerPermissions.verdicts.includes("approve") &&
+    detail.author?.login.toLowerCase() !== detail.viewer.toLowerCase() ? (
+      <Button
+        size="sm"
+        variant="success"
+        disabled={
+          actionPending ||
+          !canWriteSourceControl ||
+          !detail.viewerPermissions.verdicts.includes("approve")
+        }
+        onClick={() => setOpenReviewRequest((count) => count + 1)}
+      >
+        {gt("Approve")}
+      </Button>
+    ) : (
+      <PullRequestPrimaryAction
+        prominent={focusedView}
+        checksState={checksState}
+        mergeBlockedReason={mergeBlockedReason}
+        pullRequestKey={pullRequestKey}
+        primaryAction={primaryAction}
+        autoMergeArmed={autoMergeArmed}
+        armedAutoMergeLabel={armedAutoMergeLabel}
+        pendingAutoMergeLabel={pendingAutoMergeLabel}
+        selectedMergeMethod={selectedMergeMethod}
+        selectedMergeMethodLabel={selectedMergeMethodLabel}
+        statePresentation={statePresentation}
+        pendingAction={pendingAction}
+        perform={perform}
+        resolveConflicts={resolveConflictsControl}
+      />
+    )
+  ) : null;
+  const factoryAction = detail ? (
+    detail.viewer &&
+    detail.author?.login.toLowerCase() === detail.viewer.toLowerCase() &&
+    project &&
+    !factoryState?.factory ? (
+      <div className="flex items-center gap-1">
+        <Button
+          size="sm"
+          variant="outline"
+          disabled={factoryStarting}
+          onClick={async () => {
+            setFactoryStarting(true);
+            try {
+              if (factoryThread) {
+                await addToFactory(factoryThread);
+              } else {
+                const result = await startFactoryTask(
+                  { kind: "pull-request", value: detail.url },
+                  project,
+                  { title: detail.title },
+                );
+                toastManager.add(
+                  result.ok
+                    ? { type: "success", title: gt("Added to factory") }
+                    : { type: "error", title: result.title, description: result.detail },
+                );
+              }
+            } catch (error) {
+              toastManager.add({
+                type: "error",
+                title: gt("Could not add to factory"),
+                description: readableFailure(error, gt("Try again.")),
+              });
+            }
+            setFactoryStarting(false);
+          }}
+        >
+          {factoryStarting ? gt("Adding…") : gt("Add to factory")}
+        </Button>
+      </div>
+    ) : null
+  ) : null;
   return (
     <div className="relative flex h-full min-h-0 w-full flex-col bg-background">
       {threadPickerOpen && detail ? (
@@ -1816,22 +1990,39 @@ export function PullRequestDetailPanel({
                   }}
                 />
               ) : null}
-              <PullRequestPrimaryAction
-                mergeBlockedReason={mergeBlockedReason}
-                pullRequestKey={pullRequestKey}
-                primaryAction={primaryAction}
-                autoMergeArmed={autoMergeArmed}
-                armedAutoMergeLabel={armedAutoMergeLabel}
-                pendingAutoMergeLabel={pendingAutoMergeLabel}
-                selectedMergeMethod={selectedMergeMethod}
-                selectedMergeMethodLabel={selectedMergeMethodLabel}
-                statePresentation={statePresentation}
-                pendingAction={pendingAction}
-                perform={perform}
-                resolveConflicts={resolveConflictsControl}
-              />
+              {focusedView ? factoryAction : null}
+              {primaryReviewAction}
               {checkoutControl}
               <PullRequestActionsMenu
+                newFactoryThreadAction={
+                  focusedView &&
+                  factoryThread &&
+                  detail.viewer &&
+                  detail.author?.login.toLowerCase() === detail.viewer.toLowerCase() ? (
+                    <MenuItem
+                      disabled={factoryStarting}
+                      onClick={async () => {
+                        setFactoryStarting(true);
+                        try {
+                          await createFactoryReviewThread(factoryThread, detail.url, detail.title);
+                          toastManager.add({
+                            type: "success",
+                            title: gt("Created factory review thread"),
+                          });
+                        } catch (error) {
+                          toastManager.add({
+                            type: "error",
+                            title: gt("Could not create review thread"),
+                            description: readableFailure(error, gt("Try again.")),
+                          });
+                        }
+                        setFactoryStarting(false);
+                      }}
+                    >
+                      {gt("Add to factory as a new thread")}
+                    </MenuItem>
+                  ) : null
+                }
                 environmentId={environmentId}
                 reference={reference}
                 pullRequestKey={pullRequestKey}
@@ -2148,6 +2339,84 @@ export function PullRequestDetailPanel({
             </Alert>
           </div>
         ) : null}
+        {detail && focusedView ? (
+          <div className="col-span-2 mx-4 my-3 grid grid-cols-2 gap-4 rounded-lg border border-border/60 bg-muted/20 p-4">
+            <div className="space-y-2">
+              <h3 className="text-sm font-medium">{gt("CI checks")}</h3>
+              <div className="flex items-center gap-2 text-lg font-semibold">
+                {checksState ? (
+                  <PullRequestChecksPopover
+                    checks={detail.checks}
+                    stale={checksStale}
+                    checksState={checksState}
+                    threadRef={threadRef}
+                  />
+                ) : null}
+                {checksSummary || gt("No checks")}
+              </div>
+              {checksStale ? (
+                <p className="text-xs text-muted-foreground">{gt("Refreshing checks…")}</p>
+              ) : null}
+            </div>
+            <div className="space-y-2 border-l border-border/60 pl-4">
+              <h3 className="text-sm font-medium">{gt("Review")}</h3>
+              <div className="flex items-center gap-2 text-lg font-semibold">
+                {reviewStatus.clear ? (
+                  <CircleCheckIcon className="size-5 shrink-0 text-success" />
+                ) : (
+                  <CircleXIcon className="size-5 shrink-0 text-destructive" />
+                )}
+                {resolve(reviewStatus.label)}
+              </div>
+              <button
+                type="button"
+                className="text-left text-xs text-muted-foreground hover:underline"
+                onClick={() => selectTab("timeline")}
+              >
+                {activityPending
+                  ? gt("Loading…")
+                  : activityError
+                    ? gt("Unavailable")
+                    : gt("{count} unresolved review threads", {
+                        count: detail.reviewThreads.filter((thread) => !thread.isResolved).length,
+                      })}
+              </button>
+              <p role="status" aria-live="polite" className="text-xs text-muted-foreground">
+                {commentAssessment.stage
+                  ? `${commentAssessment.stage}…`
+                  : (commentAssessment.error ??
+                    (commentAssessment.result
+                      ? gt("{count} comment issues open or uncertain", {
+                          count: commentAssessment.result.issues.filter(
+                            (issue) => issue.status !== "resolved",
+                          ).length,
+                        })
+                      : automaticAssessment
+                        ? gt("Comment analysis requires an open thread.")
+                        : gt("Automatic comment analysis is off.")))}
+              </p>
+              {commentAssessment.result?.issues.length ? (
+                <details className="text-xs">
+                  <summary>
+                    {gt("Comment issues ({count})", {
+                      count: commentAssessment.result.issues.length,
+                    })}
+                  </summary>
+                  <ul className="mt-2 space-y-2">
+                    {commentAssessment.result.issues.map((issue) => (
+                      <li key={`${issue.commentId}:${issue.title}`}>
+                        <span className="font-medium">
+                          {issue.title} · {issue.status}
+                        </span>
+                        <p className="text-muted-foreground">{issue.evidence}</p>
+                      </li>
+                    ))}
+                  </ul>
+                </details>
+              ) : null}
+            </div>
+          </div>
+        ) : null}
         {detail ? (
           <PullRequestDetailTabBar
             tabs={visibleTabs}
@@ -2155,7 +2424,7 @@ export function PullRequestDetailPanel({
             onValueChange={selectTab}
             onTabIntent={handleTabIntent}
           >
-            {tab === "summary" ? (
+            {tab === "summary" && !focusedView ? (
               showsApproveWorkflows ? (
                 <PullRequestApproveWorkflowsButton
                   pullRequestKey={pullRequestKey}
@@ -2348,6 +2617,10 @@ export function PullRequestDetailPanel({
             {mountedTabs.has("summary") ? (
               <div className={cn("absolute inset-0", tab !== "summary" && "invisible")}>
                 <PullRequestSummaryTab
+                  focused={focusedView}
+                  summary={commentAssessment.result?.summary}
+                  summaryPending={commentAssessment.stage !== null}
+                  summaryError={commentAssessment.error}
                   scrollerRef={scrollerRefs.summary}
                   revealUrl={tab === "summary" ? revealUrl : undefined}
                   onRevealSettled={settleRevealStable}

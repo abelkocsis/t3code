@@ -67,6 +67,7 @@ import {
   PullRequestReviewOutcomeBadge,
   pullRequestReviewOutcomeLabel,
   PullRequestReviewOutcomeAvatarBadge,
+  PullRequestReviewOutcomeIcon,
   pullRequestReviewOutcomeRingClassName,
   pullRequestReviewOutcomeStaleLabel,
 } from "./pullRequestPresentation";
@@ -540,6 +541,10 @@ export const PullRequestSummaryTab = memo(function PullRequestSummaryTab({
   onAddToChat,
   onRefresh,
   onRefreshChecks = onRefresh,
+  focused = false,
+  summary,
+  summaryPending,
+  summaryError,
 }: {
   /** A clicked link to scroll to, until onRevealSettled reports it shown. */
   revealUrl?: string | undefined;
@@ -553,6 +558,10 @@ export const PullRequestSummaryTab = memo(function PullRequestSummaryTab({
   observedAt: number | undefined;
   activityPending: boolean;
   checksStale?: boolean;
+  focused?: boolean;
+  summary?: string | undefined;
+  summaryPending?: boolean;
+  summaryError?: string | undefined;
   activityError: string | null;
   pendingFinding?: string | null;
   fixFindingLabel?: string;
@@ -612,7 +621,7 @@ export const PullRequestSummaryTab = memo(function PullRequestSummaryTab({
     shownConversations,
   );
   const [commentOrder, setCommentOrder] = useState(
-    () => summaryViewByScopeKey.get(viewKey)?.order ?? "newest",
+    () => summaryViewByScopeKey.get(viewKey)?.order ?? (focused ? "oldest" : "newest"),
   );
   const visibleItems = orderPullRequestComments(recentItems, commentOrder);
   const showOldestCommentsButton =
@@ -997,7 +1006,9 @@ export const PullRequestSummaryTab = memo(function PullRequestSummaryTab({
                   <T context="no reviewers">None</T>
                 </span>
               ) : (
-                <span className="flex items-center -space-x-1">
+                <span
+                  className={cn("flex flex-wrap items-center", focused ? "gap-3" : "-space-x-1")}
+                >
                   {reviewerEntries.map((entry) => {
                     const login = entry.actor?.login ?? "ghost";
                     const named =
@@ -1010,8 +1021,10 @@ export const PullRequestSummaryTab = memo(function PullRequestSummaryTab({
                         render={
                           <span
                             className={cn(
-                              "relative rounded-full hover:z-10",
-                              entry.outcome
+                              focused
+                                ? "relative inline-flex items-center gap-1.5"
+                                : "relative rounded-full hover:z-10",
+                              entry.outcome && !focused
                                 ? pullRequestReviewOutcomeRingClassName(entry.outcome, entry.stale)
                                 : undefined,
                             )}
@@ -1033,12 +1046,29 @@ export const PullRequestSummaryTab = memo(function PullRequestSummaryTab({
                           tooltip={false}
                           variant="avatar"
                         />
+                        {focused ? (
+                          <span className="ml-1.5 text-xs">
+                            {login} ·{" "}
+                            {entry.outcome
+                              ? entry.stale
+                                ? pullRequestReviewOutcomeStaleLabel(entry.outcome, resolve)
+                                : pullRequestReviewOutcomeLabel(entry.outcome, resolve)
+                              : gt("Pending")}
+                          </span>
+                        ) : null}
                         {entry.outcome ? (
                           <>
-                            <PullRequestReviewOutcomeAvatarBadge
-                              outcome={entry.outcome}
-                              stale={entry.stale}
-                            />
+                            {focused ? (
+                              <PullRequestReviewOutcomeIcon
+                                outcome={entry.outcome}
+                                {...(entry.stale ? { className: "opacity-50" } : {})}
+                              />
+                            ) : (
+                              <PullRequestReviewOutcomeAvatarBadge
+                                outcome={entry.outcome}
+                                stale={entry.stale}
+                              />
+                            )}
                             <span className="sr-only">
                               {entry.stale
                                 ? pullRequestReviewOutcomeStaleLabel(entry.outcome, resolve)
@@ -1108,10 +1138,22 @@ export const PullRequestSummaryTab = memo(function PullRequestSummaryTab({
         />
       </section>
 
+      {focused ? (
+        <section className="px-4 py-4" aria-label={gt("Summary")}>
+          <h3 className="mb-2 text-sm font-medium">{gt("Summary")}</h3>
+          <p role="status" className="text-sm text-muted-foreground">
+            {summary ??
+              (summaryPending
+                ? gt("Generating summary…")
+                : (summaryError ?? gt("Open this PR in a thread to generate its summary.")))}
+          </p>
+        </section>
+      ) : null}
       <PullRequestSection
         key={`description:${detail.url}`}
         openKey={`${viewKey}:description`}
         title={gt`Description`}
+        defaultOpen={!focused}
         keepMounted
         revealCount={descriptionReveals}
       >
@@ -1165,6 +1207,7 @@ export const PullRequestSummaryTab = memo(function PullRequestSummaryTab({
         </div>
       </PullRequestSection>
 
+      {!focused ? (
       <PullRequestSection
         key={`checks:${detail.url}`}
         openKey={`${viewKey}:checks`}
@@ -1208,19 +1251,14 @@ export const PullRequestSummaryTab = memo(function PullRequestSummaryTab({
                         check.url ? "cursor-pointer" : "cursor-default",
                       )}
                     >
-                      <PullRequestCheckStatusIcon status={check.status} />
-                      <span className="min-w-0 flex-1 wrap-anywhere">{check.name}</span>
-                      <span className="shrink-0 text-muted-foreground">
-                        {pullRequestCheckStatusLabel(check, resolve)}
-                      </span>
-                    </button>
-                    {onFixFinding && failing ? (
-                      <Button
-                        size="xs"
-                        variant="ghost"
-                        className="shrink-0"
-                        disabled={pendingFinding !== null && pendingFinding !== undefined}
-                        onClick={() => onFixFinding(finding)}
+                      <button
+                        type="button"
+                        disabled={!check.url}
+                        onClick={() => check.url && openCheck(check.url)}
+                        className={cn(
+                          "flex min-w-0 flex-1 items-start gap-2 rounded-md px-2 py-2 text-left text-xs leading-5 [&>svg]:mt-0.5",
+                          check.url ? "cursor-pointer" : "cursor-default",
+                        )}
                       >
                         <HammerIcon className="size-3" />
                         {pendingFinding === pullRequestFindingKey(finding)
@@ -1234,7 +1272,9 @@ export const PullRequestSummaryTab = memo(function PullRequestSummaryTab({
           )
         )}
       </PullRequestSection>
+      ) : null}
 
+      {!focused ? (
       <PullRequestSection
         key={`comments:${detail.url}`}
         openKey={`${viewKey}:comments`}
@@ -1361,6 +1401,7 @@ export const PullRequestSummaryTab = memo(function PullRequestSummaryTab({
           </>
         )}
       </PullRequestSection>
+      ) : null}
     </div>
   );
 });

@@ -1,3 +1,4 @@
+import { BITSAFE_SETTING_LOCATIONS } from "./bitsafeSettingCatalog";
 import { HOSTED_APP_CHANNEL } from "~/branding";
 import { isElectron } from "~/env";
 import { isMacPlatform, isWindowsPlatform, normalizeSearchText } from "~/lib/utils";
@@ -18,6 +19,7 @@ import { commandLabel } from "./KeybindingsSettings.logic";
 import type { ResolvedSettingsScope } from "./settingsScope";
 
 export type SettingsPath =
+  | "/settings/bitsafe"
   | "/settings/projects"
   | "/settings/general"
   | "/settings/diagnostics"
@@ -117,6 +119,7 @@ export const SETTINGS_SECTION_LABELS: Readonly<Record<SettingsPath, string>> = {
   "/settings/tools": msg("Tools"),
   "/settings/source-control": msg("Source control & issues"),
   "/settings/worktrees": msg("Worktrees"),
+  "/settings/bitsafe": msg("BitSafe"),
   "/settings/connections": msg("Environments"),
   "/settings/access": msg("Sharing & access"),
   "/settings/secrets": msg("Secrets"),
@@ -153,6 +156,7 @@ const ALL_SETTINGS_NAV_GROUPS: ReadonlyArray<SettingsNavGroup> = [
       "/settings/keybindings",
       "/settings/voice",
       "/settings/snap-shot",
+      "/settings/bitsafe",
     ],
   },
   {
@@ -285,6 +289,16 @@ const SETTINGS_SEARCH_ITEMS = [
     ],
   },
   {
+    id: "storage-worktree-ignore-patterns",
+    targetId: "storage-worktrees",
+    title: msg("Ignore matching gitignored files"),
+    to: "/settings/worktrees",
+    scope: "project-defaults",
+    searchTerms: [
+      msg("gitignore patterns build output target dist ignored files cleanup worktree"),
+    ],
+  },
+  {
     id: "storage-delete-now",
     title: msg("Delete now"),
     to: "/settings/maintenance",
@@ -320,6 +334,12 @@ const SETTINGS_SEARCH_ITEMS = [
         "disk storage delete old browser artifacts screenshots captures rotated logs cleanup retention",
       ),
     ],
+  },
+  {
+    id: "upstream-release",
+    title: msg("Upstream release"),
+    to: "/settings/general",
+    searchTerms: [msg("fork base tag rebase upstream t3code stable update")],
   },
   {
     id: "project-defaults",
@@ -539,6 +559,32 @@ const SETTINGS_SEARCH_ITEMS = [
     title: msg("Resume after usage limits"),
     to: "/settings/threads",
     searchTerms: [msg("usage quota rate limit reset recover continue")],
+  },
+  {
+    id: "usage-pace-weekends",
+    title: msg("Count weekends in usage pace"),
+    to: "/settings/general",
+    searchTerms: [msg("limits weekly window marker pace weekday weekend saturday sunday quota")],
+  },
+  {
+    id: "composer-usage-limits-button",
+    title: msg("Show Limits button"),
+    to: "/settings/general",
+    searchTerms: [msg("composer usage quota limits button")],
+  },
+  {
+    id: "sidebar-footer-items",
+    title: msg("Sidebar footer entries"),
+    to: "/settings/general",
+    searchTerms: [
+      msg("sidebar bottom footer icons hide pull requests issues usage factory reviewing"),
+    ],
+  },
+  {
+    id: "usage-bars-fill-used",
+    title: msg("Usage bars show what is used"),
+    to: "/settings/general",
+    searchTerms: [msg("limits bar fill used spent remaining left direction quota")],
   },
   {
     id: "working-shelf",
@@ -778,6 +824,18 @@ const SETTINGS_SEARCH_ITEMS = [
     searchTerms: [msg("test voice speech model transcription recognition")],
   },
   {
+    id: "thread-details-card",
+    title: msg("Thread details card"),
+    to: "/settings/general",
+    searchTerms: [msg("details panel machine editor scripts git actions card hide toggle")],
+  },
+  {
+    id: "compact-thread-rows",
+    title: msg("Compact thread rows"),
+    to: "/settings/general",
+    searchTerms: [msg("sidebar density slim one line card thread rows compact")],
+  },
+  {
     id: "auto-settle-inactive-threads",
     title: msg("Auto-settle inactive threads"),
     to: "/settings/threads",
@@ -841,6 +899,24 @@ const SETTINGS_SEARCH_ITEMS = [
     ],
   },
   {
+    id: "overlay-mode",
+    title: msg("Overlay mode"),
+    to: "/settings/general",
+    searchTerms: [msg("overlay floating window always on top unseen threads step away desktop")],
+  },
+  {
+    id: "overlay-idle-pill",
+    title: msg("Overlay pill when nothing needs you"),
+    to: "/settings/general",
+    searchTerms: [msg("overlay pill idle resting bar desktop")],
+  },
+  {
+    id: "quick-replies",
+    title: msg("Quick replies"),
+    to: "/settings/general",
+    searchTerms: [msg("quick reply chip composer shortcut go continue commit phrase")],
+  },
+  {
     id: "time-format",
     title: msg("Time format"),
     to: "/settings/general",
@@ -872,12 +948,106 @@ const SETTINGS_SEARCH_ITEMS = [
     searchTerms: [msg("stacked split side by side unified inline view")],
   },
   {
+    id: "factory-prompt-template",
+    title: msg("Factory prompt template"),
+    to: "/settings/general",
+    scope: "environment-defaults",
+    searchTerms: [msg("code factory task first message prompt template input")],
+  },
+  {
+    id: "review-prompt-template",
+    title: msg("PR review prompt template"),
+    to: "/settings/general",
+    scope: "environment-defaults",
+    searchTerms: [msg("reviewing pull request review first message prompt template")],
+  },
+  {
+    id: "deep-review-prompt-template",
+    title: msg("Deep review prompt template"),
+    to: "/settings/general",
+    scope: "environment-defaults",
+    searchTerms: [msg("reviewing deep review blind code pass first message prompt template")],
+  },
+  {
+    id: "quick-review-prompt-template",
+    title: msg("Quick review prompt template"),
+    to: "/settings/general",
+    scope: "environment-defaults",
+    searchTerms: [msg("reviewing quick review first message prompt template")],
+  },
+  {
+    id: "review-auto-post",
+    title: msg("Post review findings automatically"),
+    to: "/settings/general",
+    scope: "environment-defaults",
+    searchTerms: [msg("reviewing auto post findings severity blocking should fix nit")],
+  },
+  {
+    id: "daily-summary-instructions",
+    title: msg("Daily summary prompt"),
+    to: "/settings/general",
+    scope: "environment-defaults",
+    searchTerms: [msg("daily summary standup recap prompt rules instructions")],
+  },
+  {
+    id: "daily-summary-learnings",
+    title: msg("Daily summary learned rules"),
+    to: "/settings/general",
+    scope: "environment-defaults",
+    searchTerms: [msg("daily summary standup learned rules learnings preferences taught")],
+  },
+  {
+    id: "factory-token-saving",
+    title: msg("Factory token saving"),
+    to: "/settings/general",
+    scope: "environment-defaults",
+    searchTerms: [msg("code factory token saving hold review work start ci rebase")],
+  },
+  {
+    id: "factory-pull-request-opens-in-browser",
+    title: msg("Factory pull requests open in the browser"),
+    to: "/settings/general",
+    searchTerms: [msg("code factory pull request browser panel open")],
+  },
+  {
+    id: "factory-auto-clean-target",
+    title: msg("Automatically clean completed factory targets"),
+    to: "/settings/general",
+    scope: "environment-defaults",
+    searchTerms: [msg("factory storage disk space target cleanup build outputs")],
+  },
+  {
+    id: "factory-ignore-ci-enabled",
+    title: msg("Enable Ignore CI in Code Factory"),
+    to: "/settings/general",
+    scope: "environment-defaults",
+    searchTerms: [msg("factory ignore ci checks failures bypass")],
+  },
+  {
     id: "proactive-panels",
     title: msg("Open pull requests and changes panels proactively"),
     to: "/settings/diffs",
     searchTerms: [
       msg("proactive automatically open diff pull request pr right panel agent completion"),
     ],
+  },
+  {
+    id: "automatic-pr-comment-assessment",
+    title: msg("Automatically assess PR comments"),
+    to: "/settings/diffs",
+    searchTerms: [msg("bitsafe issues resolved comments agent analysis")],
+  },
+  {
+    id: "focused-pull-request-view",
+    title: msg("Focused pull request view"),
+    to: "/settings/diffs",
+    searchTerms: [msg("bitsafe pr review checks conversations layout")],
+  },
+  {
+    id: "pull-request-auto-merge",
+    title: msg("Pull request auto-merge"),
+    to: "/settings/diffs",
+    searchTerms: [msg("pull request pr merge automatically auto merge blocked button")],
   },
   {
     id: "skills-in-slash-menu",
@@ -1628,6 +1798,7 @@ export type SettingsSearchItemId = (typeof SETTINGS_SEARCH_ITEMS)[number]["id"];
 const SEARCH_ITEMS_BY_ID = new Map(SETTINGS_SEARCH_ITEMS.map((item) => [item.id, item] as const));
 
 const SETTINGS_CATEGORY_SCOPES: Readonly<Record<SettingsPath, SettingsSearchScope | null>> = {
+  "/settings/bitsafe": null,
   "/settings/diagnostics": "environment",
   "/settings/projects": "project",
   "/settings/general": null,
@@ -1834,6 +2005,7 @@ export function searchSettings(
       const displayedNavLabel = translate(navLabel);
       const fields = [
         title,
+        ...(BITSAFE_SETTING_LOCATIONS[item.id] ? ["bitsafe feature"] : []),
         normalizeSearchText(SETTINGS_SECTION_LABELS[item.to]),
         displayedTitle,
         normalizeSearchText(translate(SETTINGS_SECTION_LABELS[item.to])),

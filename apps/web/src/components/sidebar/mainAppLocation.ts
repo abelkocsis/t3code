@@ -1,4 +1,5 @@
 import { useNavigate, useRouter, type AnyRouter } from "@tanstack/react-router";
+import { useSyncExternalStore } from "react";
 
 import { GUEST_PAGE_PATH } from "../../guestPage";
 import { withoutAssistantCitationHash } from "../../lib/assistantCitationNavigation";
@@ -12,6 +13,8 @@ export function isAppModalPage(pathname: string) {
 export function isSidebarUtilityPage(pathname: string) {
   return (
     pathname.startsWith("/projects/") ||
+    pathname === "/factory" ||
+    pathname === "/reviewing" ||
     pathname === "/pull-requests" ||
     pathname === "/issues" ||
     pathname === "/workflows"
@@ -24,6 +27,13 @@ export function isSidebarUtilityPage(pathname: string) {
 const SHELL_LESS_PATHS = new Set(["/pair", "/connect", "/connect-agent", GUEST_PAGE_PATH]);
 
 let mainAppHref: string | null = null;
+const listeners = new Set<() => void>();
+
+function setMainAppHref(href: string) {
+  if (mainAppHref === href) return;
+  mainAppHref = href;
+  for (const listener of listeners) listener();
+}
 let appModalReturnHref: string | null = null;
 let appModalReturnHistoryIndex: number | null = null;
 let appModalReturnThreadTarget: ThreadRouteTarget | null = null;
@@ -71,7 +81,7 @@ export function startMainAppLocationTracking(router: AnyRouter): () => void {
     appModalReturnThreadTarget = resolveThreadRouteTarget(
       router.state.matches.at(-1)?.params ?? {},
     );
-    if (!isSidebarUtilityPage(pathname)) mainAppHref = href;
+    if (!isSidebarUtilityPage(pathname)) setMainAppHref(href);
   };
   record();
   // Forward onto a dismissed modal returns to the page it closed to instead of reopening it.
@@ -91,6 +101,22 @@ export function startMainAppLocationTracking(router: AnyRouter): () => void {
 /** The thread Settings or Usage opened over, for views mounted while the modal is open. */
 export function getAppModalReturnThreadTarget() {
   return appModalReturnThreadTarget;
+}
+
+/**
+ * Whether a Back button has somewhere to go. An app that opened straight on a
+ * utility page has no main-app location yet, so the sidebar keeps its usual
+ * utility icons instead of a button that leads to an empty draft.
+ */
+export function useHasMainAppLocation(): boolean {
+  return useSyncExternalStore(
+    (listener) => {
+      listeners.add(listener);
+      return () => listeners.delete(listener);
+    },
+    () => mainAppHref !== null,
+    () => false,
+  );
 }
 
 export function useNavigateToMainApp() {

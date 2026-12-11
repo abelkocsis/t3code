@@ -21,6 +21,7 @@ import {
   ForwardCompatibleOptional,
   OmittedWhenNull,
   ProjectId,
+  ThreadFolderId,
   ThreadId,
   TrimmedNonEmptyString,
   TrimmedString,
@@ -62,6 +63,15 @@ import {
   ProviderInstanceId,
   ProviderDriverKind,
 } from "./providerInstance.ts";
+import {
+  DEFAULT_FACTORY_PROMPT_TEMPLATE,
+  DEFAULT_DEEP_REVIEW_PROMPT_TEMPLATE,
+  DEFAULT_QUICK_REVIEW_PROMPT_TEMPLATE,
+  ReviewAutoPost,
+  DEFAULT_REVIEW_PROMPT_TEMPLATE,
+  FactoryFolder,
+} from "./factory.ts";
+import { DEFAULT_DAILY_SUMMARY_INSTRUCTIONS, DailySummaryLearning } from "./standup.ts";
 import { PullRequestMergeMethod } from "./pullRequest.ts";
 import {
   CloudSpeechModelId,
@@ -106,6 +116,16 @@ export type SidebarProjectGroupingMode = typeof SidebarProjectGroupingMode.Type;
 const DEFAULT_SIDEBAR_PROJECT_GROUPING_MODE: SidebarProjectGroupingMode = "repository";
 export const MIN_SIDEBAR_AUTO_SETTLE_AFTER_DAYS = 1;
 export const MAX_SIDEBAR_AUTO_SETTLE_AFTER_DAYS = 90;
+/**
+ * One sidebar folder. Threads point at the id, so a rename is a single write
+ * here and a folder with no threads still exists until it is deleted.
+ */
+export const THREAD_FOLDER_NAME_MAX_LENGTH = 48;
+export const SidebarFolder = Schema.Struct({
+  id: ThreadFolderId,
+  name: TrimmedNonEmptyString.check(Schema.isMaxLength(THREAD_FOLDER_NAME_MAX_LENGTH)),
+});
+export type SidebarFolder = typeof SidebarFolder.Type;
 export const SidebarAutoSettleAfterDays = Schema.Number.check(
   Schema.isBetween({
     minimum: MIN_SIDEBAR_AUTO_SETTLE_AFTER_DAYS,
@@ -152,6 +172,17 @@ export const DEFAULT_SNOOZE_PRESETS: ReadonlyArray<SnoozePresetSetting> = [
   { kind: "at", day: "tomorrow", time: "09:00" },
   { kind: "at", day: "monday", time: "09:00" },
 ];
+
+/** Which entries show in the sidebar footer. Settings always shows. */
+export const SidebarFooterItems = Schema.Struct({
+  pullRequests: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(true))),
+  reviewing: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(true))),
+  issues: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(true))),
+  usage: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(true))),
+  factory: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(true))),
+});
+export type SidebarFooterItems = typeof SidebarFooterItems.Type;
+const DEFAULT_SIDEBAR_FOOTER_ITEMS: SidebarFooterItems = Schema.decodeSync(SidebarFooterItems)({});
 
 export const MIN_GLASS_OPACITY = 40;
 export const MAX_GLASS_OPACITY = 100;
@@ -310,6 +341,13 @@ const LegacyConfirmQuit = Schema.Boolean.pipe(
 
 const QuitConfirmationModeSetting = Schema.Union([QuitConfirmationMode, LegacyConfirmQuit]);
 
+/** Where the overlay window sits, in screen coordinates. */
+export const OverlayWindowPosition = Schema.Struct({
+  x: Schema.Int,
+  y: Schema.Int,
+});
+export type OverlayWindowPosition = typeof OverlayWindowPosition.Type;
+
 export const FontFamilyPreference = Schema.String.check(Schema.isMaxLength(200));
 export type FontFamilyPreference = typeof FontFamilyPreference.Type;
 
@@ -431,10 +469,28 @@ export const VoiceTranscriptionDestination = Schema.Union([
 export type VoiceTranscriptionDestination = typeof VoiceTranscriptionDestination.Type;
 
 export const ClientSettingsSchema = Schema.Struct({
+  automaticPrCommentAssessment: Schema.Boolean.pipe(
+    Schema.withDecodingDefault(Effect.succeed(true)),
+  ),
+  focusedPullRequestView: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(false))),
   notificationMode: NotificationMode.pipe(
     Schema.withDecodingDefault(Effect.succeed("off" as const)),
   ),
   inAppNotificationsEnabled: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(false))),
+  // Overlay mode: a small always-on-top window listing the threads the user
+  // has not looked at yet. Desktop-only. `overlayModeEnabled` is the switch
+  // the user owns; `overlayHiddenUntil` is a temporary snooze that expires by
+  // itself.
+  overlayModeEnabled: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(true))),
+  overlayHiddenUntil: Schema.NullOr(TrimmedNonEmptyString).pipe(
+    Schema.withDecodingDefault(Effect.succeed(null)),
+  ),
+  // Whether the overlay rests as a pill when nothing needs the user. Off means
+  // the overlay stays off screen until a thread asks for attention.
+  overlayShowIdlePill: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(true))),
+  overlayPosition: Schema.NullOr(OverlayWindowPosition).pipe(
+    Schema.withDecodingDefault(Effect.succeed(null)),
+  ),
   diffColorScheme: DiffColorScheme.pipe(
     Schema.withDecodingDefault(Effect.succeed("red-green" as const)),
   ),
@@ -550,6 +606,10 @@ export const ClientSettingsSchema = Schema.Struct({
   ).pipe(Schema.withDecodingDefault(Effect.succeed({}))),
 
   pullRequestLinksOpenInApp: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(true))),
+  /** Factory page: the pull request button opens the browser instead of the thread's panel. */
+  factoryPullRequestOpensInBrowser: Schema.Boolean.pipe(
+    Schema.withDecodingDefault(Effect.succeed(false)),
+  ),
 
   composerRichTextEnabled: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(true))),
   sendShortcut: Schema.Literals(["enter", "mod-enter-multiline", "mod-enter"]).pipe(
@@ -562,6 +622,10 @@ export const ClientSettingsSchema = Schema.Struct({
     Schema.withDecodingDefault(Effect.succeed(DEFAULT_SIDE_THREAD_OPEN_TARGET)),
   ),
   proactivePanelsEnabled: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(false))),
+  // Off by default: the pull-request header offers a plain Merge, and a blocked merge says why.
+  pullRequestAutoMergeEnabled: Schema.Boolean.pipe(
+    Schema.withDecodingDefault(Effect.succeed(false)),
+  ),
   showSkillsInSlashMenu: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(true))),
   boringSidebarEnabled: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(false))),
   boringSidebarMultilineRows: Schema.Boolean.pipe(
@@ -592,6 +656,12 @@ export const ClientSettingsSchema = Schema.Struct({
     Schema.withDecodingDefault(Effect.succeed({})),
   ),
   sidebarWorkingShelfEnabled: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(true))),
+  // Compact sidebar rows. Off, live threads keep the full card and only
+  // parked threads collapse; on, every thread is a one-line row.
+  sidebarCompactThreadRows: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(false))),
+  // The thread details card beside the chat (machine, editor, scripts, git
+  // actions) and its title-bar toggle. Off hides both.
+  threadDetailsCardEnabled: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(true))),
   sidebarProjectGroupingMode: SidebarProjectGroupingMode.pipe(
     Schema.withDecodingDefault(Effect.succeed(DEFAULT_SIDEBAR_PROJECT_GROUPING_MODE)),
   ),
@@ -644,6 +714,16 @@ export const ClientSettingsSchema = Schema.Struct({
   snapShotFlash: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(true))),
   snapShotAnimations: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(true))),
   wordWrap: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(true))),
+  // Even-spending mark on a weekly usage window. On, the mark follows the
+  // whole week; off, it only advances Monday to Friday, for users who do not
+  // work weekends.
+  usagePaceIncludesWeekends: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(true))),
+  composerUsageLimitsButton: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(true))),
+  sidebarFooterItems: SidebarFooterItems.pipe(
+    Schema.withDecodingDefault(Effect.succeed(DEFAULT_SIDEBAR_FOOTER_ITEMS)),
+  ),
+  // Usage limit bars fill with the quota spent; off, they fill with what is left.
+  usageBarsFillUsed: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(false))),
   // Opt-in TeX typesetting in rendered Markdown. Off keeps math parsing and
   // KaTeX out of the render path entirely.
   mathRenderingEnabled: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(false))),
@@ -1216,9 +1296,18 @@ export const WorktreeKeepWhen = Schema.Literals([
 ]);
 export type WorktreeKeepWhen = typeof WorktreeKeepWhen.Type;
 
+/**
+ * Gitignore-style patterns for ignored paths, such as build output, that do
+ * not keep a worktree when the keep rule is "any-local-files".
+ */
+const WorktreeIgnorePatterns = Schema.Array(TrimmedNonEmptyString);
+
 export const WorktreeCleanupRules = Schema.Struct({
   worktreeKeepWhen: WorktreeKeepWhen.pipe(
     Schema.withDecodingDefault(Effect.succeed("uncommitted-changes")),
+  ),
+  worktreeIgnorePatterns: WorktreeIgnorePatterns.pipe(
+    Schema.withDecodingDefault(Effect.succeed([])),
   ),
   worktreeAfterDays: StorageRetentionDays,
   worktreeSettledAfterDays: SettledWorktreeRetentionDays.pipe(
@@ -1408,12 +1497,16 @@ export const StorageCleanupSettings = Schema.Struct({
   worktreeKeepWhen: WorktreeKeepWhen.pipe(
     Schema.withDecodingDefault(Effect.succeed("uncommitted-changes")),
   ),
+  worktreeIgnorePatterns: WorktreeIgnorePatterns.pipe(
+    Schema.withDecodingDefault(Effect.succeed([])),
+  ),
   worktreeAfterDays: StorageRetentionDays.pipe(Schema.withDecodingDefault(Effect.succeed(null))),
   worktreeSettledAfterDays: SettledWorktreeRetentionDays.pipe(
     Schema.withDecodingDefault(Effect.succeed(null)),
   ),
-  worktreeOnMerge: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(false))),
-  worktreeOnDelete: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(false))),
+  // Merged and deleted-thread worktrees go by default; the other rules stay opt-in.
+  worktreeOnMerge: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(true))),
+  worktreeOnDelete: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(true))),
   worktreeUnchanged: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(false))),
   browserArtifactsAfterDays: StorageRetentionDays.pipe(
     Schema.withDecodingDefault(Effect.succeed(null)),
@@ -1443,7 +1536,41 @@ export const CloudSpeechCredentials = Schema.Struct({
   elevenlabs: CloudSpeechCredential,
 });
 
+/**
+ * One saved reply the composer offers as a chip while the draft is empty.
+ *
+ * `label` is what the chip shows and `text` is what the agent receives, so a
+ * long instruction can sit behind a two-word chip. `showInNewThread` also
+ * offers the chip on a thread that has not run yet; absent means it does not.
+ */
+export const QuickReply = Schema.Struct({
+  id: TrimmedNonEmptyString,
+  label: TrimmedNonEmptyString,
+  text: TrimmedNonEmptyString,
+  showInNewThread: Schema.optionalKey(Schema.Boolean),
+});
+export type QuickReply = typeof QuickReply.Type;
+
+/**
+ * The replies a fresh environment starts with: the four answers that get typed
+ * over and over once an agent stops and waits.
+ */
+export const DEFAULT_QUICK_REPLIES: ReadonlyArray<QuickReply> = [
+  { id: "go", label: "Go", text: "go" },
+  { id: "try-again", label: "Try again", text: "try again" },
+  { id: "continue", label: "Continue", text: "continue from where you left off" },
+  { id: "commit-push", label: "Commit, push", text: "commit, push" },
+];
+
 export const ServerSettings = Schema.Struct({
+  /**
+   * Chips the composer offers while the draft is empty. Server-owned rather
+   * than client-local, so a phone attached to this environment offers the same
+   * replies as the desktop window.
+   */
+  quickReplies: Schema.Array(QuickReply).pipe(
+    Schema.withDecodingDefault(Effect.succeed(DEFAULT_QUICK_REPLIES)),
+  ),
   // Null means unmigrated; empty is authoritative and must not resurrect cleared preferences.
   favorites: Schema.NullOr(ModelFavorites).pipe(Schema.withDecodingDefault(Effect.succeed(null))),
   providerModelPreferences: Schema.NullOr(ProviderModelPreferences).pipe(
@@ -1550,6 +1677,46 @@ export const ServerSettings = Schema.Struct({
     Schema.withDecodingDefault(Effect.succeed(false)),
   ),
   idleCompaction: Schema.optionalKey(IdleCompactionMode),
+  /** Folders on the Factory page. Separate from the sidebar folders; tasks name them by id. */
+  factoryFolders: Schema.Array(FactoryFolder).pipe(Schema.withDecodingDefault(Effect.succeed([]))),
+  /** The first message of a factory task. `{{input}}` stands for the task input. */
+  factoryPromptTemplate: TrimmedString.pipe(
+    Schema.withDecodingDefault(Effect.succeed(DEFAULT_FACTORY_PROMPT_TEMPLATE)),
+  ),
+  /**
+   * Token saving for every factory task. The server still watches pull requests and CI, but
+   * holds review work until the human starts it from the Factory page.
+   */
+  factoryTokenSaving: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(false))),
+  factoryAutoCleanTarget: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(true))),
+  factoryIgnoreCiEnabled: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(false))),
+  factoryIgnoreCi: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(false))),
+  /** Folders on the Reviewing page, kept apart from the Factory folders. */
+  reviewingFolders: Schema.Array(FactoryFolder).pipe(
+    Schema.withDecodingDefault(Effect.succeed([])),
+  ),
+  /** The first message of a full review. `{{input}}` stands for the link. */
+  reviewPromptTemplate: TrimmedString.pipe(
+    Schema.withDecodingDefault(Effect.succeed(DEFAULT_REVIEW_PROMPT_TEMPLATE)),
+  ),
+  /** The first message of a deep review. `{{input}}` stands for the link. */
+  deepReviewPromptTemplate: TrimmedString.pipe(
+    Schema.withDecodingDefault(Effect.succeed(DEFAULT_DEEP_REVIEW_PROMPT_TEMPLATE)),
+  ),
+  /** The first message of a quick review. `{{input}}` stands for the link. */
+  quickReviewPromptTemplate: TrimmedString.pipe(
+    Schema.withDecodingDefault(Effect.succeed(DEFAULT_QUICK_REVIEW_PROMPT_TEMPLATE)),
+  ),
+  /** Which findings a review agent posts on the pull request without being told. */
+  reviewAutoPost: ReviewAutoPost.pipe(Schema.withDecodingDefault(Effect.succeed("off"))),
+  /** The rules the daily summary model follows; the server adds output format and evidence. */
+  dailySummaryInstructions: TrimmedString.pipe(
+    Schema.withDecodingDefault(Effect.succeed(DEFAULT_DAILY_SUMMARY_INSTRUCTIONS)),
+  ),
+  /** Rules the user taught the daily summary. They follow the base prompt and win on conflict. */
+  dailySummaryLearnings: Schema.Array(DailySummaryLearning).pipe(
+    Schema.withDecodingDefault(Effect.succeed([])),
+  ),
   snoozeLimitedThreads: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(false))),
   autoResumeLimitedThreads: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(false))),
   snoozePresets: SnoozePresetSettings.pipe(
@@ -1588,6 +1755,8 @@ export const ServerSettings = Schema.Struct({
     Schema.withDecodingDefault(Effect.succeed(false)),
   ),
   sidebarAutoSettleOnMerge: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(true))),
+  /** Sidebar folders in the order the user made them. */
+  sidebarFolders: Schema.Array(SidebarFolder).pipe(Schema.withDecodingDefault(Effect.succeed([]))),
   backgroundActivity: BackgroundActivitySettings,
 
   automaticGitFetchInterval: Schema.DurationFromMillis.pipe(
@@ -2148,6 +2317,8 @@ const ModelSelectionPatch = Schema.Struct({
 });
 
 export const ServerSettingsPatch = Schema.Struct({
+  /** The whole list, in chip order. An empty array turns the chips off. */
+  quickReplies: Schema.optionalKey(Schema.Array(QuickReply)),
   setModelFavorites: Schema.optionalKey(
     Schema.Array(Schema.Struct({ ...ModelFavorite.fields, favorite: Schema.Boolean })),
   ),
@@ -2174,6 +2345,7 @@ export const ServerSettingsPatch = Schema.Struct({
           mode: Schema.Literal("custom"),
           rules: Schema.Struct({
             worktreeKeepWhen: Schema.optionalKey(WorktreeKeepWhen),
+            worktreeIgnorePatterns: Schema.optionalKey(WorktreeIgnorePatterns),
             worktreeAfterDays: Schema.optionalKey(StorageRetentionDays),
             worktreeSettledAfterDays: Schema.optionalKey(SettledWorktreeRetentionDays),
             worktreeOnMerge: Schema.optionalKey(Schema.Boolean),
@@ -2187,6 +2359,7 @@ export const ServerSettingsPatch = Schema.Struct({
   storageCleanup: Schema.optionalKey(
     Schema.Struct({
       worktreeKeepWhen: Schema.optionalKey(WorktreeKeepWhen),
+      worktreeIgnorePatterns: Schema.optionalKey(WorktreeIgnorePatterns),
       worktreeAfterDays: Schema.optionalKey(StorageRetentionDays),
       worktreeSettledAfterDays: Schema.optionalKey(SettledWorktreeRetentionDays),
       worktreeOnMerge: Schema.optionalKey(Schema.Boolean),
@@ -2258,8 +2431,22 @@ export const ServerSettingsPatch = Schema.Struct({
   sidebarAutoSettleAfterDays: Schema.optionalKey(Schema.NullOr(SidebarAutoSettleAfterDays)),
   compactIdleThreads: Schema.optionalKey(LegacyCompactIdleThreads),
   idleCompaction: Schema.optionalKey(IdleCompactionMode),
+  factoryFolders: Schema.optionalKey(Schema.Array(FactoryFolder)),
+  factoryPromptTemplate: Schema.optionalKey(TrimmedString),
+  factoryTokenSaving: Schema.optionalKey(Schema.Boolean),
+  factoryAutoCleanTarget: Schema.optionalKey(Schema.Boolean),
+  factoryIgnoreCiEnabled: Schema.optionalKey(Schema.Boolean),
+  factoryIgnoreCi: Schema.optionalKey(Schema.Boolean),
+  reviewingFolders: Schema.optionalKey(Schema.Array(FactoryFolder)),
+  reviewPromptTemplate: Schema.optionalKey(TrimmedString),
+  deepReviewPromptTemplate: Schema.optionalKey(TrimmedString),
+  quickReviewPromptTemplate: Schema.optionalKey(TrimmedString),
+  reviewAutoPost: Schema.optionalKey(ReviewAutoPost),
+  dailySummaryInstructions: Schema.optionalKey(TrimmedString),
+  dailySummaryLearnings: Schema.optionalKey(Schema.Array(DailySummaryLearning)),
   sidebarAutoSettleKeepPullRequests: Schema.optionalKey(Schema.Boolean),
   sidebarAutoSettleOnMerge: Schema.optionalKey(Schema.Boolean),
+  sidebarFolders: Schema.optionalKey(Schema.Array(SidebarFolder)),
   autoResumeLimitedThreads: Schema.optionalKey(Schema.Boolean),
   snoozeLimitedThreads: Schema.optionalKey(Schema.Boolean),
   snoozePresets: Schema.optionalKey(SnoozePresetSettings),
@@ -2432,8 +2619,14 @@ export function requiredScopesForProjectMutation(
 }
 
 export const ClientSettingsPatch = Schema.Struct({
+  automaticPrCommentAssessment: Schema.optionalKey(Schema.Boolean),
+  focusedPullRequestView: Schema.optionalKey(Schema.Boolean),
   notificationMode: Schema.optionalKey(NotificationMode),
   inAppNotificationsEnabled: Schema.optionalKey(Schema.Boolean),
+  overlayModeEnabled: Schema.optionalKey(Schema.Boolean),
+  overlayHiddenUntil: Schema.optionalKey(Schema.NullOr(TrimmedNonEmptyString)),
+  overlayShowIdlePill: Schema.optionalKey(Schema.Boolean),
+  overlayPosition: Schema.optionalKey(Schema.NullOr(OverlayWindowPosition)),
   diffColorScheme: Schema.optionalKey(DiffColorScheme),
   chatWidth: Schema.optionalKey(ChatWidth),
   htmlPreviewWidth: Schema.optionalKey(HtmlPreviewWidth),
@@ -2482,11 +2675,13 @@ export const ClientSettingsPatch = Schema.Struct({
     Schema.Record(TrimmedNonEmptyString, PullRequestMergeMethod),
   ),
   pullRequestLinksOpenInApp: Schema.optionalKey(Schema.Boolean),
+  factoryPullRequestOpensInBrowser: Schema.optionalKey(Schema.Boolean),
   composerRichTextEnabled: Schema.optionalKey(Schema.Boolean),
   sendShortcut: Schema.optionalKey(Schema.Literals(["enter", "mod-enter-multiline", "mod-enter"])),
   followUpBehavior: Schema.optionalKey(Schema.Literals(["queue", "steer"])),
   sideThreadOpenTarget: Schema.optionalKey(SideThreadOpenTarget),
   proactivePanelsEnabled: Schema.optionalKey(Schema.Boolean),
+  pullRequestAutoMergeEnabled: Schema.optionalKey(Schema.Boolean),
   showSkillsInSlashMenu: Schema.optionalKey(Schema.Boolean),
   boringSidebarEnabled: Schema.optionalKey(Schema.Boolean),
   boringSidebarMultilineRows: Schema.optionalKey(Schema.Boolean),
@@ -2498,6 +2693,8 @@ export const ClientSettingsPatch = Schema.Struct({
   threadDetailsOrder: Schema.optionalKey(Schema.Array(Schema.String)),
   sidebarRowLayout: Schema.optionalKey(Schema.Record(Schema.String, Schema.Array(Schema.String))),
   sidebarWorkingShelfEnabled: Schema.optionalKey(Schema.Boolean),
+  sidebarCompactThreadRows: Schema.optionalKey(Schema.Boolean),
+  threadDetailsCardEnabled: Schema.optionalKey(Schema.Boolean),
   sidebarProjectGroupingMode: Schema.optionalKey(SidebarProjectGroupingMode),
   sidebarProjectGroupingOverrides: Schema.optionalKey(
     Schema.Record(TrimmedNonEmptyString, SidebarProjectGroupingMode),
@@ -2526,6 +2723,10 @@ export const ClientSettingsPatch = Schema.Struct({
   snapShotFlash: Schema.optionalKey(Schema.Boolean),
   snapShotAnimations: Schema.optionalKey(Schema.Boolean),
   wordWrap: Schema.optionalKey(Schema.Boolean),
+  usagePaceIncludesWeekends: Schema.optionalKey(Schema.Boolean),
+  composerUsageLimitsButton: Schema.optionalKey(Schema.Boolean),
+  sidebarFooterItems: Schema.optionalKey(SidebarFooterItems),
+  usageBarsFillUsed: Schema.optionalKey(Schema.Boolean),
   mathRenderingEnabled: Schema.optionalKey(Schema.Boolean),
 });
 export type ClientSettingsPatch = typeof ClientSettingsPatch.Type;

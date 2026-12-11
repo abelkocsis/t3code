@@ -229,6 +229,10 @@ function layerPool(
           zoomMain: () => Effect.die("unexpected zoom"),
           runMainContentsCommand:
             options.onMainContentsCommand ?? (() => Effect.die("unexpected main contents command")),
+          openThreadWindow: () => Effect.die("unexpected thread window"),
+          popBackThreadWindow: () => Effect.void,
+          showRouteInMain: () => Effect.void,
+          threadWindowTargets: Effect.succeed([]),
           syncAppearance: Effect.void,
         } satisfies DesktopWindow.DesktopWindow["Service"]),
       ),

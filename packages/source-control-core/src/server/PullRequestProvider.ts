@@ -23,6 +23,7 @@ import type {
   PullRequestMergeCapabilities,
   PullRequestMergeMethod,
   PullRequestMergeQueueRemoval,
+  PullRequestMergeState,
   PullRequestMergeability,
   PullRequestOmittedFileStat,
   PullRequestReaction,
@@ -132,6 +133,10 @@ export interface ProviderChangeRequestSummary {
   readonly checksState?: PullRequestChecksState | null | undefined;
   readonly mergeability?: PullRequestMergeability | undefined;
   readonly rebaseRequired?: boolean | undefined;
+  readonly mergeState?: PullRequestMergeState | undefined;
+  /** The most recent reviewer other than the author or a bot; null where nobody reviewed. */
+  readonly lastReviewer?: PullRequestActor | null | undefined;
+  readonly unresolvedReviewThreads?: number | undefined;
   /** Null means no stack; absent means not requested. */
   readonly stack?: PullRequestStackMembership | null | undefined;
   readonly headSha?: string | undefined;
@@ -278,6 +283,10 @@ export interface ProviderChangeRequestDetail extends ProviderChangeRequest {
   readonly checks: ReadonlyArray<ProviderCheck>;
   readonly mergeCapabilities: PullRequestMergeCapabilities;
   readonly viewerPermissions: PullRequestViewerPermissions;
+  /** Whether the host's rules let this merge now; absent from a host that does not say. */
+  readonly mergeState?: PullRequestMergeState;
+  readonly lastReviewer?: PullRequestActor | null;
+  readonly unresolvedReviewThreads?: number;
   readonly baseComparison?: PullRequestBaseComparison;
   readonly behindBy?: number;
   readonly autoMergeEnabled?: boolean;

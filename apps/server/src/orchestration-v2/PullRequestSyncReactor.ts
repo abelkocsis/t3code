@@ -377,6 +377,11 @@ function snapshotFieldsOf(summary: PullRequestSummary): SnapshotFields {
     ...(summary.checksState === undefined ? {} : { checksState: summary.checksState }),
     ...(summary.mergeability === undefined ? {} : { mergeability: summary.mergeability }),
     ...(summary.rebaseRequired === undefined ? {} : { rebaseRequired: summary.rebaseRequired }),
+    ...(summary.mergeState === undefined ? {} : { mergeState: summary.mergeState }),
+    ...(summary.lastReviewer === undefined ? {} : { lastReviewer: summary.lastReviewer }),
+    ...(summary.unresolvedReviewThreads === undefined
+      ? {}
+      : { unresolvedReviewThreads: summary.unresolvedReviewThreads }),
   };
 }
 
@@ -426,7 +431,11 @@ function snapshotFieldsEqual(left: SnapshotFields, right: SnapshotFields): boole
     (left.reviewDecision ?? null) === (right.reviewDecision ?? null) &&
     (left.checksState ?? null) === (right.checksState ?? null) &&
     left.mergeability === right.mergeability &&
-    left.rebaseRequired === right.rebaseRequired
+    left.rebaseRequired === right.rebaseRequired &&
+    left.mergeState === right.mergeState &&
+    (left.lastReviewer === undefined) === (right.lastReviewer === undefined) &&
+    (left.lastReviewer?.login ?? null) === (right.lastReviewer?.login ?? null) &&
+    left.unresolvedReviewThreads === right.unresolvedReviewThreads
   );
 }
 
@@ -479,6 +488,9 @@ function rateLimitRetryAt(cause: Cause.Cause<unknown>): number | undefined {
   }
   return undefined;
 }
+
+// GitHub's CLI review verbs; a decision changes on the host without a notification.
+const REVIEW_COMMAND = /\bgh\s+pr\s+review\b/u;
 
 function isUnsettled(thread: ProjectionStore.ProjectionThreadPullRequests): boolean {
   return thread.settledOverride !== "settled" && thread.settledAt === null;
@@ -1005,6 +1017,10 @@ export const make = Effect.gen(function* () {
               reopenWatchedChecks(event.threadId, item),
             );
             const active = isOrchestrationV2WorkActive(item.status);
+            // A review posted from a shell changes the review decision the same silent way.
+            if (!active && REVIEW_COMMAND.test(item.input)) {
+              reaction = Effect.andThen(reaction, refreshUnmergedLinks(event.threadId));
+            }
             if (isChangeRequestCloseCommand(item.input)) {
               const ended = closeCommands.get(event.threadId) ?? new Set<string>();
               closeCommands.set(event.threadId, ended);

@@ -4,6 +4,7 @@ import { useAtomValue } from "@effect/atom-react";
 import { NotificationSettings } from "./NotificationSettings";
 import { SidebarNavigationSettings } from "./SidebarNavigationSettings";
 import { useHiddenNavigationEntries } from "../../hooks/useHiddenNavigationEntries";
+import { BitSafeGeneralSettings } from "./BitSafeGeneralSettings";
 import { PRIVACY_POLICY_URL } from "../../legalLinks";
 import { CheckIcon } from "lucide-react";
 import { msg, T, useGT, useMessages, plural, part, type Msg } from "gt-react";
@@ -557,6 +558,9 @@ export function useSettingsRestore(onRestored?: () => void) {
     ...(settings.sidebarWorkingShelfEnabled !== DEFAULT_UNIFIED_SETTINGS.sidebarWorkingShelfEnabled
       ? [gt`Working section`]
       : []),
+    ...(settings.sidebarCompactThreadRows !== DEFAULT_UNIFIED_SETTINGS.sidebarCompactThreadRows
+      ? ["Compact thread rows"]
+      : []),
     ...(settings.sidebarAutoSettleAfterDays !== DEFAULT_UNIFIED_SETTINGS.sidebarAutoSettleAfterDays
       ? [gt`Auto-settle inactive threads`]
       : []),
@@ -599,6 +603,10 @@ export function useSettingsRestore(onRestored?: () => void) {
     ...(settings.proactivePanelsEnabled !== DEFAULT_UNIFIED_SETTINGS.proactivePanelsEnabled
       ? [gt`Open pull requests and changes panels proactively`]
       : []),
+    ...(settings.pullRequestAutoMergeEnabled !==
+    DEFAULT_UNIFIED_SETTINGS.pullRequestAutoMergeEnabled
+      ? [gt("Pull request auto-merge")]
+      : []),
     ...(settings.showSkillsInSlashMenu !== DEFAULT_UNIFIED_SETTINGS.showSkillsInSlashMenu
       ? [gt`Show skills in slash menu`]
       : []),
@@ -620,6 +628,18 @@ export function useSettingsRestore(onRestored?: () => void) {
       : []),
     ...(settings.screenReaderWindowTitle !== DEFAULT_UNIFIED_SETTINGS.screenReaderWindowTitle
       ? [gt`Screen reader window title`]
+      : []),
+    ...(settings.usagePaceIncludesWeekends !== DEFAULT_UNIFIED_SETTINGS.usagePaceIncludesWeekends
+      ? [gt("Count weekends in usage pace")]
+      : []),
+    ...(settings.composerUsageLimitsButton !== DEFAULT_UNIFIED_SETTINGS.composerUsageLimitsButton
+      ? [gt("Show Limits button")]
+      : []),
+    ...(Object.values(settings.sidebarFooterItems).some((shown) => !shown)
+      ? [gt("Sidebar footer entries")]
+      : []),
+    ...(settings.usageBarsFillUsed !== DEFAULT_UNIFIED_SETTINGS.usageBarsFillUsed
+      ? [gt("Usage bars show what is used")]
       : []),
     ...(settings.responseStreamingMode !== DEFAULT_UNIFIED_SETTINGS.responseStreamingMode
       ? [gt`Response streaming`]
@@ -740,6 +760,7 @@ export function useSettingsRestore(onRestored?: () => void) {
       diffIgnoreWhitespace: DEFAULT_UNIFIED_SETTINGS.diffIgnoreWhitespace,
       diffLayout: DEFAULT_UNIFIED_SETTINGS.diffLayout,
       proactivePanelsEnabled: DEFAULT_UNIFIED_SETTINGS.proactivePanelsEnabled,
+      pullRequestAutoMergeEnabled: DEFAULT_UNIFIED_SETTINGS.pullRequestAutoMergeEnabled,
       showSkillsInSlashMenu: DEFAULT_UNIFIED_SETTINGS.showSkillsInSlashMenu,
       composerRichTextEnabled: DEFAULT_UNIFIED_SETTINGS.composerRichTextEnabled,
       sendShortcut: DEFAULT_UNIFIED_SETTINGS.sendShortcut,
@@ -748,12 +769,17 @@ export function useSettingsRestore(onRestored?: () => void) {
       toolCallVisibility: DEFAULT_UNIFIED_SETTINGS.toolCallVisibility,
       screenReaderAnnouncements: DEFAULT_UNIFIED_SETTINGS.screenReaderAnnouncements,
       screenReaderWindowTitle: DEFAULT_UNIFIED_SETTINGS.screenReaderWindowTitle,
+      usagePaceIncludesWeekends: DEFAULT_UNIFIED_SETTINGS.usagePaceIncludesWeekends,
+      composerUsageLimitsButton: DEFAULT_UNIFIED_SETTINGS.composerUsageLimitsButton,
+      sidebarFooterItems: DEFAULT_UNIFIED_SETTINGS.sidebarFooterItems,
+      usageBarsFillUsed: DEFAULT_UNIFIED_SETTINGS.usageBarsFillUsed,
       environmentIdentificationMode: DEFAULT_UNIFIED_SETTINGS.environmentIdentificationMode,
       glassOpacity: DEFAULT_UNIFIED_SETTINGS.glassOpacity,
       panelAnimationDurationMs: DEFAULT_UNIFIED_SETTINGS.panelAnimationDurationMs,
       sidebarProjectGroupingMode: DEFAULT_UNIFIED_SETTINGS.sidebarProjectGroupingMode,
       sidebarProjectSortOrder: DEFAULT_UNIFIED_SETTINGS.sidebarProjectSortOrder,
       sidebarWorkingShelfEnabled: DEFAULT_UNIFIED_SETTINGS.sidebarWorkingShelfEnabled,
+      sidebarCompactThreadRows: DEFAULT_UNIFIED_SETTINGS.sidebarCompactThreadRows,
       sidebarAutoSettleAfterDays: DEFAULT_UNIFIED_SETTINGS.sidebarAutoSettleAfterDays,
       sidebarAutoSettleKeepPullRequests: DEFAULT_UNIFIED_SETTINGS.sidebarAutoSettleKeepPullRequests,
       sidebarAutoSettleOnMerge: DEFAULT_UNIFIED_SETTINGS.sidebarAutoSettleOnMerge,
@@ -899,6 +925,7 @@ export function GeneralSettingsPanel() {
             />
           }
         />
+        <BitSafeGeneralSettings section="desktop" />
       </SettingsSection>
 
       <SettingsSection id="sidebar" title={gt`Sidebar`}>
@@ -1009,6 +1036,7 @@ export function GeneralSettingsPanel() {
             />
           }
         />
+        <BitSafeGeneralSettings section="organization" />
       </SettingsSection>
 
       <SettingsSection id="confirmations" title={gt`Confirmations`}>
@@ -1157,6 +1185,7 @@ export function GeneralSettingsPanel() {
             }
           />
         ) : null}
+        <BitSafeGeneralSettings section="organization" />
       </SettingsSection>
 
       <SettingsSection id="display" title={gt`Display`}>
@@ -1204,6 +1233,7 @@ export function GeneralSettingsPanel() {
             </Select>
           }
         />
+        <BitSafeGeneralSettings section="desktop" />
         <SettingsRow
           {...setting("time-format")}
           description={<T>System default follows your browser or OS clock preference.</T>}
@@ -1245,6 +1275,12 @@ export function GeneralSettingsPanel() {
             </Select>
           }
         />
+      </SettingsSection>
+      <SettingsSection id="daily-summary" title={gt("Daily summary")}>
+        <BitSafeGeneralSettings section="text-generation" />
+      </SettingsSection>
+      <SettingsSection id="factory" title={gt("Code factory")}>
+        <BitSafeGeneralSettings section="factory" />
       </SettingsSection>
     </SettingsPageContainer>
   );
@@ -1471,6 +1507,7 @@ export function ChatSettingsPanel() {
             </Select>
           }
         />
+        <BitSafeGeneralSettings section="behavior" />
       </SettingsSection>
 
       <SettingsSection id="activity" title={gt`Activity`}>
@@ -1835,6 +1872,7 @@ export function DiffsSettingsPanel() {
           }
         />
         <PullRequestLinksOpenInAppSetting />
+        <BitSafeGeneralSettings section="behavior" />
       </SettingsSection>
     </SettingsPageContainer>
   );
@@ -2431,6 +2469,7 @@ export function MaintenanceSettingsPanel() {
             />
           }
         />
+        <BitSafeGeneralSettings section="about" />
       </SettingsSection>
 
       <SettingsSection id="background" title={gt`Background activity`}>

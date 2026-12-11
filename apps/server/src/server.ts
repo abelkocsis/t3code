@@ -1,3 +1,4 @@
+import * as ThreadFolderInheritance from "./fork/ThreadFolderInheritance.ts";
 import * as ProviderEventLoggers from "@t3tools/provider-core/server/ProviderEventLoggers";
 import * as DatabaseMigrationProgress from "./persistence/DatabaseMigrationProgress.ts";
 import type { RelayManagedEndpointRuntimeConfig } from "@t3tools/contracts/relay";
@@ -7,6 +8,13 @@ import * as AssetSigner from "./assets/AssetSigner.ts";
 import * as WorkspacePreviewRevisions from "./assets/WorkspacePreviewRevisions.ts";
 import * as DatabaseStorage from "./persistence/DatabaseStorage.ts";
 import * as StorageCleanup from "./storageCleanup.ts";
+import * as FactoryReviewReactor from "./fork/FactoryReviewReactor.ts";
+import * as ForkThreadStateStore from "./fork/ForkThreadStateStore.ts";
+import * as SlackReplyService from "./slack/SlackReplyService.ts";
+import * as StandupService from "./standup/StandupService.ts";
+import * as StandupStore from "./standup/StandupStore.ts";
+import * as TodoStore from "./todos/TodoStore.ts";
+import * as AgentInstructionsService from "./fork/AgentInstructionsService.ts";
 import * as PullRequestSyncReactor from "./orchestration-v2/PullRequestSyncReactor.ts";
 import * as PullRequestWatchReactor from "./orchestration-v2/PullRequestWatchReactor.ts";
 import * as DelegatedTaskQuestionReactor from "./orchestration-v2/DelegatedTaskQuestionReactor.ts";
@@ -181,6 +189,8 @@ import * as SourceControlProviderRegistry from "./sourceControl/SourceControlPro
 import * as PullRequestReadCache from "./pullRequest/PullRequestReadCache.ts";
 import * as SourceControlRateLimit from "@t3tools/source-control-core/server/SourceControlRateLimit";
 import * as SourceControlRepositoryService from "./sourceControl/SourceControlRepositoryService.ts";
+import * as SourceControlIssueService from "./sourceControl/SourceControlIssueService.ts";
+import * as ProviderWorkspaceStateService from "./provider/ProviderWorkspaceStateService.ts";
 import * as WorktreeSetupTracker from "./project/WorktreeSetupTracker.ts";
 import * as Observability from "./observability/Observability.ts";
 import * as HeapSnapshot from "./observability/HeapSnapshot.ts";
@@ -497,6 +507,7 @@ const layerThreadIssueService = ThreadIssueService.layer;
 const layerGitManager = GitManager.layer.pipe(
   Layer.provide(Layer.merge(ProjectionStoreV2.layer, ProjectStore.layer)),
   Layer.provide(layerPullRequestService.pipe(Layer.provide(RuntimeLayer.layerProjectService))),
+  Layer.provide(ProviderWorkspaceStateService.layer),
   Layer.provideMerge(RuntimeLayer.layerProjectSetupScriptRunner),
   Layer.provideMerge(WorktreeSetupTracker.layer),
   Layer.provideMerge(GitVcsDriver.layer),
@@ -517,6 +528,10 @@ const layerGitWorkflow = GitWorkflowService.layer.pipe(
 const layerSourceControlRepositoryService = SourceControlRepositoryService.layer.pipe(
   Layer.provideMerge(GitVcsDriver.layer),
   Layer.provideMerge(layerSourceControlProviderRegistry),
+);
+
+const layerSourceControlIssueService = SourceControlIssueService.layer.pipe(
+  Layer.provide(layerSourceControlProviderRegistry),
 );
 
 const layerProjectCloneTracker = ProjectCloneTracker.layer.pipe(
@@ -544,6 +559,7 @@ const layerVcs = Layer.empty.pipe(
   Layer.provideMerge(
     SourceControlSignIn.layer.pipe(Layer.provide(layerSourceControlProviderRegistry)),
   ),
+  Layer.provideMerge(layerSourceControlIssueService),
   Layer.provideMerge(layerProjectCloneTracker),
   Layer.provideMerge(
     VcsStatusBroadcaster.layer.pipe(
@@ -707,6 +723,19 @@ const layerIdleCompactionWorker = Layer.effectDiscard(
   IdleCompactionService.make.pipe(Effect.flatMap((service) => service.start())),
 ).pipe(Layer.provide(ProjectionStoreV2.layer));
 
+const layerFactoryReviewWorker = Layer.effectDiscard(
+  Effect.gen(function* () {
+    const service = yield* FactoryReviewReactor.FactoryReviewReactor;
+    yield* service.start();
+    yield* ThreadFolderInheritance.start();
+  }),
+).pipe(
+  Layer.provide(FactoryReviewReactor.layer),
+  Layer.provide(ForkThreadStateStore.layer),
+  Layer.provide(layerPullRequestService),
+  Layer.provide(ProjectionStoreV2.layer),
+);
+
 const layerThreadPullRequestWorker = Layer.effectDiscard(
   ThreadPullRequestService.make.pipe(Effect.flatMap((service) => service.start())),
 ).pipe(Layer.provide(layerPullRequestService));
@@ -764,6 +793,15 @@ const layerRuntimeCoreDependenciesBase = Layer.mergeAll(
   layerThreadSettlementWorker,
   layerIdleCompactionWorker,
   StorageCleanup.layer.pipe(Layer.provide(ProjectionStoreV2.layer)),
+  ForkThreadStateStore.layer,
+  AgentInstructionsService.layer,
+  SlackReplyService.layer,
+  StandupService.layer.pipe(
+    Layer.provide(StandupStore.layer),
+    Layer.provide(layerPullRequestService),
+    Layer.provideMerge(TodoStore.layer),
+  ),
+  layerFactoryReviewWorker,
   DatabaseStorage.layer.pipe(
     Layer.provide(ProjectionMaintenance.layer),
     Layer.provide(layerServerRestart),

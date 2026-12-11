@@ -43,13 +43,15 @@ It works with Claude Code, Codex, OpenCode, Grok Build, Antigravity, Kiro, Pi, M
 
 [Download T3 Code](https://t3.codes/download) for macOS, Windows, or Linux. You can also use a package manager:
 
-| Platform       | Command                                                              |
-| -------------- | -------------------------------------------------------------------- |
-| macOS          | `brew install --cask t3-code`                                        |
-| Windows        | `winget install T3Tools.T3Code` or `scoop install extras/t3code`     |
-| Arch Linux     | `yay -S t3code-bin`                                                  |
-| Nix            | `nix profile add github:NixOS/nixpkgs/nixos-unstable#t3code`         |
-| Debian, Ubuntu | `.deb` from [Releases](https://github.com/pingdotgg/t3code/releases) |
+This fork ships from its own tap. The official `t3-code` cask is upstream T3 Code, not this fork.
+
+| Platform       | Command                                                                                             |
+| -------------- | --------------------------------------------------------------------------------------------------- |
+| macOS          | `brew tap abelkocsis/t3code && brew trust abelkocsis/t3code && brew install --cask t3-code-bitsafe` |
+| Windows        | `winget install T3Tools.T3Code` or `scoop install extras/t3code`                                    |
+| Arch Linux     | `yay -S t3code-bin`                                                                                 |
+| Nix            | `nix profile add github:NixOS/nixpkgs/nixos-unstable#t3code`                                        |
+| Debian, Ubuntu | `.deb` from [Releases](https://github.com/pingdotgg/t3code/releases)                                |
 
 ### Command line
 

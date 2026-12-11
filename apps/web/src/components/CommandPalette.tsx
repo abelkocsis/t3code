@@ -53,6 +53,7 @@ import {
   AuthFilesystemReadScope,
   type DesktopWslState,
   type EnvironmentId,
+  type ThreadId,
   type FilesystemBrowseResult,
   SourceControlProviderKind,
   PRIMARY_LOCAL_ENVIRONMENT_ID,
@@ -65,16 +66,23 @@ import { useLocation, useNavigate, useRouter } from "@tanstack/react-router";
 import {
   ArrowLeftIcon,
   BugIcon,
+  DownloadIcon,
+  ExternalLinkIcon,
+  CalendarDaysIcon,
+  ScrollTextIcon,
   ChartNoAxesColumnIcon,
   CheckIcon,
   ChevronRightIcon,
   CornerLeftUpIcon,
+  EyeIcon,
+  FactoryIcon,
   FileSearchIcon,
   FolderGit2Icon,
   FolderIcon,
   FolderPlusIcon,
   MessageSquareDashedIcon,
   LinkIcon,
+  ListChecksIcon,
   MessageSquareIcon,
   PaletteIcon,
   RotateCcwIcon,
@@ -107,8 +115,12 @@ import { useAtomValue } from "@effect/atom-react";
 
 import { type DraftId, useComposerDraftStore } from "../composerDraftStore";
 import { isDesktopLocalConnectionTarget } from "../connection/desktopLocal";
+import { useExportThread } from "../hooks/useExportThread";
 import { useDesktopLocalBootstraps } from "../connection/useDesktopLocalBootstraps";
 import { useHandleNewThread } from "../hooks/useHandleNewThread";
+import { useThreadFolders } from "../hooks/useThreadFolders";
+import { useSetThreadFolder } from "../state/fork";
+import { requestFolderName } from "./FolderNameDialog";
 import { useOpenPanelPullRequestUrl } from "../hooks/useOpenPanelPullRequestUrl";
 import { copyThreadReference } from "../lib/copyThreadReference";
 import { moveDraftToProject } from "../lib/moveDraftToProject";
@@ -302,6 +314,8 @@ import { PullRequestGlyph } from "~/components/pullRequest/pullRequestIcons";
 import { readPullRequestListPreferences } from "~/components/pullRequest/pullRequestListPreferences";
 import { readIssueListPreferences } from "~/components/issue/issueListPreferences";
 import { IssueGlyph } from "~/components/issue/issuePresentation";
+import { openThreadInWindow } from "~/lib/threadWindowActions";
+import { canOpenThreadWindows } from "~/threadWindows";
 import { useThreadRouteTarget } from "../hooks/useThreadRouteTarget";
 import { threadRecentUse } from "@t3tools/shared/paletteSearch";
 import { SharedTooltipTrigger } from "./ui/shared-tooltip";
@@ -551,6 +565,19 @@ function OpenCommandPaletteDialog(props: {
   const settingsSearchItems = useCommandPaletteSettingsItems(deferredQuery.trim().length > 0);
   const { activeDraftThread, activeThread, defaultProjectRef, handleNewThread } =
     useHandleNewThread();
+  const threadFolders = useThreadFolders();
+  const setThreadFolder = useSetThreadFolder();
+  // Set by a folder's "New thread in folder"; the picked project's thread joins it.
+  const newThreadFolderId =
+    props.openIntent?.kind === "new-thread-in" ? (props.openIntent.folderId ?? null) : null;
+  const joinNewThreadFolder = async (
+    created: { threadId: ThreadId } | null,
+    environmentId: EnvironmentId,
+  ) => {
+    const folderId = newThreadFolderId;
+    if (created === null || folderId === null) return;
+    await setThreadFolder(environmentId, created.threadId, folderId);
+  };
   const paletteRouteTarget = useThreadRouteTarget();
   const projects = useProjects();
   const referenceThreadRef =
@@ -874,6 +901,7 @@ function OpenCommandPaletteDialog(props: {
   const supportsThreadFind =
     environments.find((environment) => environment.environmentId === activeThread?.environmentId)
       ?.serverConfig?.threadFind === true;
+  const exportThread = useExportThread();
   const currentProjectEnvironmentId =
     activeThread?.environmentId ?? activeDraftThread?.environmentId ?? null;
   const currentProjectId = activeThread?.projectId ?? activeDraftThread?.projectId ?? null;
@@ -1061,11 +1089,10 @@ function OpenCommandPaletteDialog(props: {
                 member.id === contextualProjectRef.projectId &&
                 isPickableProjectMember(member),
             );
-          await handleNewThread(
-            contextualProjectIsEligible
-              ? contextualProjectRef
-              : scopeProjectRef(project.environmentId, project.id),
-          );
+          const projectRef = contextualProjectIsEligible
+            ? contextualProjectRef
+            : scopeProjectRef(project.environmentId, project.id);
+          await joinNewThreadFolder(await handleNewThread(projectRef), projectRef.environmentId);
         },
       });
       if (scratchTargetEnvironmentId === null) return projectItems;
@@ -1089,7 +1116,11 @@ function OpenCommandPaletteDialog(props: {
           title: gt`No project`,
           icon: <MessageSquareDashedIcon className={ITEM_ICON_CLASS} />,
           shortcutCommand: "chat.newWithoutProject" as const,
-          run: () => startScratchThread(scratchTargetEnvironmentId),
+          run: async () =>
+            joinNewThreadFolder(
+              await startScratchThread(scratchTargetEnvironmentId),
+              scratchTargetEnvironmentId,
+            ),
         },
         ...projectItems.slice(noProjectIndex),
       ];
@@ -1560,7 +1591,9 @@ function OpenCommandPaletteDialog(props: {
       title: gt`New thread without a project`,
       icon: <MessageSquareDashedIcon className={ITEM_ICON_CLASS} />,
       shortcutCommand: "chat.newWithoutProject",
-      run: () => startScratchThread(scratchTargetEnvironmentId),
+      run: async () => {
+        await startScratchThread(scratchTargetEnvironmentId);
+      },
     });
   }
 
@@ -1574,6 +1607,27 @@ function OpenCommandPaletteDialog(props: {
       icon: <BugIcon className={ITEM_ICON_CLASS} />,
       run: () => startTriage(triageEnvironmentId),
     });
+  }
+
+  if (activeThread) {
+    actionItems.push(
+      {
+        kind: "action",
+        value: "action:export-thread-human",
+        title: gt("Export thread for a human"),
+        searchTerms: ["export", "share", "save", "transcript", "markdown", "download"],
+        icon: <DownloadIcon className={ITEM_ICON_CLASS} />,
+        run: () => exportThread(activeThread, "human"),
+      },
+      {
+        kind: "action",
+        value: "action:export-thread-agent",
+        title: gt("Export thread for an agent"),
+        searchTerms: ["export", "share", "save", "handoff", "transcript", "markdown", "download"],
+        icon: <DownloadIcon className={ITEM_ICON_CLASS} />,
+        run: () => exportThread(activeThread, "agent"),
+      },
+    );
   }
 
   if (activeThreadKey !== null && supportsThreadFind) {
@@ -1715,6 +1769,21 @@ function OpenCommandPaletteDialog(props: {
       icon: <UserPlusIcon className={ITEM_ICON_CLASS} />,
       run: async () => {
         openGuestShareDialog(threadRef);
+      },
+    });
+  }
+
+  if (activeThread !== null && canOpenThreadWindows) {
+    const threadRef = scopeThreadRef(activeThread.environmentId, activeThread.id);
+    actionItems.push({
+      kind: "action",
+      value: "action:open-in-window",
+      searchTerms: ["window", "pop out", "popout", "new window", "detach", "side by side"],
+      title: gt("Open in new window"),
+      description: gt("Show this thread in its own window"),
+      icon: <ExternalLinkIcon className={ITEM_ICON_CLASS} />,
+      run: async () => {
+        openThreadInWindow(threadRef);
       },
     });
   }
@@ -1931,6 +2000,83 @@ function OpenCommandPaletteDialog(props: {
       icon: <WorkflowIcon className={ITEM_ICON_CLASS} />,
       run: async () => {
         await navigate({ to: "/workflows" });
+      },
+    });
+  }
+
+  if (activeThread) {
+    const panelRef = scopeThreadRef(activeThread.environmentId, activeThread.id);
+    actionItems.push({
+      kind: "action",
+      value: "action:open-todos",
+      searchTerms: ["todo", "to-do", "todos", "task list", "next", "backlog"],
+      title: gt("To-do list"),
+      description: gt("Your ordered list of what to do next"),
+      icon: <ListChecksIcon className={ITEM_ICON_CLASS} />,
+      run: async () => {
+        useRightPanelStore.getState().open(panelRef, "todo");
+      },
+    });
+    actionItems.push({
+      kind: "action",
+      value: "action:open-standup",
+      searchTerms: ["standup", "daily summary", "what did i do", "yesterday", "recap", "report"],
+      title: gt("Daily summary"),
+      description: gt("What you worked on, ready to paste into standup"),
+      icon: <CalendarDaysIcon className={ITEM_ICON_CLASS} />,
+      run: async () => {
+        useRightPanelStore.getState().open(panelRef, "standup");
+      },
+    });
+    actionItems.push({
+      kind: "action",
+      value: "action:open-instructions",
+      searchTerms: ["instructions", "agents.md", "claude.md", "rules", "memory", "prompt"],
+      title: gt("Agent instructions"),
+      description: gt("The CLAUDE.md or AGENTS.md this thread's agent reads"),
+      icon: <ScrollTextIcon className={ITEM_ICON_CLASS} />,
+      run: async () => {
+        useRightPanelStore.getState().open(panelRef, "instructions");
+      },
+    });
+  }
+
+  actionItems.push({
+    kind: "action",
+    value: "action:factory",
+    searchTerms: ["factory", "code factory", "tasks", "issues", "review", "autonomous"],
+    title: gt("Open factory"),
+    icon: <FactoryIcon className={ITEM_ICON_CLASS} />,
+    run: async () => {
+      await navigate({ to: "/factory" });
+    },
+  });
+  actionItems.push({
+    kind: "action",
+    value: "action:reviewing",
+    searchTerms: ["reviewing", "review", "pr review", "pull request review"],
+    title: gt("Open reviewing"),
+    icon: <EyeIcon className={ITEM_ICON_CLASS} />,
+    run: async () => {
+      await navigate({ to: "/reviewing" });
+    },
+  });
+
+  if (threadFolders.supported) {
+    actionItems.push({
+      kind: "action",
+      value: "action:new-folder",
+      searchTerms: ["new folder", "folder", "group", "sidebar"],
+      title: gt("New folder"),
+      icon: <FolderIcon className={ITEM_ICON_CLASS} />,
+      run: async () => {
+        const name = await requestFolderName({
+          title: gt("New folder"),
+          description: gt("Group threads in the sidebar under one heading."),
+          confirmLabel: gt("Create"),
+          takenNames: threadFolders.folders.map((folder) => folder.name),
+        });
+        if (name !== null) await threadFolders.createFolder(name);
       },
     });
   }

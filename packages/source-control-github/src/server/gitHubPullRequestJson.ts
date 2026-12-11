@@ -19,6 +19,7 @@ import type {
   PullRequestMergeCapabilities,
   PullRequestMergeMethod,
   PullRequestMergeQueueRemoval,
+  PullRequestMergeState,
   PullRequestOmittedFileStat,
   PullRequestMergeability,
   PullRequestReaction,
@@ -57,6 +58,7 @@ import {
 } from "./pullRequestListings.graphql.ts";
 import type { PullRequestActionSummary } from "./pullRequestMutations.graphql.ts";
 import type {
+  BaseRefRules,
   CheckContext,
   LabelCandidates,
   PullRequestActivity,
@@ -386,6 +388,8 @@ export interface GitHubPullRequestDetail extends GitHubPullRequestListItem {
   readonly checks: ReadonlyArray<PullRequestCheck>;
   readonly autoMergeEnabled?: boolean;
   readonly autoMergeMethod?: PullRequestMergeMethod;
+  /** Absent where the read did not ask GitHub for the merge state. */
+  readonly mergeState?: PullRequestMergeState;
 }
 
 export interface GitHubWorkflowRunApproval {
@@ -493,6 +497,30 @@ function toMergeability(value: string | null | undefined): PullRequestMergeabili
       return "mergeable";
     case "CONFLICTING":
       return "conflicting";
+    default:
+      return "unknown";
+  }
+}
+
+function toMergeState(value: string | null | undefined): PullRequestMergeState | undefined {
+  switch (value?.trim().toUpperCase()) {
+    case undefined:
+    case "":
+      return undefined;
+    case "CLEAN":
+      return "clean";
+    case "HAS_HOOKS":
+      return "has-hooks";
+    case "UNSTABLE":
+      return "unstable";
+    case "BLOCKED":
+      return "blocked";
+    case "BEHIND":
+      return "behind";
+    case "DIRTY":
+      return "dirty";
+    case "DRAFT":
+      return "draft";
     default:
       return "unknown";
   }
@@ -815,6 +843,7 @@ function toListItem(raw: ListItemFields): GitHubPullRequestListItem {
 }
 
 interface DetailFields extends ListItemFields {
+  readonly mergeStateStatus?: string | null | undefined;
   readonly isCrossRepository?: boolean | undefined;
   readonly headRepositoryOwner?: { readonly login: string } | null | undefined;
   readonly headRefOid?: string | null | undefined;
@@ -829,6 +858,7 @@ interface DetailFields extends ListItemFields {
 
 function toDetail(raw: DetailFields): GitHubPullRequestDetail {
   const autoMergeMethod = toMergeMethod(raw.autoMergeRequest?.mergeMethod);
+  const mergeState = toMergeState(raw.mergeStateStatus);
   return {
     ...toListItem(raw),
     ...(typeof raw.isCrossRepository === "boolean"
@@ -845,6 +875,7 @@ function toDetail(raw: DetailFields): GitHubPullRequestDetail {
       ? {}
       : { autoMergeEnabled: raw.autoMergeRequest !== null }),
     ...(autoMergeMethod === undefined ? {} : { autoMergeMethod }),
+    ...(mergeState === undefined ? {} : { mergeState }),
   };
 }
 
@@ -986,6 +1017,7 @@ export interface GitHubPullRequestSummary {
   readonly url: string;
   readonly headBranch: string;
   readonly baseBranch: string;
+  readonly headSha?: string;
   readonly state: PullRequestState;
   readonly isDraft: boolean;
   readonly closedAt: string | null;
@@ -998,17 +1030,48 @@ export interface GitHubPullRequestSummary {
   readonly reviewDecision: PullRequestReviewDecision | null;
   readonly checksState: PullRequestChecksState | null;
   readonly mergeability: PullRequestMergeability;
+  readonly mergeState?: PullRequestMergeState;
+  readonly lastReviewer: PullRequestActor | null;
+  readonly unresolvedReviewThreads: number;
   /** Null means no stack; absent means not requested. */
   readonly stack?: PullRequestStackMembership | null;
 }
 
+/**
+ * Whom to ask for the next review: the person behind the newest review, whatever its verdict.
+ * The author's own replies in a review thread arrive as reviews too, and a bot cannot be asked
+ * for anything, so neither counts.
+ */
+function toLastReviewer(
+  reviews: ReadonlyArray<{
+    readonly submittedAt: string | null;
+    readonly author: ActorFields | null;
+  }>,
+  authorLogin: string | null | undefined,
+): PullRequestActor | null {
+  const author = trimmed(authorLogin)?.toLowerCase() ?? null;
+  let latest: { readonly actor: PullRequestActor; readonly at: string } | null = null;
+  for (const review of reviews) {
+    const actor = toActor(review.author);
+    const at = trimmed(review.submittedAt);
+    if (actor === null || at === null || actor.isBot === true) continue;
+    const login = actor.login.toLowerCase();
+    if (login === author || login.endsWith("[bot]") || login.startsWith("copilot")) continue;
+    if (latest === null || at > latest.at) latest = { actor, at };
+  }
+  return latest?.actor ?? null;
+}
+
+/** The summary a linked thread keeps current, from one slice of the batched read. */
 export function toPullRequestSummary(pr: SummarizedPullRequest): GitHubPullRequestSummary {
+  const mergeState = toMergeState(pr.mergeStateStatus);
   return {
     number: pr.number,
     title: pr.title,
     url: pr.url,
     headBranch: pr.headRefName,
     baseBranch: pr.baseRefName,
+    ...(pr.headRefOid ? { headSha: pr.headRefOid } : {}),
     state: toState(pr),
     isDraft: pr.isDraft,
     closedAt: trimmed(pr.closedAt),
@@ -1021,6 +1084,11 @@ export function toPullRequestSummary(pr: SummarizedPullRequest): GitHubPullReque
     reviewDecision: toReviewDecisionWithReviews(pr.reviewDecision, nodesOf(pr.latestReviews)),
     checksState: rollupChecksState(rollupStates(pr.commits)),
     mergeability: toMergeability(pr.mergeable),
+    ...(mergeState === undefined ? {} : { mergeState }),
+    lastReviewer: toLastReviewer(nodesOf(pr.latestReviews), pr.author?.login),
+    unresolvedReviewThreads: nodesOf(pr.reviewThreads).filter(
+      (thread) => thread.isResolved === false,
+    ).length,
     ...(pr.stack === undefined ? {} : { stack: toStackMembership(pr) ?? null }),
   };
 }
@@ -1088,6 +1156,36 @@ type CoreRequestedReviewer = NonNullable<
   >["nodes"]
 >[number];
 
+/**
+ * Every pull request rule on the base branch applies at once, so only the methods they all allow
+ * merge: the repository settings can allow a merge commit while a ruleset on the base branch
+ * allows only squash, and GitHub refuses the method the ruleset leaves out. A base ref that was
+ * not read, or an install without rulesets, keeps the repository settings as they are.
+ */
+function toMergeCapabilities(
+  repository: {
+    readonly mergeCommitAllowed: boolean;
+    readonly squashMergeAllowed: boolean;
+    readonly rebaseMergeAllowed: boolean;
+  },
+  baseRef: BaseRefRules | null | undefined,
+): PullRequestMergeCapabilities {
+  const allowedByRules = (method: GitHubSchema.PullRequestAllowedMergeMethods) =>
+    (baseRef?.rules?.nodes ?? []).every((rule) => {
+      const parameters = rule?.parameters;
+      if (parameters?.__typename !== "PullRequestParameters") return true;
+      return (
+        parameters.allowedMergeMethods === null || parameters.allowedMergeMethods.includes(method)
+      );
+    });
+  return {
+    merge: repository.mergeCommitAllowed && allowedByRules("MERGE"),
+    squash: repository.squashMergeAllowed && allowedByRules("SQUASH"),
+    rebase: repository.rebaseMergeAllowed && allowedByRules("REBASE"),
+  };
+}
+
+/** Null for a repository or number that names no pull request the viewer can see. */
 export function toPullRequestCore(result: PullRequestCore.Result): GitHubPullRequestCore | null {
   const repository = result.repository;
   const pr = repository?.pullRequest;
@@ -1147,11 +1245,7 @@ export function toPullRequestCore(result: PullRequestCore.Result): GitHubPullReq
       canTriage: toCanTriage(repository.viewerPermission),
       ...toPullRequestViewerFields(pr),
       canMergeNow: IMMEDIATELY_MERGEABLE.has(pr.mergeStateStatus),
-      mergeCapabilities: {
-        merge: repository.mergeCommitAllowed,
-        squash: repository.squashMergeAllowed,
-        rebase: repository.rebaseMergeAllowed,
-      },
+      mergeCapabilities: toMergeCapabilities(repository, pr.baseRef),
       autoMergeAllowed: repository.autoMergeAllowed,
     },
     comparison:
@@ -1818,11 +1912,7 @@ export function toViewerPermissions(
   const repository = result.repository;
   if (repository == null) return null;
   return {
-    mergeCapabilities: {
-      merge: repository.mergeCommitAllowed,
-      squash: repository.squashMergeAllowed,
-      rebase: repository.rebaseMergeAllowed,
-    },
+    mergeCapabilities: toMergeCapabilities(repository, repository.pullRequest?.baseRef),
     autoMergeAllowed: repository.autoMergeAllowed,
     canWrite: toCanWrite(repository.viewerPermission),
     canDeleteBranch: toCanWrite(repository.pullRequest?.headRepository?.viewerPermission),

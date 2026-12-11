@@ -8,7 +8,10 @@ import {
 } from "./chat/runtimeModeConfig";
 import { workspaceAreaProps } from "../lib/workspaceFocus";
 import { sourceControlClients } from "@t3tools/client-runtime/source-control-clients";
-import { resolveNewThreadModelSelection } from "@t3tools/shared/usageLimits";
+import {
+  collectProviderUsageLimits,
+  resolveNewThreadModelSelection,
+} from "@t3tools/shared/usageLimits";
 import { queuedRunEditBlockedReason } from "@t3tools/client-runtime/queued-run-edit";
 import { ScrollToEndButton, WorkspaceFileDropOverlay } from "./chat/TimelineOverlays";
 import { usePasteToFocusComposer } from "./chat/usePasteToFocusComposer";
@@ -54,6 +57,7 @@ import { useQueuedRunEdit } from "./chat/useQueuedRunEdit";
 import { recallCheckoutIsRepo, rememberCheckoutIsRepo } from "./ChatView.logic";
 import { useLogicalProjectEnvironments } from "../hooks/useLogicalProjectEnvironments";
 import { useStableCallback } from "../hooks/useStableCallback";
+import { useNowAfter } from "../hooks/useDeadline";
 import { useProjectScriptEditing } from "./chat/useProjectScriptEditing";
 import { RightPanelSurfaceContent } from "./chat/RightPanelSurfaceContent";
 import { usePendingThreadRequests } from "./chat/usePendingThreadRequests";
@@ -65,6 +69,7 @@ import { feedbackBannerItem } from "./chat/ComposerFeedback";
 import { freshSessionBannerItem } from "./chat/ComposerFreshSession";
 import { heldComposerSendBannerItem } from "./chat/ComposerHeldSendBanner";
 import { armFreshSession, disarmFreshSession, useFreshSessionArmed } from "./chat/freshSessionArms";
+import { usageLimitRingWindow } from "./chat/ComposerLimitsButton";
 import {
   cancelHeldComposerSend,
   countPreparingComposerImages,
@@ -196,6 +201,8 @@ import { useWorkspaceRevision } from "../hooks/useWorkspaceRevision";
 import { DEFAULT_INTERACTION_MODE, type ChatMessage } from "../types";
 import { buildThreadRouteParams } from "../threadRoutes";
 import { useTheme } from "../hooks/useTheme";
+import { openThreadInWindow } from "../lib/threadWindowActions";
+import { canOpenThreadWindows } from "../threadWindows";
 import { copyThreadReference } from "../lib/copyThreadReference";
 import { subscribeSnapShotComposerFocus } from "../lib/desktopSnapShot";
 import { useMediaQuery } from "../hooks/useMediaQuery";
@@ -1544,6 +1551,7 @@ export default function ChatView(props: ChatViewProps) {
   const canChangeEnvironment =
     hasMultipleEnvironments && !envLocked && draftId !== null && !draftThread?.promotedTo;
 
+  const threadDetailsCardEnabled = useClientSettings((s) => s.threadDetailsCardEnabled);
   const loadBalancingSettings = useClientSettings((settings) => ({
     loadBalancingEnabled: settings.loadBalancingEnabled,
     loadBalancingWeights: settings.loadBalancingWeights,
@@ -1662,6 +1670,20 @@ export default function ChatView(props: ChatViewProps) {
           activeThread?.latestRun?.runId ?? "",
           activePendingApproval?.requestId ?? activePendingUserInput?.requestId ?? "",
         ].join(":");
+  const mountedAt = useNowAfter(null);
+  // The ring reads the subscription limits before the first message; a started thread has none.
+  const usageLimitsRingWindow =
+    activeProviderInstanceId !== null && !threadHasStarted(activeThread)
+      ? usageLimitRingWindow(
+          collectProviderUsageLimits(
+            activeProviderInstanceId,
+            providerStatuses,
+            serverConfig?.usageLimitSources ?? EMPTY_USAGE_LIMIT_SOURCES,
+            mountedAt,
+            activeUsageModel,
+          )?.accounts.flatMap((account) => account.limits.windows) ?? [],
+        )
+      : null;
   const {
     banner: usageLimitsBanner,
     offered: providerOffersUsageLimits,
@@ -2305,6 +2327,25 @@ export default function ChatView(props: ChatViewProps) {
   const linkedItemsSurfaceAvailable =
     pullRequestsSurfaceAvailable ||
     (isServerThread && (activeThreadShell?.issues?.length ?? 0) > 0);
+  const { state: deviceState, loaded: deviceStateLoaded } = useDeviceState(
+    activeThreadRef?.environmentId ?? null,
+  );
+  // Both panels read the environment, not the thread, so a draft can open them too.
+  const addTodoSurface = () => {
+    if (!activeThreadRef) return;
+    useRightPanelStore.getState().toggle(activeThreadRef, "todo");
+  };
+  const addTodoSurfaceStable = useStableCallback(addTodoSurface);
+  const addStandupSurface = () => {
+    if (!activeThreadRef) return;
+    useRightPanelStore.getState().toggle(activeThreadRef, "standup");
+  };
+  const addStandupSurfaceStable = useStableCallback(addStandupSurface);
+  const addInstructionsSurface = () => {
+    if (!activeThreadRef) return;
+    useRightPanelStore.getState().toggle(activeThreadRef, "instructions");
+  };
+  const addInstructionsSurfaceStable = useStableCallback(addInstructionsSurface);
   // The thread's own change request, placed against the project it belongs to. Without a
   // project there is nothing to resolve it against, so the caller falls back to the browser.
   const activeProjectRepository = sourceControlClients.repositorySelector(
@@ -3772,6 +3813,12 @@ export default function ChatView(props: ChatViewProps) {
             : undefined,
       }}
       issuesSupported={serverConfig?.environment.capabilities.issues === true}
+      instructions={{
+        instanceId: activeProviderInstanceId,
+        driver: selectedProvider ?? null,
+        workspaceRoot: activeWorkspaceRoot ?? null,
+        worktreeBranch: activeThreadWorktreePath === null ? null : (activeThread.branch ?? null),
+      }}
       files={{
         projectId: activeProject?.id,
         projectName: activeProject?.title ?? null,
@@ -3795,6 +3842,14 @@ export default function ChatView(props: ChatViewProps) {
     rightPanelAvailable: activeProject !== null,
     rightPanelOpen,
     rightPanelShortcutLabel: shortcutLabelForCommand(keybindings, "rightPanel.toggle"),
+    onOpenTodos: activeThreadRef ? addTodoSurfaceStable : undefined,
+    todosOpen: rightPanelOpen && activeRightPanelSurface?.kind === "todo",
+    onOpenStandup: activeThreadRef ? addStandupSurfaceStable : undefined,
+    standupOpen: rightPanelOpen && activeRightPanelSurface?.kind === "standup",
+    onOpenInWindow:
+      canOpenThreadWindows && isServerThread && activeThreadRef
+        ? () => openThreadInWindow(activeThreadRef)
+        : undefined,
     onToggleTerminal: toggleTerminalVisibilityStable,
     onToggleThreadPanel: toggleThreadPanelStable,
     onToggleRightPanel: toggleRightPanelStable,
@@ -3806,7 +3861,7 @@ export default function ChatView(props: ChatViewProps) {
   const panelToggleControls = (
     <PanelLayoutControls
       {...panelToggleControlProps}
-      showThreadPanelControl={!inlineRightPanelOwnsTitleBar}
+      showThreadPanelControl={!inlineRightPanelOwnsTitleBar && threadDetailsCardEnabled}
     />
   );
   const threadPanelHeaderControl = <ThreadPanelHeaderControl {...panelToggleControlProps} />;
@@ -3878,10 +3933,12 @@ export default function ChatView(props: ChatViewProps) {
               COLLAPSED_SIDEBAR_TITLEBAR_INSET_CLASS,
             )}
           >
+            {/* Electron lets a later drag region win over the controls under it, so the strip
+              spans the measured cluster, however many toggles it holds. */}
             {isElectron && rightPanelControlsAtRoot ? (
               <span
                 aria-hidden
-                className="pointer-events-none fixed top-[var(--workspace-controls-top)] right-[var(--workspace-controls-right)] h-[var(--workspace-topbar-height)] w-28 [-webkit-app-region:no-drag]"
+                className="pointer-events-none fixed top-[var(--workspace-controls-top)] right-0 h-[var(--workspace-topbar-height)] w-[var(--workspace-controls-inset,7rem)] [-webkit-app-region:no-drag]"
               />
             ) : null}
             {!rightPanelControlsAtRoot && !rightPanelControlsInPanel ? panelLayoutControls : null}
@@ -4240,6 +4297,7 @@ export default function ChatView(props: ChatViewProps) {
                                 onFreshSession={
                                   freshSessionCommandAvailable ? armFreshSessionStable : undefined
                                 }
+                                usageLimitsRingWindow={usageLimitsRingWindow}
                                 onUsageLimitsCommand={
                                   usageLimitsOffered &&
                                   usageLimitsKey !== null &&
@@ -4450,6 +4508,7 @@ export default function ChatView(props: ChatViewProps) {
                   onConfirm={handleSwitchCheckoutToThreadStable}
                 />
 
+                {threadDetailsCardEnabled ? (
                 <ThreadDetailsPanel
                   anchor={threadPanelPopoverAnchorRef}
                   handle={threadPanelPopoverHandle}
@@ -4522,6 +4581,7 @@ export default function ChatView(props: ChatViewProps) {
                   }}
                   taskList={detailsTaskList}
                 />
+                ) : null}
 
                 <PullRequestThreadDialogHost
                   threadKey={activeThreadKey}
@@ -4611,6 +4671,9 @@ export default function ChatView(props: ChatViewProps) {
           onAddPullRequests={addPullRequestsSurfaceStable}
           onAddDevice={addDeviceSurfaceStable}
           onAddSideChat={sideChatsOffered ? openSideChatStable : undefined}
+          onAddTodo={addTodoSurfaceStable}
+          onAddStandup={addStandupSurfaceStable}
+          onAddInstructions={addInstructionsSurfaceStable}
           browserAvailable={canOperatePreview && browserAvailable}
           terminalAvailable={activeProject !== null && canOperateTerminal}
           diffAvailable={diffAvailable}

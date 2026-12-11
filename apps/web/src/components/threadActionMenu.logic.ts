@@ -7,11 +7,17 @@ import { m, type MessageResolver } from "../i18n/messages";
 export type ThreadActionMenuId =
   | "find"
   | "new-thread-on-branch"
+  | "open-in-window"
+  | "pop-back"
   | "filter-by-project"
   | "turn-into-project"
   | "project-settings"
   | "pin"
   | "unpin"
+  | "folder"
+  | "folder:new"
+  | "folder:clear"
+  | `folder:set:${string}`
   | "settle"
   | "unsettle"
   | "auto-settle"
@@ -31,6 +37,17 @@ export type ThreadActionMenuId =
   | "copy-branch"
   | "copy-thread"
   | "copy-thread-id"
+  | "export"
+  | "export-human"
+  | "export-agent"
+  | "factory:add"
+  | "factory:remove"
+  | "reviewing:add"
+  | "reviewing:add-pr-review"
+  | "reviewing:add-deep-review"
+  | "reviewing:add-quick-review"
+  | "reviewing:remove"
+  | "slack-thread"
   | "archive"
   | "delete";
 
@@ -107,7 +124,16 @@ export interface ThreadActionMenuState {
     readonly label: string;
     readonly isActive: boolean;
   } | null;
+  /**
+   * The desktop thread window action: "open" in the main window, "pop-back"
+   * in a thread window, and null where the client has no thread windows.
+   */
+  readonly threadWindowAction?: "open" | "pop-back" | null;
   readonly isPinned: boolean;
+  /** The folder this thread sits in, or null when it is ungrouped. */
+  readonly folderId: string | null;
+  /** Every folder in the sidebar, so the submenu can offer them. */
+  readonly folders: ReadonlyArray<{ readonly id: string; readonly name: string }>;
   readonly isSettled: boolean;
   readonly autoSettleEnabled: boolean;
   readonly isSnoozed: boolean;
@@ -117,11 +143,21 @@ export interface ThreadActionMenuState {
   readonly isRunning: boolean;
   /** The server marks unread against the latest run's completion, so in-flight runs cannot be. */
   readonly hasCompletedRun: boolean;
+  /** Whether the thread runs as a code-factory task, which picks between add and remove. */
+  readonly isFactoryTask: boolean;
+  /** Whether the thread reviews a pull request on the Reviewing page. */
+  readonly isReviewTask: boolean;
+  /** Whether a Slack thread is linked, which only changes the item's wording. */
+  readonly slackThreadLinked: boolean;
   readonly supports: {
     readonly settlement: boolean;
     readonly autoSettleOptOut: boolean;
     readonly snooze: boolean;
     readonly pinning: boolean;
+    /** The server stores folders and a folder per thread. */
+    readonly folders: boolean;
+    /** The server stores a Slack thread link per thread. */
+    readonly slackThreads: boolean;
     readonly titleRegeneration: boolean;
   };
   readonly snoozePresets: ReadonlyArray<SnoozePreset>;
@@ -139,6 +175,8 @@ export function threadActionRequiresOperate(action: ThreadActionMenuId): boolean
   return ![
     "find",
     "new-thread-on-branch",
+    "open-in-window",
+    "pop-back",
     "project-settings",
     "mark-unread",
     "share-guest",
@@ -147,6 +185,9 @@ export function threadActionRequiresOperate(action: ThreadActionMenuId): boolean
     "copy-branch",
     "copy-thread",
     "copy-thread-id",
+    "export",
+    "export-human",
+    "export-agent",
   ].includes(action);
 }
 
@@ -178,7 +219,8 @@ export function buildThreadActionMenuItems(
     ...(state.canFind
       ? [{ id: "find" as const, label: resolve(msg("Find in thread")), icon: "text-search" }]
       : []),
-    ...(state.branch
+    // A thread window shows one thread, so it starts no new ones.
+    ...(state.branch && state.threadWindowAction !== "pop-back"
       ? [
           {
             id: "new-thread-on-branch" as const,
@@ -187,11 +229,65 @@ export function buildThreadActionMenuItems(
           },
         ]
       : []),
+    ...(state.threadWindowAction === "open"
+      ? [
+          {
+            id: "open-in-window" as const,
+            label: resolve(msg("Open in new window")),
+            icon: "external-link",
+          },
+        ]
+      : state.threadWindowAction === "pop-back"
+        ? [
+            {
+              id: "pop-back" as const,
+              label: resolve(msg("Pop back to main window")),
+              icon: "app-window",
+            },
+          ]
+        : []),
     ...(state.supports.pinning
       ? [
           state.isPinned
             ? { id: "unpin" as const, label: resolve(msg("Unpin thread")), icon: "pin-off" }
             : { id: "pin" as const, label: resolve(msg("Pin thread")), icon: "pin" },
+        ]
+      : []),
+    // The submenu lists the folders that exist, so the common move is one
+    // click and a name is only needed for a new group.
+    ...(state.supports.folders
+      ? [
+          {
+            id: "folder" as const,
+            label: resolve(msg("Folder", { $context: "submenu: move the thread into a folder" })),
+            icon: "folder",
+            children: [
+              ...state.folders.map((folder) => ({
+                id: `folder:set:${folder.id}` as const,
+                label: folder.name,
+                checked: folder.id === state.folderId,
+              })),
+              {
+                id: "folder:new" as const,
+                label: resolve(msg("New folder…")),
+                separatorBefore: state.folders.length > 0,
+              },
+              ...(state.folderId === null
+                ? []
+                : [{ id: "folder:clear" as const, label: resolve(msg("Remove from folder")) }]),
+            ],
+          },
+        ]
+      : []),
+    ...(state.supports.slackThreads
+      ? [
+          {
+            id: "slack-thread" as const,
+            label: state.slackThreadLinked
+              ? resolve(msg("Change Slack thread…"))
+              : resolve(msg("Link Slack thread…")),
+            icon: "hash",
+          },
         ]
       : []),
     ...(state.supports.settlement
@@ -317,6 +413,46 @@ export function buildThreadActionMenuItems(
           },
         ]
       : []),
+    ...(state.isReviewTask
+      ? [
+          {
+            id: "reviewing:remove" as const,
+            label: resolve(msg("Remove from Reviewing")),
+            icon: "eye",
+          },
+        ]
+      : [
+          state.isFactoryTask
+            ? {
+                id: "factory:remove" as const,
+                label: resolve(msg("Remove from Factory")),
+                icon: "folder-tree",
+              }
+            : {
+                id: "factory:add" as const,
+                label: resolve(msg("Add to Factory")),
+                icon: "folder-tree",
+              },
+          {
+            id: "reviewing:add" as const,
+            label: resolve(msg("Add to Reviewing")),
+            icon: "eye",
+            children: [
+              {
+                id: "reviewing:add-pr-review" as const,
+                label: resolve(msg("Standard")),
+              },
+              {
+                id: "reviewing:add-deep-review" as const,
+                label: resolve(msg("Deep")),
+              },
+              {
+                id: "reviewing:add-quick-review" as const,
+                label: resolve(msg("Quick")),
+              },
+            ],
+          },
+        ]),
     {
       id: "copy",
       label: resolve(msg({ context: "submenu of things to copy" })`Copy`),
@@ -343,6 +479,15 @@ export function buildThreadActionMenuItems(
           icon: "message-square",
         },
         { id: "copy-thread-id", label: resolve(msg("Thread ID")), icon: "hash" },
+      ],
+    },
+    {
+      id: "export",
+      label: resolve(msg("Export", { $context: "submenu to save the thread as a file" })),
+      icon: "download",
+      children: [
+        { id: "export-human", label: resolve(msg("For a human…")) },
+        { id: "export-agent", label: resolve(msg("For an agent…")) },
       ],
     },
     { id: "project-settings", label: resolve(msg("Project settings")), icon: "settings" },

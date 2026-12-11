@@ -91,7 +91,7 @@ const coreResponse = (pullRequest: Readonly<Record<string, unknown>> = {}) => ({
         viewerCanUpdate: true,
         viewerDidAuthor: false,
         viewerCanUpdateBranch: true,
-        baseRef: { compare: { behindBy: 2 } },
+        baseRef: { compare: { behindBy: 2 }, rules: null },
         reviewRequests: { nodes: [] },
         labels: { nodes: [] },
         commits: { nodes: [] },
@@ -471,6 +471,7 @@ function searchItem(number: number, repository: string, updatedAt: string) {
       name: null,
     },
     headRefName: "feat/page",
+    headRefOid: "abc123",
     baseRefName: "main",
     state: "OPEN",
     isDraft: false,
@@ -1003,19 +1004,28 @@ layer("GitHubPullRequestApi.layer", (it) => {
         },
         baseRefName: "main",
         headRefName: `feat/${number}`,
+        headRefOid: "abc123",
         state: "OPEN",
         isDraft: false,
         mergeable: "MERGEABLE",
+        mergeStateStatus: "CLEAN",
         reviewDecision: null,
         latestReviews: {
           nodes: [
             {
               state: "APPROVED",
               isMinimized: false,
-              author: { __typename: "User", login: "reviewer" },
+              submittedAt: "2026-08-24T12:00:00.000Z",
+              author: {
+                __typename: "User",
+                login: "reviewer",
+                name: null,
+                avatarUrl: "https://avatars.githubusercontent.com/u/2",
+              },
             },
           ],
         },
+        reviewThreads: { nodes: [] },
         additions: 12,
         deletions: 3,
         changedFiles: 2,
@@ -1107,11 +1117,14 @@ layer("GitHubPullRequestApi.layer", (it) => {
                       author: null,
                       baseRefName: "main",
                       headRefName: "feat/eight",
+                      headRefOid: "abc123",
                       state: "OPEN",
                       isDraft: false,
                       mergeable: "MERGEABLE",
+                      mergeStateStatus: "UNKNOWN",
                       reviewDecision: null,
                       latestReviews: { nodes: [] },
+                      reviewThreads: { nodes: [] },
                       additions: 1,
                       deletions: 1,
                       changedFiles: 1,
@@ -2760,7 +2773,7 @@ layer("GitHubPullRequestApi.layer", (it) => {
   );
 
   const unresolvedCore = {
-    ...coreResponse({ baseRef: { compare: null } }),
+    ...coreResponse({ baseRef: { compare: null, rules: null } }),
     errors: [unresolvedPullRef],
   };
   it.effect.each([{ description: "alone", answers: [unresolvedCore], requestedReviewers: [100] }])(
@@ -2981,6 +2994,77 @@ layer("GitHubPullRequestApi.layer", (it) => {
       assert.strictEqual(mockedExecute.mock.calls.length, 1);
       expect(page.comments.map((comment) => comment.id)).toEqual(["c2", "c3"]);
       expect(page.nextCursor).toBeNull();
+    }),
+  );
+
+  it.effect("refuses a review thread from another pull request", () =>
+    Effect.gen(function* () {
+      mockedExecute.mockReturnValueOnce(
+        Effect.succeed(output(threadCommentsPage(["foreign"], null, 1, "PR_8"))),
+      );
+      const cli = yield* GitHubPullRequestApi.GitHubPullRequestApi;
+
+      const error = yield* Effect.flip(
+        cli.getReviewThreadComments({
+          cwd: "/w",
+          repository: "acme/web",
+          host: "github.com",
+          number: 7,
+          threadId: "PRRT_FOREIGN",
+          cursor: "Y3Vyc29yOjI",
+        }),
+      );
+
+      assert.strictEqual(error._tag, "GitHubSubjectScopeError");
+    }),
+  );
+
+  it.effect("stops GraphQL reads at the protected reserve until reset", () =>
+    Effect.gen(function* () {
+      mockedExecute.mockReturnValue(
+        Effect.succeed(
+          output(
+            encodeJson({
+              data: {
+                repository: {
+                  mergeCommitAllowed: true,
+                  squashMergeAllowed: false,
+                  rebaseMergeAllowed: true,
+                  autoMergeAllowed: true,
+                  viewerPermission: "READ",
+                  pullRequest: {
+                    viewerCanUpdate: true,
+                    viewerDidAuthor: true,
+                    headRepository: null,
+                    baseRef: null,
+                  },
+                },
+              },
+            }),
+            false,
+            false,
+            graphqlQuota(499),
+          ),
+        ),
+      );
+      const cli = yield* GitHubPullRequestApi.GitHubPullRequestApi;
+      const input = {
+        cwd: "/w",
+        repository: "acme/web",
+        host: "github.com",
+        number: 7,
+      } as const;
+
+      yield* cli.getViewerAccess(input);
+
+      const error = yield* Effect.flip(cli.getViewerAccess(input));
+
+      assert.strictEqual(error._tag, "SourceControlRateLimitPausedError");
+      if (error._tag !== "SourceControlRateLimitPausedError") return;
+      assert.strictEqual(error.host, "github.com");
+      assert.strictEqual(error.retryAt, Date.parse("2099-08-13T14:00:00Z"));
+      assert.strictEqual(mockedExecute.mock.calls.length, 1);
+      yield* TestClock.setTime(Date.parse("2100-01-01T00:00:00Z"));
     }),
   );
 

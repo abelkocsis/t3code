@@ -42,6 +42,14 @@ export function createSourceControlEnvironmentAtoms<R, E>(
       label: "environment-data:source-control:repository",
       tag: WS_METHODS.sourceControlLookupRepository,
     }),
+    issues: createEnvironmentRpcQueryAtomFamily(runtime, {
+      label: "environment-data:source-control:issues",
+      tag: WS_METHODS.sourceControlSearchIssues,
+    }),
+    issueDetails: createEnvironmentRpcQueryAtomFamily(runtime, {
+      label: "environment-data:source-control:issue-details",
+      tag: WS_METHODS.sourceControlIssueDetails,
+    }),
     // Clone-backed project creation. The RPC returns once the project exists
     // and the clone runs in the background; `projectClones` carries progress.
     startProjectClone: createEnvironmentRpcCommand(runtime, {

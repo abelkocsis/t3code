@@ -2,7 +2,11 @@ import type { PullRequestAction } from "@t3tools/contracts";
 import { contextMenuSourceOf } from "../../contextMenuSource";
 import { sourceControlClients } from "@t3tools/client-runtime/source-control-clients";
 import { T } from "gt-react";
-import { SearchIcon } from "lucide-react";
+import { EyeIcon, SearchIcon } from "lucide-react";
+import { useGT } from "gt-react";
+
+import { Button } from "../ui/button";
+import { isReviewableUrl, useReviewPicks } from "../reviewing/reviewPicks";
 import { PullRequestChangeBreakdownStat } from "./PullRequestChangeBreakdownStat";
 import { PullRequestStackPopover } from "./PullRequestStackPopover";
 import {
@@ -254,6 +258,9 @@ function PullRequestRowImpl({
           updatedAt={entry.updatedAt}
         />
       </button>
+      {entry.state === "open" && isReviewableUrl(entry.url) ? (
+        <ReviewPickButton url={entry.url} number={entry.number} />
+      ) : null}
       {hostActions.size > 0 ? (
         <PullRequestSpeedActions
           entry={entry}
@@ -266,6 +273,33 @@ function PullRequestRowImpl({
         />
       ) : null}
     </div>
+  );
+}
+
+function ReviewPickButton({ url, number }: { url: string; number: number }) {
+  const gt = useGT();
+  const picked = useReviewPicks((state) => state.urls.includes(url));
+  const toggle = useReviewPicks((state) => state.toggle);
+  return (
+    <SharedTooltipTrigger
+      render={
+        <Button
+          variant={picked ? "default" : "ghost-muted"}
+          size="icon-sm"
+          className="me-1 shrink-0"
+          aria-pressed={picked}
+          aria-label={
+            picked
+              ? gt("Remove #{number} from the review picks", { number })
+              : gt("Pick #{number} for review", { number })
+          }
+          onClick={() => toggle(url)}
+        />
+      }
+      label={picked ? gt("Picked for review") : gt("Pick for review")}
+    >
+      <EyeIcon aria-hidden className="size-3.5" />
+    </SharedTooltipTrigger>
   );
 }
 

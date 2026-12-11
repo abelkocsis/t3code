@@ -16,6 +16,24 @@ Threads don't require a project. Pick **No project** (or press `mod+alt+n` on we
 - Git branch, worktree, and diff controls are hidden (and scratch threads are unavailable if your T3 data directory itself is inside a Git repo).
 - Choose **Turn into project** from the thread menu to promote the folder into a real project in place, then **Initialize Git** if needed.
 
+### Start from a GitHub issue
+
+To start work on one or more GitHub issues, click **From issue** in the sidebar
+or pick **New thread from a GitHub issue** in the command palette. The search
+covers every repository your GitHub account can read and starts with the open
+issues assigned to you; turn off **Assigned to me** to widen it, type
+`owner/repo` to search one repository, or paste an issue link or `owner/repo#123`
+to pick an issue directly. One thread works on one repository, so picking an
+issue from another repository starts the selection again.
+
+The next step shows the thread's first message: your instructions, then the
+issues with their full text. Edit either part. If a project already holds the
+issue's repository, the thread starts there; otherwise T3 Code clones the
+repository into your projects folder first, or you can choose **Clone a fresh
+copy** anyway. The model and effort pickers in the footer set what the thread
+starts with. This needs the GitHub CLI signed in, or a `GH_TOKEN`, on the
+server.
+
 ### Start in the background and multi-model runs
 
 - **Background start** (web/desktop): Press `Cmd+Enter` (macOS) or `Ctrl+Enter` (Windows/Linux) in a new thread to submit it and immediately open another draft with the same workspace mode and base branch.
@@ -82,6 +100,18 @@ The server automatically links open PRs matching an unsettled thread's branch. O
 - **Command palette** (`Cmd/Ctrl+K`): Searches threads across connected environments by title, branch, PR, project, and message contents (use `"exact phrase"` for exact matches). On mobile, use the thread list search (or `Cmd+K` on iPad with a keyboard).
 - **Copy reference**: Copies the linked PR URL if one exists, otherwise a thread link that pastes into any composer as a thread chip. Use **Copy → Thread** (or **Copy thread** on mobile) to force a thread link, or **Thread ID** for scripts and the `t3` CLI.
 
+## Share a thread as a file
+
+On web and desktop, right-click a thread and choose **Export**, or search the
+command palette for "export". **For a human** saves your messages and the agent's
+answers as readable Markdown. **For an agent** also saves the branch, worktree,
+pull requests, model, plans, the latest to-do list, and a short record of commands
+and file changes, so another agent can continue the work. Long command output is
+shortened and file diffs are left out, so the receiving agent should read the
+branch itself. Attachments appear by name only.
+
+An export is a copy at that moment. T3 Code cannot import it back as a thread.
+
 ## Usage limits, subagents, and thread details
 
 - **Usage limits**: When a provider hits a rate/usage limit (**Limited**), press **Resume** in an empty composer after reset (or send a message). If the provider reports a reset time, choose **Resume at reset** or **Snooze until reset**—or enable defaults in **Settings → Threads** (**Resume after usage limits** / **Snooze until limits reset**).
@@ -109,3 +139,16 @@ Ask a quick side question about a thread without polluting its history. A side c
 - **Find later**: Listed under **Side chats** in thread details (web/desktop) or above the composer (mobile); hidden from the main sidebar.
 - **Bring results back**: Click **Add to chat** in the side chat, or `@`-mention its title in the parent composer (not readable by external OpenCode servers).
 - **Lifecycle**: Closing an unused side chat deletes it. Deleting or archiving the parent thread deletes or archives its side chats.
+
+## Open a thread in its own window
+
+In the desktop app, you can put threads side by side. Right-click a thread in the
+sidebar and choose **Open in new window**. You can also click the window button
+at the top right of the chat, or use the thread title menu or the command palette.
+The new window shows the chat and the right panel, without the sidebar and
+without the browser preview.
+
+A thread shows in one window at a time. When you click it in the sidebar, T3 Code
+brings its window forward. To move it back, click the button at the top left of
+its window, or choose **Pop back to main window** from the thread title menu.
+Thread windows do not reopen after a restart.

@@ -2940,7 +2940,12 @@ export const createBuildConfig = Effect.fn("createBuildConfig")(function* (
           role: "Viewer",
         },
       ],
-      ...(signed ? { sign: path.join(repoRoot, "scripts/sign-macos.ts") } : {}),
+      ...(signed
+        ? { sign: path.join(repoRoot, "scripts/sign-macos.ts") }
+        : // Ad-hoc, not unsigned: the placeholder signature gives macOS no stable
+          // identity, so permissions and Notification Center never bind to the app.
+          // Gatekeeper still needs the quarantine flag cleared by hand.
+          { identity: "-" }),
       ...(macPasskeySigning
         ? {
             entitlements: macPasskeySigning.entitlementsPath,

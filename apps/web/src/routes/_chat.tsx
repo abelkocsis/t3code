@@ -8,16 +8,24 @@ import { resolveThreadRouteTarget } from "../threadRoutes";
 import { retainThreadFindForRoute } from "../components/chat/threadFindStore";
 import { ThreadLinkPrompt } from "../components/promptLinks/ThreadLinkPrompt";
 import { useShownThreadRouteTarget } from "../hooks/useShownThreadRouteTarget";
+import { usePoppedOutThreadKeys } from "../threadWindows";
+import { scopedThreadKey } from "@t3tools/client-runtime/environment";
 
 function ChatRouteLayout() {
   // Render both routes here so draft promotion keeps the same ChatView mounted.
   const { shownTarget, modalOpen } = useShownThreadRouteTarget();
+  const poppedOutThreadKeys = usePoppedOutThreadKeys();
+  // A thread with its own window does not render here; ThreadWindowRouting
+  // focuses that window and leaves the route.
+  const threadPoppedOut =
+    shownTarget?.kind === "server" &&
+    poppedOutThreadKeys.has(scopedThreadKey(shownTarget.threadRef));
   return (
     <>
-      {shownTarget?.kind === "server" && !modalOpen ? (
+      {shownTarget?.kind === "server" && !modalOpen && !threadPoppedOut ? (
         <ThreadLinkPrompt threadRef={shownTarget.threadRef} />
       ) : null}
-      {shownTarget ? (
+      {threadPoppedOut ? null : shownTarget ? (
         <ThreadRouteView target={shownTarget} background={modalOpen} />
       ) : modalOpen ? (
         <SidebarInset className="h-dvh" />

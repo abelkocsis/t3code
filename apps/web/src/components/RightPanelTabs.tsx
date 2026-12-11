@@ -53,13 +53,16 @@ import {
   Bot,
   CircleDotIcon,
   Smartphone,
+  CalendarDays,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
   FileDiff,
   Files,
   Globe2,
+  ListChecks,
   MessagesSquare,
+  ScrollText,
   Plus,
   TerminalSquare,
   Volume2Icon,
@@ -184,6 +187,10 @@ export interface RightPanelTabsProps {
   onAddDevice: () => void;
   /** Absent where side chats are not offered. */
   onAddSideChat?: (() => void) | undefined;
+  /** Absent where the panel has no environment to read the list from. */
+  onAddTodo?: (() => void) | undefined;
+  onAddStandup?: (() => void) | undefined;
+  onAddInstructions?: (() => void) | undefined;
   browserAvailable: boolean;
   terminalAvailable: boolean;
   diffAvailable: boolean;
@@ -221,6 +228,9 @@ const SURFACE_DISABLED_REASONS = {
   pullRequests: msg("This thread has no linked items."),
   device: msg("Devices are only available from a thread."),
   sideChat: msg("Side chats start after the first message."),
+  todo: msg("The to-do list is only available from a thread."),
+  standup: msg("The daily summary is only available from a thread."),
+  instructions: msg("Agent instructions are only available from a thread."),
 } as const;
 
 // Closed keepMounted popups must stop blocking shortcuts once their exit transition ends.
@@ -247,6 +257,9 @@ const SURFACE_UNAVAILABLE_HINTS = {
   pullRequests: msg("No linked items available."),
   device: msg("Available from a thread."),
   sideChat: msg("Available after the first message."),
+  todo: msg("Available from a thread."),
+  standup: msg("Available from a thread."),
+  instructions: msg("Available from a thread."),
 } as const;
 
 type TabContextMenuAction =
@@ -372,6 +385,10 @@ function RightPanelEmptyState(props: {
   onAddDevice: () => void;
   /** Absent where side chats are not offered. */
   onAddSideChat?: (() => void) | undefined;
+  /** Absent where the panel has no environment to read the list from. */
+  onAddTodo?: (() => void) | undefined;
+  onAddStandup?: (() => void) | undefined;
+  onAddInstructions?: (() => void) | undefined;
   browserAvailable: boolean;
   terminalAvailable: boolean;
   diffAvailable: boolean;
@@ -460,6 +477,33 @@ function RightPanelEmptyState(props: {
           },
         ]
       : []),
+    {
+      label: msg("To-do list"),
+      description: msg("Your ordered list of what to do next."),
+      icon: ListChecks,
+      shortcut: "O",
+      available: props.onAddTodo !== undefined,
+      disabledReason: messages(SURFACE_UNAVAILABLE_HINTS.todo),
+      onClick: () => props.onAddTodo?.(),
+    },
+    {
+      label: msg("Daily summary"),
+      description: msg("What you worked on, ready to paste into standup."),
+      icon: CalendarDays,
+      shortcut: "Y",
+      available: props.onAddStandup !== undefined,
+      disabledReason: messages(SURFACE_UNAVAILABLE_HINTS.standup),
+      onClick: () => props.onAddStandup?.(),
+    },
+    {
+      label: msg("Agent instructions"),
+      description: msg("The CLAUDE.md or AGENTS.md this thread's agent reads."),
+      icon: ScrollText,
+      shortcut: "I",
+      available: props.onAddInstructions !== undefined,
+      disabledReason: messages(SURFACE_UNAVAILABLE_HINTS.instructions),
+      onClick: () => props.onAddInstructions?.(),
+    },
   ] as const;
 
   type SurfaceAction = (typeof actions)[number];
@@ -663,6 +707,12 @@ function surfaceTitle(
       return surface.title;
     case "linked-thread":
       return linkedThreadTitle(surface, resolve(msg`Thread on ${{ label: surface.label }}`));
+    case "todo":
+      return resolve(msg`To-do`);
+    case "standup":
+      return resolve(msg`Daily summary`);
+    case "instructions":
+      return resolve(msg`Instructions`);
     case "preview": {
       const snapshot = surface.resourceId ? sessions[surface.resourceId] : null;
       if (!snapshot || snapshot.navStatus._tag === "Idle") return resolve(msg("Browser"));
@@ -759,6 +809,12 @@ function SurfaceIcon({
       return <MessagesSquare className="size-3 shrink-0" />;
     case "workflow-run":
       return <WorkflowIcon className="size-3 shrink-0" />;
+    case "todo":
+      return <ListChecks className="size-3 shrink-0" />;
+    case "standup":
+      return <CalendarDays className="size-3 shrink-0" />;
+    case "instructions":
+      return <ScrollText className="size-3 shrink-0" />;
     case "device":
       return surface.target?.platform === "ios" ? (
         <AppleIcon className="size-3 shrink-0" />
@@ -1376,6 +1432,30 @@ export function RightPanelTabs({ ref, ...props }: RightPanelTabsProps) {
           },
         ]
       : []),
+    {
+      label: msg("To-do list"),
+      icon: ListChecks,
+      shortcut: "O",
+      available: props.onAddTodo !== undefined,
+      disabledReason: messages(SURFACE_DISABLED_REASONS.todo),
+      onClick: () => props.onAddTodo?.(),
+    },
+    {
+      label: msg("Daily summary"),
+      icon: CalendarDays,
+      shortcut: "Y",
+      available: props.onAddStandup !== undefined,
+      disabledReason: messages(SURFACE_DISABLED_REASONS.standup),
+      onClick: () => props.onAddStandup?.(),
+    },
+    {
+      label: msg("Agent instructions"),
+      icon: ScrollText,
+      shortcut: "I",
+      available: props.onAddInstructions !== undefined,
+      disabledReason: messages(SURFACE_DISABLED_REASONS.instructions),
+      onClick: () => props.onAddInstructions?.(),
+    },
   ] as const;
   const canAddSurface = addSurfaceActions.some((action) => action.available);
 
@@ -1663,7 +1743,9 @@ export function RightPanelTabs({ ref, ...props }: RightPanelTabsProps) {
       <div
         className={cn(
           "flex h-[var(--workspace-topbar-height)] min-h-[var(--workspace-topbar-height)] shrink-0 items-center gap-1 pl-2",
-          props.mode === "inline" && !props.layoutControls ? "pr-28" : "pr-3",
+          props.mode === "inline" && !props.layoutControls
+            ? "pr-(--workspace-controls-inset)"
+            : "pr-3",
           ownsDesktopTitleBar && "drag-region",
           ownsDesktopTitleBar && "wco:pr-(--workspace-native-controls-inset)",
           props.mode === "inline" && props.maximized && COLLAPSED_SIDEBAR_TITLEBAR_INSET_CLASS,
@@ -1872,10 +1954,12 @@ export function RightPanelTabs({ ref, ...props }: RightPanelTabsProps) {
         {ownsDesktopTitleBar && !props.layoutControls ? (
           <span aria-hidden className="hidden w-24 shrink-0 wco:block" />
         ) : null}
+        {/* Electron lets a later drag region win over the controls under it, so the strip
+          spans the measured cluster, however many toggles it holds. */}
         {ownsDesktopTitleBar ? (
           <span
             aria-hidden
-            className="pointer-events-none fixed top-[var(--workspace-controls-top)] right-[var(--workspace-controls-right)] h-[var(--workspace-topbar-height)] w-28 [-webkit-app-region:no-drag]"
+            className="pointer-events-none fixed top-[var(--workspace-controls-top)] right-0 h-[var(--workspace-topbar-height)] w-[var(--workspace-controls-inset,7rem)] [-webkit-app-region:no-drag]"
           />
         ) : null}
       </div>
@@ -1893,6 +1977,9 @@ export function RightPanelTabs({ ref, ...props }: RightPanelTabsProps) {
             onAddPullRequests={props.onAddPullRequests}
             onAddDevice={props.onAddDevice}
             onAddSideChat={props.onAddSideChat}
+            onAddTodo={props.onAddTodo}
+            onAddStandup={props.onAddStandup}
+            onAddInstructions={props.onAddInstructions}
             browserAvailable={props.browserAvailable}
             terminalAvailable={props.terminalAvailable}
             diffAvailable={props.diffAvailable}

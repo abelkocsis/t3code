@@ -1,7 +1,9 @@
 import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
-import { scopeProjectRef } from "@t3tools/client-runtime/environment";
+import { scopedThreadKey, scopeProjectRef } from "@t3tools/client-runtime/environment";
 import { requestCustomSnooze } from "../components/customSnoozeDialogStore";
+import { requestFolderName } from "../components/FolderNameDialog";
 import { openGuestShareDialog } from "../components/chat/guestShareDialogState";
+import { openSlackThreadDialog } from "../components/slack/SlackThreadDialog";
 import {
   type AtomCommandResult,
   isAtomCommandInterrupted,
@@ -11,6 +13,7 @@ import {
 import { canSnooze, effectiveSnoozed } from "@t3tools/client-runtime/state/thread-settled";
 import {
   AuthOrchestrationOperateScope,
+  ThreadFolderId,
   type ScopedThreadRef,
   type ThreadId,
   type ContextMenuSource,
@@ -40,6 +43,8 @@ import { readEnvironmentScope } from "../state/session";
 import {
   readEnvironmentServerConfigLoaded,
   readEnvironmentSupportsAutoSettleOptOut,
+  readEnvironmentSupportsSlackThreads,
+  readEnvironmentSupportsThreadFolders,
   readThreadShell,
   useProjects,
 } from "../state/entities";
@@ -54,9 +59,17 @@ import {
 import { buildPhysicalToLogicalProjectKeyMap } from "../sidebarProjectGrouping";
 import { threadRuntimeCanArchive } from "@t3tools/client-runtime/state/models";
 import { useCopyToClipboard } from "./useCopyToClipboard";
+import { useExportThread } from "./useExportThread";
 import { useNewThreadHandler } from "./useHandleNewThread";
 import { useClientSettings } from "./useSettings";
 import { canTurnThreadIntoProject, useThreadActions } from "./useThreadActions";
+import { openThreadInWindow } from "../lib/threadWindowActions";
+import { canOpenThreadWindows, isThreadWindow, popBackThreadWindow } from "../threadWindows";
+import { useFactoryMembership } from "../components/factory/useFactoryMembership";
+import { useReviewingMembership } from "../components/reviewing/useReviewingMembership";
+import { factoryOf } from "../components/factory/factory.logic";
+import { useForkThreadStates, useSetThreadFolder } from "../state/fork";
+import { useThreadFolders } from "./useThreadFolders";
 
 function failureToast(title: string, error: unknown) {
   toastManager.add(
@@ -103,6 +116,12 @@ export function useThreadActionMenu(input: {
     reportFailure: false,
   });
   const handleNewThread = useNewThreadHandler();
+  const forkThreadStates = useForkThreadStates();
+  const { addToFactory, removeFromFactory } = useFactoryMembership();
+  const { addToReviewing, removeFromReviewing } = useReviewingMembership();
+  const exportThread = useExportThread();
+  const threadFolders = useThreadFolders();
+  const setThreadFolder = useSetThreadFolder();
   const confirmThreadDelete = useClientSettings((s) => s.confirmThreadDelete);
   const confirmThreadArchive = useClientSettings((s) => s.confirmThreadArchive);
   const timestampFormat = useClientSettings((s) => s.timestampFormat);
@@ -133,9 +152,12 @@ export function useThreadActionMenu(input: {
       autoSettleOptOut: readEnvironmentSupportsAutoSettleOptOut(threadRef.environmentId),
       snooze: configLoaded,
       pinning: configLoaded,
+      folders: readEnvironmentSupportsThreadFolders(threadRef.environmentId),
+      slackThreads: readEnvironmentSupportsSlackThreads(threadRef.environmentId),
       titleRegeneration: configLoaded,
     };
     const isRegeneratingTitle = thread.titleRegeneration != null;
+    const factory = factoryOf(thread, forkThreadStates);
     const snoozePresets = resolveSnoozePresets(now, timestampFormat, threadRef.environmentId);
     const items = buildThreadActionMenuItems({
       canOperate: readEnvironmentScope(threadRef.environmentId, AuthOrchestrationOperateScope),
@@ -144,7 +166,10 @@ export function useThreadActionMenu(input: {
       canRename: onStartRename !== undefined,
       branch: thread.branch ?? null,
       projectFilter: null,
+      threadWindowAction: isThreadWindow ? "pop-back" : canOpenThreadWindows ? "open" : null,
       isPinned: thread.pinnedAt != null,
+      folderId: forkThreadStates.get(scopedThreadKey(threadRef))?.folderId ?? null,
+      folders: threadFolders.folders,
       isSettled: supports.settlement && thread.settledOverride === "settled",
       autoSettleEnabled: thread.autoSettleDisabledAt == null,
       isSnoozed: supports.snooze && effectiveSnoozed(thread, { now: now.toISOString() }),
@@ -152,6 +177,10 @@ export function useThreadActionMenu(input: {
       isRegeneratingTitle,
       isRunning: !threadRuntimeCanArchive(thread.runtime),
       hasCompletedRun: canMarkLatestRunUnread(thread.latestRun),
+      isFactoryTask: factory !== null,
+      isReviewTask: factory?.reviewKind !== undefined,
+      slackThreadLinked:
+        (forkThreadStates.get(scopedThreadKey(threadRef))?.slackThread ?? null) !== null,
       supports,
       snoozePresets,
       canShareWithGuest,
@@ -176,6 +205,21 @@ export function useThreadActionMenu(input: {
           m(msg("Thread action unavailable")),
           new Error(m(msg("This connection cannot change threads."))),
         );
+        return;
+      }
+      const moveToFolder = async (folderId: ThreadFolderId | null) => {
+        const result = await setThreadFolder(threadRef.environmentId, threadRef.threadId, folderId);
+        if (result._tag === "Failure" && !isAtomCommandInterrupted(result)) {
+          failureToast(
+            folderId === null
+              ? m(msg("Failed to remove from folder"))
+              : m(msg("Failed to move to folder")),
+            squashAtomCommandFailure(result),
+          );
+        }
+      };
+      if (action.startsWith("folder:set:")) {
+        await moveToFolder(ThreadFolderId.make(action.slice("folder:set:".length)));
         return;
       }
       if (action.startsWith("snooze:")) {
@@ -207,6 +251,12 @@ export function useThreadActionMenu(input: {
       switch (action) {
         case "find":
           onFind?.(threadRef);
+          return;
+        case "open-in-window":
+          openThreadInWindow(threadRef);
+          return;
+        case "pop-back":
+          popBackThreadWindow();
           return;
         case "project-settings": {
           const project = projects.find(
@@ -248,6 +298,24 @@ export function useThreadActionMenu(input: {
         case "unsnooze":
           await reportFailure(m(msg("Failed to wake thread")), () => unsnoozeThread(threadRef));
           return;
+        case "folder:new": {
+          const name = await requestFolderName({
+            title: m(msg("New folder")),
+            description: m(msg("Group threads in the sidebar under one heading.")),
+            confirmLabel: m(msg("Create")),
+            takenNames: threadFolders.folders.map((folder) => folder.name),
+          });
+          if (name === null) return;
+          const folderId = await threadFolders.createFolder(name);
+          if (folderId !== null) await moveToFolder(folderId);
+          return;
+        }
+        case "folder:clear":
+          await moveToFolder(null);
+          return;
+        case "slack-thread":
+          openSlackThreadDialog([threadRef]);
+          return;
         case "pin":
           await reportFailure(m(msg("Failed to pin thread")), () => pinThread(threadRef));
           return;
@@ -285,6 +353,23 @@ export function useThreadActionMenu(input: {
           return;
         case "continue-elsewhere":
           openThreadHandoffDialog(threadRef);
+        case "factory:add":
+          await addToFactory(thread);
+          return;
+        case "factory:remove":
+          if (factory !== null) await removeFromFactory(thread, factory);
+          return;
+        case "reviewing:add-pr-review":
+          await addToReviewing(thread, "pr-review");
+          return;
+        case "reviewing:add-deep-review":
+          await addToReviewing(thread, "deep-review");
+          return;
+        case "reviewing:add-quick-review":
+          await addToReviewing(thread, "quick-review");
+          return;
+        case "reviewing:remove":
+          await removeFromReviewing(thread);
           return;
         case "share-guest":
           openGuestShareDialog(threadRef);
@@ -332,6 +417,12 @@ export function useThreadActionMenu(input: {
           return;
         case "copy-thread-id":
           copyThreadIdToClipboard(thread.id, { threadId: thread.id });
+          return;
+        case "export-human":
+          await exportThread(thread, "human");
+          return;
+        case "export-agent":
+          await exportThread(thread, "agent");
           return;
         case "archive": {
           if (confirmThreadArchive) {

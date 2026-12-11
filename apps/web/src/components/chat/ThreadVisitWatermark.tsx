@@ -10,6 +10,7 @@ import { environmentCatalog } from "../../connection/catalog";
 import { useThreadHtmlPreviewTheme } from "../../hooks/useHtmlRenderTheme";
 import { getDocumentActivity, subscribeDocumentActivity } from "../../lib/documentActivity";
 import { useUiStateStore } from "../../uiStateStore";
+import { forkThreadStateAtom } from "../../state/fork";
 import { environmentThreadShells, threadEnvironment } from "../../state/threads";
 
 const isDocumentViewed = () => {
@@ -39,7 +40,14 @@ const wakeAwareVisitShell = Atom.family((key: string) => {
       );
       get.addFinalizer(() => clearTimeout(timer));
     }
-    return { ...shell, wokeAt };
+    // Fork: a factory task at a gate asks for attention from its stage change, which lives in
+    // the fork's row and moves no thread field. The visit stamps the later of the two.
+    const factoryUpdatedAt = get(forkThreadStateAtom(key))?.factory?.updatedAt ?? null;
+    const updatedAt =
+      factoryUpdatedAt !== null && Date.parse(factoryUpdatedAt) > Date.parse(shell.updatedAt)
+        ? factoryUpdatedAt
+        : shell.updatedAt;
+    return { ...shell, updatedAt, wokeAt };
   }).pipe(Atom.withLabel(`web-thread-visit-shell:${key}`));
 });
 

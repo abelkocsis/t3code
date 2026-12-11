@@ -37,6 +37,7 @@ import {
   loadPullRequestDetailPanel,
   loadThreadPullRequestsPanel,
 } from "./rightPanelSurfacePreload";
+import type { InstructionsPanelProps } from "../InstructionsPanel";
 
 const PreviewPanel = lazy(() =>
   import("../preview/PreviewPanel").then((module) => ({ default: module.PreviewPanel })),
@@ -49,6 +50,15 @@ const FilePreviewPanel = lazy(() => import("../files/FilePreviewPanel"));
 const PullRequestDetailPanel = lazy(() => trackRequiredChunkLoad(loadPullRequestDetailPanel));
 const IssueDetailPanel = lazy(() => trackRequiredChunkLoad(loadIssueDetailPanel));
 const ThreadPullRequestsPanel = lazy(() => trackRequiredChunkLoad(loadThreadPullRequestsPanel));
+const TodoPanel = lazy(() =>
+  import("../TodoPanel").then((module) => ({ default: module.TodoPanel })),
+);
+const StandupPanel = lazy(() =>
+  import("../StandupPanel").then((module) => ({ default: module.StandupPanel })),
+);
+const InstructionsPanel = lazy(() =>
+  import("../InstructionsPanel").then((module) => ({ default: module.InstructionsPanel })),
+);
 
 type RightPanelTerminalProps = Omit<
   PersistentThreadTerminalPanelProps,
@@ -99,6 +109,7 @@ export function RightPanelSurfaceContent(props: {
   readonly issuesSupported: boolean;
   readonly files: RightPanelFileProps;
   readonly sideChatParentPanel: SideChatParentPanel;
+  readonly instructions: Omit<InstructionsPanelProps, "environmentId">;
 }) {
   const { surface, threadRef, visible, onCloseSurface } = props;
   const gt = useGT();
@@ -275,6 +286,31 @@ export function RightPanelSurfaceContent(props: {
           visible={visible && props.activeSurfaceId === surface.id}
         />
       );
+    case "todo":
+      return (
+        <Suspense fallback={null}>
+          <TodoPanel environmentId={props.environmentId} />
+        </Suspense>
+      );
+    case "standup":
+      return (
+        <Suspense fallback={null}>
+          <StandupPanel environmentId={props.environmentId} />
+        </Suspense>
+      );
+    case "instructions": {
+      const { instanceId, workspaceRoot } = props.instructions;
+      return (
+        <Suspense fallback={null}>
+          {/* A new provider or checkout is a different pair of files, so the drafts reset. */}
+          <InstructionsPanel
+            key={`${props.environmentId}:${instanceId}:${workspaceRoot}`}
+            environmentId={props.environmentId}
+            {...props.instructions}
+          />
+        </Suspense>
+      );
+    }
     case "device":
       return (
         <Suspense fallback={null}>

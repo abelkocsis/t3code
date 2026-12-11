@@ -18,6 +18,7 @@ import { APP_DISPLAY_NAME, APP_VERSION } from "../branding";
 import { AppSidebarLayout } from "../components/AppSidebarLayout";
 import { CommandPalette } from "../components/CommandPalette";
 import { CustomSnoozeDialogHost, UseInAnotherAppDialogHost } from "../components/LazyRootDialogs";
+import { FolderNameDialogHost } from "../components/FolderNameDialog";
 import { AddProjectToMachineDialogHost } from "../components/AddProjectToMachineDialog";
 import { ThreadHandoffDialogHost } from "../components/chat/ThreadHandoffDialog";
 import { GuestShareDialogHost } from "../components/chat/GuestShareControls";
@@ -32,6 +33,8 @@ import { SshPasswordPromptDialog } from "../components/desktop/SshPasswordPrompt
 import { SnapShotCoordinator } from "../components/desktop/SnapShotCoordinator";
 import { DesktopAppActivationCoordinator } from "../components/desktop/DesktopAppActivationCoordinator";
 import { DesktopWebLinkCoordinator } from "../components/desktop/DesktopWebLinkCoordinator";
+import { OverlayModeCoordinator } from "../components/desktop/OverlayModeCoordinator";
+import { isThreadWindow } from "../threadWindows";
 import { RunningThreadKeepAlive } from "../components/desktop/RunningThreadKeepAlive";
 import { ReopenClosedViewShortcut } from "../components/ReopenClosedViewShortcut";
 import { ProjectCloneToastCoordinator } from "../components/ProjectCloneToastCoordinator";
@@ -191,7 +194,10 @@ function RootRouteBranch() {
 
   // Settings can reopen /welcome mid-session, so it mounts everything the app does except the
   // first-run gate and the event router, whose first navigation would leave the page.
-  const appHosts = (
+  // Notices, the dock badge, activation, and app-wide prompts run once, in
+  // the main window.
+  const mainWindow = !isThreadWindow;
+  const appHosts = mainWindow ? (
     <>
       {primaryEnvironmentAuthenticated || localEnvironmentDisabled ? (
         <>
@@ -200,6 +206,7 @@ function RootRouteBranch() {
         </>
       ) : null}
       {isElectron ? <RunningThreadKeepAlive /> : null}
+      {isElectron ? <OverlayModeCoordinator /> : null}
       <RelayClientInstallDialog />
       <ConnectOnboardingDialog />
       <SshPasswordPromptDialog />
@@ -211,14 +218,21 @@ function RootRouteBranch() {
       <GuestShareDialogHost />
       <ThreadHandoffDialogHost />
       <ThreadWorkspaceDialogHost />
+      <FolderNameDialogHost />
       <ProjectCloneToastCoordinator />
       <ConnectDeviceApprovalCoordinator />
       <AddProjectToMachineDialogHost />
       <UseInAnotherAppDialogHost />
       {import.meta.env.DEV && primaryEnvironmentAuthenticated ? <DevReplayHost /> : null}
     </>
-  );
-  const appShell = (
+  ) : null;
+  // A thread window shows one thread. The command palette stays in the main
+  // window, because its actions start threads and open other pages.
+  const appShell = isThreadWindow ? (
+    <AppSidebarLayout>
+      <Outlet />
+    </AppSidebarLayout>
+  ) : (
     <CommandPalette>
       {/* Setup starts with an empty workspace, so the Welcome page has no thread list. */}
       <AppSidebarLayout showSidebar={!isWelcome}>
@@ -229,7 +243,7 @@ function RootRouteBranch() {
 
   return (
     <>
-      <ChatGptWelcomeCoordinator />
+      {mainWindow ? <ChatGptWelcomeCoordinator /> : null}
       {isWelcome ? (
         <>
           {appHosts}

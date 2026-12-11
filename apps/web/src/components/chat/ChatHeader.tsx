@@ -16,7 +16,7 @@ import {
   squashAtomCommandFailure,
 } from "@t3tools/client-runtime/state/runtime";
 import { T, useGT, Var } from "gt-react";
-import { ChevronDownIcon } from "lucide-react";
+import { ChevronDownIcon, HashIcon } from "lucide-react";
 import {
   memo,
   useEffect,
@@ -26,11 +26,14 @@ import {
   type MouseEvent as ReactMouseEvent,
 } from "react";
 import { flushSync } from "react-dom";
+import { isElectron } from "../../env";
+import { canOpenThreadWindows } from "~/threadWindows";
 import { isTrailingDoubleClick } from "../Sidebar.logic";
 import { Badge } from "../ui/badge";
 import { MiddleTruncate } from "../ui/middle-truncate";
 import { toastManager } from "../ui/toast";
 import { useThreadActionMenu } from "~/hooks/useThreadActionMenu";
+import { useForkThreadState } from "~/state/fork";
 import { readLocalApi } from "~/localApi";
 import { useProjects } from "../../state/entities";
 import { threadEnvironment } from "../../state/threads";
@@ -104,6 +107,7 @@ export const ChatHeader = memo(function ChatHeader({
   const breadcrumbContainerRef = useRef<HTMLDivElement>(null);
   const [collapseParentTitle, setCollapseParentTitle] = useState(false);
   const activeThreadRef = scopeThreadRef(activeThreadEnvironmentId, activeThreadId);
+  const slackThread = useForkThreadState(isServerThread ? activeThreadRef : null)?.slackThread;
   const canOperateThread = useEnvironmentScope(
     activeThreadEnvironmentId,
     AuthOrchestrationOperateScope,
@@ -274,7 +278,19 @@ export const ChatHeader = memo(function ChatHeader({
       ref={breadcrumbContainerRef}
       className={cn(
         "flex min-w-0 flex-1 items-center gap-2 sm:gap-3",
-        rightPanelOpen ? "pr-10" : "pr-24",
+        // The fixed panel toggles sit over this row. The to-do list and daily
+        // summary toggles are always there; desktop adds the step away toggle,
+        // and a thread in the main window adds the open in new window
+        // control: one more 32px toggle and its 4px gap each.
+        rightPanelOpen
+          ? isElectron
+            ? "pr-36"
+            : "pr-28"
+          : isElectron
+            ? canOpenThreadWindows && isServerThread
+              ? "pr-59"
+              : "pr-50"
+            : "pr-42",
       )}
       onContextMenu={handleHeaderContextMenu}
     >
@@ -423,6 +439,23 @@ export const ChatHeader = memo(function ChatHeader({
               <T>
                 From <Var>{activeThreadLinkOrigin}</Var>
               </T>
+            </SharedTooltipTrigger>
+          ) : null}
+          {slackThread && renamingTitle === null ? (
+            <SharedTooltipTrigger
+              render={
+                <a
+                  href={slackThread.url}
+                  target="_blank"
+                  rel="noreferrer"
+                  aria-label={gt("Open the linked Slack thread")}
+                  className="inline-flex shrink-0 items-center rounded-sm text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+                />
+              }
+              label={gt("Linked Slack thread")}
+              side="top"
+            >
+              <HashIcon aria-hidden className="size-3.5" />
             </SharedTooltipTrigger>
           ) : null}
         </WorkspaceBreadcrumbItem>

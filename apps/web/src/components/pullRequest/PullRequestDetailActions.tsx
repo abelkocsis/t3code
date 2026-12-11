@@ -1,5 +1,6 @@
 import type {
   EnvironmentId,
+  PullRequestChecksState,
   PullRequestAction,
   PullRequestMergeMethod,
   PullRequestUpdateMethod,
@@ -212,6 +213,8 @@ export function PullRequestPrimaryAction({
   pendingAction,
   perform,
   resolveConflicts,
+  checksState = null,
+  prominent = false,
 }: {
   pullRequestKey: string;
   primaryAction: ReturnType<typeof resolvePullRequestPrimaryControl> | null;
@@ -225,9 +228,23 @@ export function PullRequestPrimaryAction({
   pendingAction: PullRequestAction | null;
   perform: PerformPullRequestAction;
   resolveConflicts: ReactNode;
+  checksState?: PullRequestChecksState | null;
+  prominent?: boolean;
 }) {
   const gt = useGT();
   const inlineConfirm = useInlineActionConfirm(pullRequestKey);
+  const mergeWarning =
+    checksState === "failing"
+      ? gt("CI failed. Merge only if you accept the failed checks.")
+      : checksState === "pending"
+        ? gt("CI is still running. Merge before checks finish?")
+        : null;
+  const confirmMergeLabel =
+    checksState === "failing"
+      ? gt("Merge despite failed CI?")
+      : checksState === "pending"
+        ? gt("Merge before CI finishes?")
+        : gt("Confirm merge?");
   const actionPending = pendingAction !== null;
   return (
     <>
@@ -338,11 +355,21 @@ export function PullRequestPrimaryAction({
           render={
             <span className="inline-flex shrink-0">
               <Button
-                size="xs"
-                variant="default"
+                size={prominent ? "sm" : "xs"}
+                variant={
+                  prominent
+                    ? "success"
+                    : checksState === "passing"
+                      ? "success"
+                      : checksState === "pending"
+                        ? "warning"
+                        : checksState === "failing"
+                          ? "caution"
+                          : "outline"
+                }
                 disabled={actionPending}
                 aria-disabled={mergeBlockedReason !== null || undefined}
-                aria-description={mergeBlockedReason ?? undefined}
+                aria-description={mergeBlockedReason ?? mergeWarning ?? undefined}
                 {...(mergeBlockedReason === null
                   ? inlineConfirm.props("merge", () => void perform("merge", selectedMergeMethod))
                   : {})}
@@ -350,7 +377,7 @@ export function PullRequestPrimaryAction({
                   pendingAction === "merge"
                     ? gt`Merging...`
                     : inlineConfirm.isArmed("merge")
-                      ? gt`Confirm merge?`
+                      ? confirmMergeLabel
                       : selectedMergeMethodLabel
                 }
               >
@@ -368,7 +395,7 @@ export function PullRequestPrimaryAction({
                       {pendingAction === "merge"
                         ? gt`Merging...`
                         : inlineConfirm.isArmed("merge")
-                          ? gt`Confirm merge?`
+                          ? confirmMergeLabel
                           : selectedMergeMethodLabel}
                     </span>
                   </span>
@@ -378,10 +405,11 @@ export function PullRequestPrimaryAction({
           }
           label={
             mergeBlockedReason ??
+            mergeWarning ??
             (pendingAction === "merge"
               ? gt`Merging...`
               : inlineConfirm.isArmed("merge")
-                ? gt`Confirm merge?`
+                ? confirmMergeLabel
                 : selectedMergeMethodLabel)
           }
         />

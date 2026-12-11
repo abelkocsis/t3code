@@ -30,6 +30,7 @@ import { formatUpcomingTimestamp } from "../../timestampFormat";
 import { Button } from "../ui/button";
 import { Tooltip, TooltipPopup, TooltipTrigger } from "../ui/tooltip";
 import { UsageAccessDialog } from "../usage/UsageAccessDialog";
+import { useLimitPaceOptions } from "../usage/UsageLimits";
 import { formatContextWindowCompactionMessage } from "./compaction.logic";
 import { ThreadDetailsSection } from "./ThreadDetailsSection";
 import {
@@ -72,7 +73,15 @@ export function ThreadDetailsUsage({
   const gt = useGT();
   const nowMinute = useNowMinute();
   const now = Date.parse(`${nowMinute}:00Z`);
-  const resolved = resolveThreadDetailsLimits(providerInstanceId, model, providers, sources, now);
+  const paceOptions = useLimitPaceOptions();
+  const resolved = resolveThreadDetailsLimits(
+    providerInstanceId,
+    model,
+    providers,
+    sources,
+    now,
+    paceOptions,
+  );
   const quotas = resolveThreadHttpQuotas(providerInstanceId, sources);
   if (!resolved && quotas.length === 0) return null;
 
@@ -254,9 +263,17 @@ function LimitRow({
   const gt = useGT();
   const m = useMessages();
   const timestampFormat = usePrimarySettings((settings) => settings.timestampFormat);
+  const fillUsed = usePrimarySettings((settings) => settings.usageBarsFillUsed);
+  const paceOptions = useLimitPaceOptions();
   const left = remainingPercent(window);
-  const pace = paceOf(window, now);
-  const timeLeft = paceRemainingPercent(window, now);
+  const pace = paceOf(window, now, paceOptions);
+  const timeLeft = paceRemainingPercent(window, now, paceOptions);
+  // Filling with the quota spent, the even-spending mark moves with the time elapsed instead.
+  const filled = fillUsed ? 100 - left : left;
+  const mark = timeLeft === null ? null : fillUsed ? 100 - timeLeft : timeLeft;
+  const reading = fillUsed
+    ? gt("{used}% used", { used: filled })
+    : gt("{left}% left", { left: filled });
   const resetsAt = window.resetsAt ? Date.parse(window.resetsAt) : Number.NaN;
   const details = [
     accountLabel || null,
@@ -270,21 +287,24 @@ function LimitRow({
   return (
     <UsageRow
       label={window.label}
-      fill={left}
+      fill={filled}
       tone={limitTone(left)}
-      tick={timeLeft}
-      value={`${left}%`}
-      ariaValue={gt`${{ left }}% left`}
-      description={details}
+      tick={mark}
+      value={`${filled}%`}
+      ariaValue={reading}
       opensUsage
       tooltip={
         <>
           <span className="text-foreground">
-            {gt`${{ label: window.label }}: ${{ left }}% left`}
+            {gt("{label}: {reading}", { label: window.label, reading })}
           </span>
-          {details.map((detail) => (
-            <span key={detail} className="text-muted-foreground">
-              {detail}
+          {accountLabel ? <span className="text-muted-foreground">{accountLabel}</span> : null}
+          {pace && mark !== null ? (
+            <span className="text-muted-foreground">
+              {m(PACE_LABEL[pace])} ·{" "}
+              {fillUsed
+                ? gt("{mark}% of the window elapsed", { mark })
+                : gt("{mark}% of the window left", { mark })}
             </span>
           ))}
         </>

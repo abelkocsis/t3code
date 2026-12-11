@@ -33,7 +33,9 @@ import {
   type PullRequestDetailView,
   type PullRequestMergeability,
   type PullRequestReaction,
+  type PullRequestReviewDecision,
   type PullRequestMergeMethod,
+  type PullRequestMergeState,
   type PullRequestRef,
   type RepositoryIdentity,
   type PullRequestConversationThread,
@@ -93,6 +95,7 @@ type PullRequestPrimaryControl =
   | "resolve"
   | "ready"
   | "merge"
+  | "blocked"
   | "enable-auto-merge"
   | "auto-merge-armed"
   | "merged"
@@ -103,28 +106,52 @@ export function resolvePullRequestPrimaryControl(input: {
   readonly state: PullRequestState;
   readonly isDraft: boolean;
   readonly mergeability: PullRequestMergeability;
-  readonly checksState: ContractPullRequestChecksState | null;
   readonly autoMergeEnabled: boolean | undefined;
   readonly hasMergeMethod: boolean;
   readonly canMerge: boolean;
   readonly canMarkReady: boolean;
-  readonly canEnableAutoMerge: boolean;
+  readonly blocked: boolean;
 }): PullRequestPrimaryControl {
   if (input.state === "merged") return "merged";
   if (input.state === "closed") return "closed";
   if (input.mergeability === "conflicting") return "resolve";
   if (input.isDraft) return input.canMarkReady ? "ready" : null;
   if (input.autoMergeEnabled) return "auto-merge-armed";
+  if (input.blocked) return "blocked";
   if (!input.hasMergeMethod) return null;
-  if (
-    input.autoMergeEnabled === false &&
-    input.checksState !== null &&
-    input.checksState !== "passing" &&
-    input.canEnableAutoMerge
-  ) {
-    return "enable-auto-merge";
-  }
   return input.canMerge ? "merge" : null;
+}
+
+/** Why the host will not merge an open change request yet, most pressing first. */
+export type PullRequestMergeBlocker =
+  | "changes-requested"
+  | "review-required"
+  | "checks-failing"
+  | "checks-running"
+  | "behind"
+  | "branch-rules";
+
+/**
+ * Drafts and conflicts have their own header controls. Only a host that reports its merge state
+ * can say a merge is blocked; elsewhere the list stays empty and the host refuses if it must.
+ * Under a block, the review decision and the checks narrow down the rule; an unexplained block
+ * is still a block.
+ */
+export function resolvePullRequestMergeBlockers(input: {
+  readonly state: PullRequestState;
+  readonly mergeState: PullRequestMergeState | undefined;
+  readonly reviewDecision: PullRequestReviewDecision | null | undefined;
+  readonly checksState: ContractPullRequestChecksState | null;
+}): ReadonlyArray<PullRequestMergeBlocker> {
+  if (input.state !== "open") return [];
+  if (input.mergeState === "behind") return ["behind"];
+  if (input.mergeState !== "blocked") return [];
+  const blockers: PullRequestMergeBlocker[] = [];
+  if (input.reviewDecision === "changes-requested") blockers.push("changes-requested");
+  if (input.reviewDecision === "review-required") blockers.push("review-required");
+  if (input.checksState === "failing") blockers.push("checks-failing");
+  if (input.checksState === "pending") blockers.push("checks-running");
+  return blockers.length > 0 ? blockers : ["branch-rules"];
 }
 
 export function pullRequestCheckoutCommand(

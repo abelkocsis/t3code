@@ -36,6 +36,35 @@ function recordEffect(action: string) {
 }
 
 vi.mock("../components/customSnoozeDialogStore", () => ({ requestCustomSnooze: vi.fn() }));
+vi.mock("../components/slack/SlackThreadDialog", () => ({ openSlackThreadDialog: vi.fn() }));
+vi.mock("./useExportThread", () => ({ useExportThread: () => vi.fn() }));
+vi.mock("../components/factory/useFactoryMembership", () => ({
+  useFactoryMembership: () => ({ addToFactory: vi.fn(), removeFromFactory: vi.fn() }),
+}));
+vi.mock("../components/reviewing/useReviewingMembership", () => ({
+  useReviewingMembership: () => ({ addToReviewing: vi.fn(), removeFromReviewing: vi.fn() }),
+}));
+vi.mock("../state/fork", () => ({
+  useForkThreadStates: () => new Map(),
+  useSetThreadFolder: () => vi.fn(),
+}));
+vi.mock("../components/FolderNameDialog", () => ({ requestFolderName: vi.fn() }));
+vi.mock("./useThreadFolders", () => ({
+  useThreadFolders: () => ({
+    folders: [],
+    supported: true,
+    createFolder: vi.fn(),
+    renameFolder: vi.fn(),
+    moveFolder: vi.fn(),
+    deleteFolder: vi.fn(),
+  }),
+}));
+vi.mock("../lib/threadWindowActions", () => ({ openThreadInWindow: vi.fn() }));
+vi.mock("../threadWindows", () => ({
+  canOpenThreadWindows: false,
+  isThreadWindow: false,
+  popBackThreadWindow: vi.fn(),
+}));
 vi.mock("react", () => ({
   useCallback: (callback: unknown) => callback,
   useMemo: (factory: () => unknown) => factory(),
@@ -51,6 +80,8 @@ vi.mock("../state/session", () => ({
 vi.mock("../state/entities", () => ({
   readEnvironmentServerConfigLoaded: () => true,
   readEnvironmentSupportsAutoSettleOptOut: () => true,
+  readEnvironmentSupportsSlackThreads: () => false,
+  readEnvironmentSupportsThreadFolders: () => true,
   readThreadShell: () => ({
     id: "thread",
     environmentId: "secondary",

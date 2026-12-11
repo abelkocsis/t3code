@@ -18,6 +18,7 @@ import {
   linkedThreadSurface,
   type LinkedThreadSurface,
 } from "./linkedThreadSurface";
+import { windowStateStorage } from "./threadWindows";
 import type { ThreadPanelPresentation } from "./rightPanelLayout";
 import type { ChatFileAttachment } from "./types";
 
@@ -34,6 +35,9 @@ const RIGHT_PANEL_KINDS = [
   "thread",
   "linked-thread",
   "workflow-run",
+  "todo",
+  "standup",
+  "instructions",
 ] as const;
 export type RightPanelKind = (typeof RIGHT_PANEL_KINDS)[number];
 
@@ -122,7 +126,12 @@ export type RightPanelSurface =
       environmentId: string;
       runId: string;
       title: string;
-    };
+    }
+  /** Environment-wide panels: the same list and summary on every thread of a server. */
+  | { id: "todo"; kind: "todo" }
+  | { id: "standup"; kind: "standup" }
+  /** The thread provider's instructions file, in the checkout or in the provider's home. */
+  | { id: "instructions"; kind: "instructions" };
 
 export type ThreadSurface = { id: `thread:${string}`; kind: "thread"; threadId: ThreadId };
 
@@ -352,6 +361,12 @@ const singletonSurface = (
       return { id: "pull-requests", kind };
     case "device":
       return { id: "device", kind };
+    case "todo":
+      return { id: "todo", kind };
+    case "standup":
+      return { id: "standup", kind };
+    case "instructions":
+      return { id: "instructions", kind };
   }
 };
 
@@ -1658,7 +1673,9 @@ export const useRightPanelStore = create<RightPanelStoreState>()(
       name: RIGHT_PANEL_STORAGE_KEY,
       version: RIGHT_PANEL_STORAGE_VERSION,
       storage: createJSONStorage(() =>
-        resolveStorage(typeof window !== "undefined" ? window.localStorage : undefined),
+        windowStateStorage(
+          resolveStorage(typeof window !== "undefined" ? window.localStorage : undefined),
+        ),
       ),
       partialize: (state) => ({
         byThreadKey: Object.fromEntries(

@@ -83,6 +83,7 @@ import {
 } from "./pullRequestListOptions";
 import { PullRequestsColumn } from "./PullRequestsColumn";
 import { PullRequestListGroups } from "./PullRequestListGroups";
+import { useReviewPicks } from "../reviewing/reviewPicks";
 import { pullRequestPanelReference } from "./usePullRequestDetail";
 import { usePullRequestIntentPrefetch } from "./usePullRequestIntentPrefetch";
 import {
@@ -1305,6 +1306,7 @@ export function PullRequestsPage() {
     (!querySettled || (showingCarried && listQuery.isPending));
   const listBody = (
     <>
+      <ReviewPicksBar />
       {!capabilityKnown ? (
         <PullRequestListGhost rows={7} caption={gt`Loading pull requests…`} />
       ) : !pullRequestsSupported ? (
@@ -1791,4 +1793,34 @@ function PullRequestFiltersMenuInSidebarOrder(
   const sidebarProjectGroups = useSidebarProjectGroups();
   const projects = sortProjectsByGroupOrder(props.projects, sidebarProjectGroups);
   return <PullRequestFiltersMenu {...props} projects={projects} />;
+}
+
+/** The pull requests picked for review, and the way to the Reviewing page with them. */
+function ReviewPicksBar() {
+  const gt = useGT();
+  const navigate = useNavigate();
+  const urls = useReviewPicks((state) => state.urls);
+  const clear = useReviewPicks((state) => state.clear);
+  if (urls.length === 0) return null;
+  // The picks stay in the store; the Reviewing form takes them when it mounts.
+  return (
+    <div className="flex items-center justify-between gap-3 rounded-lg border border-border/60 bg-accent/40 px-3 py-2 text-xs">
+      <span>
+        {gt(
+          "{count, plural, one {# pull request picked for review} other {# pull requests picked for review}}",
+          {
+            count: urls.length,
+          },
+        )}
+      </span>
+      <span className="flex items-center gap-1">
+        <Button size="xs" variant="ghost" onClick={clear}>
+          <T>Clear</T>
+        </Button>
+        <Button size="xs" onClick={() => void navigate({ to: "/reviewing" })}>
+          <T>Review</T>
+        </Button>
+      </span>
+    </div>
+  );
 }

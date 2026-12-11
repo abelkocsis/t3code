@@ -1,12 +1,20 @@
-import { ArrowLeftIcon, ArrowRightIcon, ChartNoAxesColumnIcon, SettingsIcon } from "lucide-react";
+import {
+  ArrowLeftIcon,
+  ArrowRightIcon,
+  ChartNoAxesColumnIcon,
+  EyeIcon,
+  FactoryIcon,
+  SettingsIcon,
+} from "lucide-react";
 import type { ReactNode } from "react";
 import { T, useGT } from "gt-react";
 import { memo } from "react";
 import { Link, useLocation, useNavigate } from "@tanstack/react-router";
 
 import { useAtomValue } from "@effect/atom-react";
-import { useEnvironmentIdentificationMode } from "../../hooks/useSettings";
+import { useEnvironmentIdentificationMode, usePrimarySettings } from "../../hooks/useSettings";
 import { useHiddenNavigationEntries } from "../../hooks/useHiddenNavigationEntries";
+import { useUpstreamRelease } from "../../hooks/useUpstreamRelease";
 import { shortcutLabelForCommand } from "../../keybindings";
 import {
   navigateHistory,
@@ -15,7 +23,10 @@ import {
 } from "../../navigationHistory";
 import { primaryServerKeybindingsAtom } from "../../state/server";
 import { cn } from "../../lib/utils";
+import { useThreadShells } from "../../state/entities";
 import { useIssuesSupported, usePullRequestsSupported } from "../../state/environments";
+import { useForkThreadStates } from "../../state/fork";
+import { collectFactoryTasks, countFactoryTasksWaiting } from "../factory/factory.logic";
 import { T3Wordmark } from "../T3Wordmark";
 import {
   resolveEnvironmentIdentificationPillLabel,
@@ -36,7 +47,11 @@ import {
 import { readPullRequestListPreferences } from "../pullRequest/pullRequestListPreferences";
 import { readIssueListPreferences } from "../issue/issueListPreferences";
 import { IssueGlyph } from "../issue/issuePresentation";
-import { isSidebarUtilityPage, useNavigateToMainApp } from "./mainAppLocation";
+import {
+  isSidebarUtilityPage,
+  useHasMainAppLocation,
+  useNavigateToMainApp,
+} from "./mainAppLocation";
 import { SidebarThreadUndoNotice } from "./SidebarThreadUndoNotice";
 import { SidebarHostPressureWarning } from "./SidebarHostPressureWarning";
 import { SidebarProviderUpdatePill } from "./SidebarProviderUpdatePill";
@@ -207,22 +222,88 @@ function SidebarUtilityItem({
   icon,
   label,
   onClick,
+  badge = false,
+  badgeLabel,
 }: {
   icon: ReactNode;
   label: string;
   onClick: () => void;
+  /** A dot on the icon, for something waiting behind this entry. */
+  badge?: boolean;
+  badgeLabel?: string;
 }) {
   return (
     <SidebarMenuItem className="shrink-0">
       <SharedTooltipTrigger
         render={
-          <SidebarMenuButton aria-label={label} onClick={onClick} size="icon">
+          <SidebarMenuButton
+            aria-label={badge && badgeLabel ? `${label}. ${badgeLabel}` : label}
+            onClick={onClick}
+            size="icon"
+            className="relative"
+          >
+            {badge ? (
+              <span
+                aria-hidden
+                className="absolute end-1.5 top-1.5 size-1.5 rounded-full bg-warning"
+              />
+            ) : null}
             {icon}
           </SidebarMenuButton>
         }
-        label={label}
+        label={badge && badgeLabel ? badgeLabel : label}
       />
     </SidebarMenuItem>
+  );
+}
+
+// Its own component so thread updates re-render this icon only, not the whole footer menu.
+function SidebarFactoryItem({ onClick }: { onClick: () => void }) {
+  const gt = useGT();
+  const threads = useThreadShells();
+  const states = useForkThreadStates();
+  const waiting = countFactoryTasksWaiting(collectFactoryTasks(threads, states));
+  return (
+    <SidebarUtilityItem
+      icon={<FactoryIcon />}
+      label={gt("Factory")}
+      onClick={onClick}
+      badge={waiting > 0}
+      {...(waiting > 0
+        ? {
+            badgeLabel:
+              waiting === 1
+                ? gt("Factory. 1 task waits on you")
+                : gt("Factory. {count} tasks wait on you", { count: waiting }),
+          }
+        : {})}
+    />
+  );
+}
+
+// Its own component for the same reason as the Factory item.
+function SidebarReviewingItem({ onClick }: { onClick: () => void }) {
+  const gt = useGT();
+  const threads = useThreadShells();
+  const states = useForkThreadStates();
+  const waiting = countFactoryTasksWaiting(
+    collectFactoryTasks(threads, states, undefined, "reviewing"),
+  );
+  return (
+    <SidebarUtilityItem
+      icon={<EyeIcon />}
+      label={gt("Reviewing")}
+      onClick={onClick}
+      badge={waiting > 0}
+      {...(waiting > 0
+        ? {
+            badgeLabel:
+              waiting === 1
+                ? gt("Reviewing. 1 review waits on you")
+                : gt("Reviewing. {count} reviews wait on you", { count: waiting }),
+          }
+        : {})}
+    />
   );
 }
 
@@ -234,9 +315,12 @@ const SidebarUtilityMenu = memo(function SidebarUtilityMenu() {
   const isOnUtilityPage = useLocation({
     select: (location) => isSidebarUtilityPage(location.pathname),
   });
+  const hasMainAppLocation = useHasMainAppLocation();
   const pullRequestsSupported = usePullRequestsSupported();
   const issuesSupported = useIssuesSupported();
   const [hiddenEntries] = useHiddenNavigationEntries();
+  const upstreamRelease = useUpstreamRelease();
+  const footerItems = usePrimarySettings((settings) => settings.sidebarFooterItems);
   const closeMobileSidebar = () => {
     if (isMobile) {
       setOpenMobile(false);
@@ -265,6 +349,15 @@ const SidebarUtilityMenu = memo(function SidebarUtilityMenu() {
     void navigate({ to: "/usage" });
   };
 
+  const handleFactoryClick = () => {
+    closeMobileSidebar();
+    void navigate({ to: "/factory" });
+  };
+  const handleReviewingClick = () => {
+    closeMobileSidebar();
+    void navigate({ to: "/reviewing" });
+  };
+
   const handleBackClick = () => {
     closeMobileSidebar();
     void navigateToMainApp();
@@ -272,7 +365,7 @@ const SidebarUtilityMenu = memo(function SidebarUtilityMenu() {
 
   return (
     <SidebarMenu className="flex-row items-center">
-      {isOnUtilityPage ? (
+      {isOnUtilityPage && hasMainAppLocation ? (
         <SidebarMenuItem className="min-w-0 flex-1">
           <SidebarMenuButton onClick={handleBackClick}>
             <ArrowLeftIcon />
@@ -287,22 +380,32 @@ const SidebarUtilityMenu = memo(function SidebarUtilityMenu() {
             icon={<SettingsIcon />}
             label={gt`Settings`}
             onClick={handleSettingsClick}
+            badge={upstreamRelease?.isBehind === true}
+            {...(upstreamRelease?.isBehind === true
+              ? {
+                  badgeLabel: gt("Settings. Upstream {tag} is out", {
+                    tag: upstreamRelease.latest.tag,
+                  }),
+                }
+              : {})}
           />
-          {pullRequestsSupported && !hiddenEntries.includes("pullRequests") ? (
+          {pullRequestsSupported && footerItems.pullRequests && !hiddenEntries.includes("pullRequests") ? (
             <SidebarUtilityItem
               icon={<PullRequestGlyph.pullRequest />}
               label={gt`Pull requests`}
               onClick={handlePullRequestsClick}
             />
           ) : null}
-          {issuesSupported && !hiddenEntries.includes("issues") ? (
+          {footerItems.reviewing ? <SidebarReviewingItem onClick={handleReviewingClick} /> : null}
+          {issuesSupported && footerItems.issues && !hiddenEntries.includes("issues") ? (
             <SidebarUtilityItem
               icon={<IssueGlyph.issue />}
               label={gt({ context: "sidebar link to the list of issues" })`Issues`}
               onClick={handleIssuesClick}
             />
           ) : null}
-          {!hiddenEntries.includes("usage") ? (
+          {footerItems.factory ? <SidebarFactoryItem onClick={handleFactoryClick} /> : null}
+          {footerItems.usage && !hiddenEntries.includes("usage") ? (
             <SidebarUtilityItem
               icon={<ChartNoAxesColumnIcon />}
               label={gt`Usage`}

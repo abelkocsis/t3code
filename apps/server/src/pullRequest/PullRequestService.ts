@@ -2131,6 +2131,13 @@ export const make = Effect.gen(function* () {
     ...(changeRequest.rebaseRequired === undefined
       ? {}
       : { rebaseRequired: changeRequest.rebaseRequired }),
+    ...(changeRequest.mergeState === undefined ? {} : { mergeState: changeRequest.mergeState }),
+    ...(changeRequest.lastReviewer === undefined
+      ? {}
+      : { lastReviewer: changeRequest.lastReviewer }),
+    ...(changeRequest.unresolvedReviewThreads === undefined
+      ? {}
+      : { unresolvedReviewThreads: changeRequest.unresolvedReviewThreads }),
     ...(changeRequest.stack === undefined ? {} : { stack: changeRequest.stack }),
     ...(changeRequest.headSha?.trim() ? { headSha: changeRequest.headSha.trim() } : {}),
     ...(changeRequest.autoMergeEnabled === undefined
@@ -2257,6 +2264,12 @@ export const make = Effect.gen(function* () {
             mergeCapabilities: changeRequest.mergeCapabilities,
             viewerPermissions: changeRequest.viewerPermissions,
             ...(viewer === null || viewer.trim().length === 0 ? {} : { viewer }),
+            ...(changeRequest.reviewDecision === undefined
+              ? {}
+              : { reviewDecision: changeRequest.reviewDecision }),
+            ...(changeRequest.mergeState === undefined
+              ? {}
+              : { mergeState: changeRequest.mergeState }),
             ...(changeRequest.baseComparison === undefined
               ? {}
               : { baseComparison: changeRequest.baseComparison }),

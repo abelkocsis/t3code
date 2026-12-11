@@ -71,6 +71,22 @@ Without a supported hosting integration, the link is saved but its status cannot
   - Watched threads stay in the **Working** section while checks run (or until merge/close if the agent is waiting to act) and never auto-settle.
   - Watching stops automatically on merge/close, Stop, settle/archive, 10 comment-only wakes in a row, or 8 consecutive read failures. Subagents cannot watch PRs—the parent thread watches instead.
 
+## Slack threads
+
+Review requests often live in one Slack thread: a message lists the pull requests and reviewers
+answer under it. Link a thread to that Slack thread with **Link Slack thread** in the thread's
+title menu, in a sidebar row's menu (a selection links several at once), or from the **Linked
+pull requests** panel. Paste the message link Slack gives you with **Copy link**; a link to a
+reply points at the reply's parent thread. A hash sign beside the thread title opens the Slack
+thread; the same menu changes or removes the link.
+
+Agents in a linked thread are told about the Slack thread on every turn, so "check Slack" means
+that thread. They read it with their own Slack tools and do not post there unless you ask.
+
+Posting a review request into the Slack thread goes through the Slack connection of a Claude
+provider on the server, as that account's Slack user. T3 Code holds no Slack credentials of its
+own, so the provider must be signed in and its Slack connector must be able to post.
+
 ## GitHub stacks
 
 The Pull requests page displays stack layer positions and navigation:

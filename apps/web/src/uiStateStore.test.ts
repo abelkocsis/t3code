@@ -2,6 +2,8 @@ import { ThreadId } from "@t3tools/contracts";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 import {
+  dismissOverlayThread,
+  legacyProjectCwdPreferenceKey,
   markThreadUnread,
   markThreadVisited,
   parsePersistedState,
@@ -9,6 +11,9 @@ import {
   type PersistedUiState,
   persistState,
   reorderProjects,
+  resolveProjectExpanded,
+  restoreOverlayDismissals,
+  setProjectExpanded,
   type UiState,
 } from "./uiStateStore";
 
@@ -18,13 +23,41 @@ function makeUiState(overrides: Partial<UiState> = {}): UiState {
     projectOrder: [],
     sidebarProjectScopeKeys: [],
     threadLastVisitedAtById: {},
+    overlayDismissedAtById: {},
     defaultAdvertisedEndpointKey: null,
     pullRequestMergeMethod: "merge",
+    factoryTaskOrder: [],
+    reviewTaskOrder: [],
     ...overrides,
   };
 }
 
 describe("uiStateStore pure functions", () => {
+  it("hides a thread from the overlay without touching its unread mark", () => {
+    const threadId = ThreadId.make("thread-1");
+    const initialState = makeUiState();
+
+    const next = dismissOverlayThread(initialState, threadId, "2026-02-25T12:30:00.000Z");
+
+    expect(next.overlayDismissedAtById[threadId]).toBe("2026-02-25T12:30:00.000Z");
+    expect(next.threadLastVisitedAtById).toEqual({});
+  });
+
+  it("keeps the newest dismissal, so an older stamp cannot raise the row again", () => {
+    const threadId = ThreadId.make("thread-1");
+    const newer = dismissOverlayThread(makeUiState(), threadId, "2026-02-25T12:30:00.000Z");
+
+    expect(dismissOverlayThread(newer, threadId, "2026-02-25T12:00:00.000Z")).toBe(newer);
+  });
+
+  it("brings every hidden thread back at once", () => {
+    const threadId = ThreadId.make("thread-1");
+    const dismissed = dismissOverlayThread(makeUiState(), threadId, "2026-02-25T12:30:00.000Z");
+
+    expect(restoreOverlayDismissals(dismissed).overlayDismissedAtById).toEqual({});
+    expect(restoreOverlayDismissals(makeUiState())).toEqual(makeUiState());
+  });
+
   it("stores server timestamps without moving visit state backwards", () => {
     const threadId = ThreadId.make("thread-1");
     const initialState = makeUiState();
@@ -85,9 +118,12 @@ describe("parsePersistedState", () => {
       threadLastVisitedAtById: {
         "environment:thread-1": "2026-02-25T12:35:00.000Z",
       },
+      overlayDismissedAtById: {},
       defaultAdvertisedEndpointKey: "desktop-core:lan:http",
       sidebarProjectScopeKeys: [],
       pullRequestMergeMethod: "merge",
+      factoryTaskOrder: [],
+      reviewTaskOrder: [],
     });
   });
 });
@@ -150,10 +186,13 @@ describe("uiStateStore persistence", () => {
       threadLastVisitedAtById: {
         "environment:thread-1": "2026-02-25T12:35:00.000Z",
       },
+      overlayDismissedAtById: {},
       defaultAdvertisedEndpointKey: "desktop-core:lan:http",
       sidebarProjectScopeKeys: [],
       sidebarProjectScopeKey: null,
       pullRequestMergeMethod: "merge",
+      factoryTaskOrder: [],
+      reviewTaskOrder: [],
     });
     expect(parsePersistedState(persisted)).toEqual({
       ...state,

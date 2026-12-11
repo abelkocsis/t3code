@@ -1,19 +1,7 @@
 import type { EnvironmentServerConfig } from "@t3tools/client-runtime/connection";
 import { scopeThreadRef, scopedThreadKey } from "@t3tools/client-runtime/environment";
-import {
-  resolveThreadConnectionStatus,
-  resolveThreadWorkingStartedAt,
-} from "@t3tools/client-runtime/state/models";
+import { resolveThreadWorkingStartedAt } from "@t3tools/client-runtime/state/models";
 import { isShownUnderParent } from "@t3tools/client-runtime/state/threads";
-import {
-  filterVisibleThreadListThreads,
-  type ThreadListSection,
-} from "@t3tools/client-runtime/state/thread-list";
-import {
-  hasUnseenCompletion,
-  resolveThreadListStatus,
-  type ThreadListStatusInput,
-} from "@t3tools/client-runtime/state/thread-status";
 import { backgroundWorkHoldsCompletion } from "@t3tools/shared/orchestrationV2PendingBackgroundWork";
 import { threadPullRequestSearchTerms } from "@t3tools/shared/threadPullRequests";
 import * as React from "react";
@@ -25,10 +13,17 @@ import {
 } from "@t3tools/client-runtime/state/runtime";
 import { defaultAnimateLayoutChanges, type AnimateLayoutChanges } from "@dnd-kit/sortable";
 import {
+  threadSearchMatchKey,
+  threadSearchSubject,
+  type ThreadSearchShell,
+} from "@t3tools/client-runtime/state/thread-search";
+import { foldSearchQuery, rankSearchItems, scoreThreadSearch } from "@t3tools/shared/paletteSearch";
+import {
   type ContextMenuItem,
   type EnvironmentId,
   type ResolvedKeybindingsConfig,
   type ScopedThreadRef,
+  type ThreadId,
 } from "@t3tools/contracts";
 import type { SidebarProjectSortOrder, SidebarThreadSortOrder } from "@t3tools/contracts/settings";
 import type { AsyncResult } from "effect/reactivity";
@@ -38,7 +33,6 @@ import {
   type ThreadSnoozeShell,
 } from "@t3tools/client-runtime/state/thread-settled";
 import {
-  activeOrderKeyAt,
   getThreadSortTimestamp,
   planPinnedReorder,
   sortThreads,
@@ -60,7 +54,7 @@ import { isPreviewFocused } from "../lib/previewFocus";
 import { isModelPickerOpen, subscribeToModelPickerVisibility } from "../modelPickerVisibility";
 import { shortcutModifierStore } from "../shortcutModifierState";
 import { selectThreadTerminalUiState, useTerminalUiStateStore } from "../terminalUiStateStore";
-import { isRightPanelOpen, selectActiveRightPanel, useRightPanelStore } from "../rightPanelStore";
+import { selectActiveRightPanel, useRightPanelStore } from "../rightPanelStore";
 
 export function shouldNavigateAfterThreadPark(input: {
   readonly threadKey: string;
@@ -204,7 +198,38 @@ export const animateSidebarLayoutChanges: AnimateLayoutChanges = (args) =>
 
 // Snoozed rows cannot accept drops without a wake time. Working rows only drag out as chat context.
 
-export type SidebarSection = ThreadListSection;
+/**
+ * A folder is a section, like the shelves: it has a header, it holds rows,
+ * and a drop between its boundaries moves a thread into it. Modelling it
+ * this way keeps one set of drag rules for the whole list.
+ */
+export type SidebarFolderSection = `folder:${string}`;
+export type SidebarSection =
+  | "pinned"
+  | "active"
+  | "working"
+  | "snoozed"
+  | "settled"
+  | SidebarFolderSection;
+
+export function sidebarFolderSection(folderId: string): SidebarFolderSection {
+  return `folder:${folderId}`;
+}
+
+export function folderIdOfSection(section: SidebarSection): string | null {
+  return section.startsWith("folder:") ? section.slice("folder:".length) : null;
+}
+
+export function resolveSidebarThreadSection(input: {
+  readonly snoozed: boolean;
+  readonly settled: boolean;
+  readonly pinned: boolean;
+}): SidebarSection {
+  if (input.snoozed) return "snoozed";
+  if (input.settled) return "settled";
+  if (input.pinned) return "pinned";
+  return "active";
+}
 
 const SIDEBAR_MARKER_PREFIX = "sidebar-marker-";
 
@@ -215,7 +240,25 @@ export type SidebarListMarker =
   | "pinned-divider"
   | "working-header"
   | "snoozed-header"
-  | "settled-header";
+  | "settled-header"
+  /** A folder's own header and its stand-in row, one pair per folder. */
+  | `folder-header:${string}`
+  | `folder-placeholder:${string}`;
+
+export function folderHeaderMarker(folderId: string): SidebarListMarker {
+  return `folder-header:${folderId}`;
+}
+
+export function folderPlaceholderMarker(folderId: string): SidebarListMarker {
+  return `folder-placeholder:${folderId}`;
+}
+
+/** The folder a marker belongs to, or null for the fixed boundaries. */
+export function folderIdOfMarker(marker: SidebarListMarker): string | null {
+  if (marker.startsWith("folder-header:")) return marker.slice("folder-header:".length);
+  if (marker.startsWith("folder-placeholder:")) return marker.slice("folder-placeholder:".length);
+  return null;
+}
 
 export function sidebarMarkerId(marker: SidebarListMarker): string {
   return `${SIDEBAR_MARKER_PREFIX}${marker}`;
@@ -234,7 +277,10 @@ function sectionAtSidebarSlot(items: readonly SidebarListItem[], index: number):
   for (let i = 0; i < index && i < items.length; i += 1) {
     const item = items[i]!;
     if (item.kind !== "marker") continue;
-    if (item.marker === "pinned-divider") section = "active";
+    const folderId = folderIdOfMarker(item.marker);
+    if (folderId !== null) section = sidebarFolderSection(folderId);
+    else if (item.marker === "pinned-divider") section = "active";
+    else if (item.marker === "active-placeholder") section = "active";
     else if (item.marker === "working-header") section = "working";
     else if (item.marker === "snoozed-header") section = "snoozed";
     else if (item.marker === "settled-header") section = "settled";
@@ -242,10 +288,12 @@ function sectionAtSidebarSlot(items: readonly SidebarListItem[], index: number):
   return section;
 }
 
-type SidebarDropTarget = {
-  readonly section: "pinned" | "active" | "settled";
+export type SidebarDropTarget = {
+  readonly section: "pinned" | "active" | "settled" | SidebarFolderSection;
   readonly pinnedOrder: readonly string[];
   readonly activeOrder: readonly string[];
+  /** The rows of the target folder after the move. Absent outside folders. */
+  readonly folderOrder?: readonly string[];
 };
 
 export function resolveSidebarDropTarget(
@@ -258,24 +306,73 @@ export function resolveSidebarDropTarget(
   if (activeIndex === -1 || overIndex === -1 || items[activeIndex]?.kind !== "thread") return null;
   const moved = items.filter((_, index) => index !== activeIndex);
   moved.splice(overIndex, 0, items[activeIndex]!);
-  const section = sectionAtSidebarSlot(moved, overIndex);
+  // The inbox's stand-in row names its own section: it sits below the
+  // folders, and reading only the slots above it would hand the drop to the
+  // last folder. The hovered slot is read from the unmoved list, so the
+  // answer does not depend on which way the row travelled.
+  const hovered = items[overIndex];
+  const section =
+    hovered?.kind === "marker" && hovered.marker === "active-placeholder"
+      ? "active"
+      : sectionAtSidebarSlot(moved, overIndex);
   if (section === "working" || section === "snoozed") return null;
   const pinnedOrder: string[] = [];
   const activeOrder: string[] = [];
+  const folderOrder: string[] = [];
   let currentSection: SidebarSection = "pinned";
   for (const item of moved) {
     if (item.kind === "marker") {
-      if (item.marker === "pinned-divider") currentSection = "active";
-      else if (
+      const markerFolderId = folderIdOfMarker(item.marker);
+      if (markerFolderId !== null) currentSection = sidebarFolderSection(markerFolderId);
+      else if (item.marker === "pinned-divider" || item.marker === "active-placeholder") {
+        currentSection = "active";
+      } else if (
         item.marker === "working-header" ||
         item.marker === "snoozed-header" ||
         item.marker === "settled-header"
       )
         break;
     } else if (currentSection === "pinned") pinnedOrder.push(item.key);
-    else activeOrder.push(item.key);
+    // A folder arranges its own rows, so they stay out of the inbox's order.
+    else if (currentSection === "active") activeOrder.push(item.key);
+    else if (currentSection === section) folderOrder.push(item.key);
   }
-  return { section, pinnedOrder, activeOrder };
+  return folderIdOfSection(section) === null
+    ? { section, pinnedOrder, activeOrder }
+    : { section, pinnedOrder, activeOrder, folderOrder };
+}
+
+/** The folder a list id belongs to: its heading, its stand-in row, or a row. */
+export function folderIdOfListId(items: readonly SidebarListItem[], id: string): string | null {
+  const item = items.find((candidate) => sidebarListItemId(candidate) === id);
+  if (item === undefined) return null;
+  if (item.kind === "marker") return folderIdOfMarker(item.marker);
+  return folderIdOfSection(item.section);
+}
+
+/** The folder a drag id names, when the id is a folder heading. */
+export function folderIdOfDragId(id: string): string | null {
+  const marker = id.startsWith(SIDEBAR_MARKER_PREFIX)
+    ? (id.slice(SIDEBAR_MARKER_PREFIX.length) as SidebarListMarker)
+    : null;
+  if (marker === null || !marker.startsWith("folder-header:")) return null;
+  return folderIdOfMarker(marker);
+}
+
+/**
+ * Where a dragged folder heading lands: the index it takes in the folder
+ * order, or null when the drop changes nothing. Folders are reordered on
+ * their own, so this never touches a thread.
+ */
+export function planSidebarFolderDrop(input: {
+  readonly folderIds: readonly string[];
+  readonly activeFolderId: string;
+  readonly overFolderId: string | null;
+}): number | null {
+  const from = input.folderIds.indexOf(input.activeFolderId);
+  const to = input.overFolderId === null ? -1 : input.folderIds.indexOf(input.overFolderId);
+  if (from < 0 || to < 0 || from === to) return null;
+  return to;
 }
 
 type SidebarThreadDropPlan =
@@ -293,6 +390,27 @@ type SidebarThreadDropPlan =
     }
   | {
       readonly kind: "move-active";
+      readonly order: readonly string[] | null;
+      readonly assignments: ReadonlyArray<{ readonly id: string; readonly orderKey: string }>;
+      readonly unpin: boolean;
+      readonly unsettle: boolean;
+      readonly unsnooze: boolean;
+      /** The row came out of a folder, so the move clears its membership. */
+      readonly clearFolder: boolean;
+    }
+  /** Within one folder. Folder rows share the inbox's key space, so the
+      active key writes. */
+  | {
+      readonly kind: "reorder-folder";
+      readonly folderId: string;
+      readonly order: readonly string[];
+      readonly assignments: ReadonlyArray<{ readonly id: string; readonly orderKey: string }>;
+    }
+  /** Into another folder, at the dropped spot. `assignments` is empty when
+      the server cannot store the key; the row then joins by membership alone. */
+  | {
+      readonly kind: "move-to-folder";
+      readonly folderId: string;
       readonly order: readonly string[];
       readonly assignments: ReadonlyArray<{ readonly id: string; readonly orderKey: string }>;
       readonly unpin: boolean;
@@ -301,13 +419,14 @@ type SidebarThreadDropPlan =
     }
   | { readonly kind: "settle" };
 
-export type SidebarDropVerb = "pin" | "unpin" | "settle" | "unsettle" | "wake";
+export type SidebarDropVerb = "pin" | "unpin" | "settle" | "unsettle" | "wake" | "file";
 
 export function resolveSidebarDropVerb(
   from: SidebarSection,
   to: SidebarSection | null,
 ): SidebarDropVerb | null {
   if (to === null || to === from || to === "working" || to === "snoozed") return null;
+  if (folderIdOfSection(to) !== null) return "file";
   if (to === "pinned") return "pin";
   if (to === "settled") return "settle";
   if (from === "pinned") return "unpin";
@@ -345,6 +464,7 @@ export function resolveSidebarReorderableThreadKeys(input: {
 }) {
   const connectedEnvironmentIds = new Set(input.connectedEnvironmentIds);
   const draggableThreadKeys = new Set<string>();
+  const activeReorderableThreadKeys = new Set<string>();
 
   for (const thread of input.threads) {
     // Config is cached for offline rendering, so its presence does not make a row writable.
@@ -356,10 +476,11 @@ export function resolveSidebarReorderableThreadKeys(input: {
     }
 
     const threadKey = scopedThreadKey(scopeThreadRef(thread.environmentId, thread.id));
+    activeReorderableThreadKeys.add(threadKey);
     draggableThreadKeys.add(threadKey);
   }
 
-  return draggableThreadKeys;
+  return { draggableThreadKeys, activeReorderableThreadKeys };
 }
 
 export function planSidebarThreadDrop(input: {
@@ -371,9 +492,13 @@ export function planSidebarThreadDrop(input: {
   readonly target: SidebarDropTarget;
   readonly pinnedOrder: readonly string[];
   readonly pinnedKeysById: ReadonlyMap<string, string | null | undefined>;
-  readonly reorderableKeys: ReadonlySet<string>;
+  readonly reorderableKeys?: ReadonlySet<string>;
   readonly activeOrder: readonly string[];
   readonly activeKeysById: ReadonlyMap<string, string | null | undefined>;
+  readonly activeReorderableKeys?: ReadonlySet<string>;
+  readonly activeTimeOrdered?: boolean;
+  /** The rows of the lifted row's folder in displayed order before the drop. */
+  readonly folderOrder?: readonly string[];
 }): SidebarThreadDropPlan {
   const {
     activeKey,
@@ -383,26 +508,69 @@ export function planSidebarThreadDrop(input: {
     target,
     pinnedOrder,
     pinnedKeysById,
-    reorderableKeys: writable,
+    reorderableKeys,
     activeOrder,
     activeKeysById,
+    activeReorderableKeys,
+    folderOrder = [],
   } = input;
   if (activeSection === "working") return { kind: "none" };
   if (input.supportsSettlement === false && (target.section === "settled" || activeSettled)) {
     return { kind: "none" };
   }
+  const targetFolderId = folderIdOfSection(target.section);
+  if (targetFolderId !== null) {
+    const order = target.folderOrder ?? [];
+    if (targetFolderId !== folderIdOfSection(activeSection)) {
+      const planned = planPinnedReorder({
+        orderedIds: order,
+        keysById: activeKeysById,
+        movedId: activeKey,
+      });
+      const storable =
+        activeReorderableKeys === undefined ||
+        planned.every(({ id }) => activeReorderableKeys.has(id));
+      return {
+        kind: "move-to-folder",
+        folderId: targetFolderId,
+        order,
+        assignments: storable ? planned : [],
+        unpin: activePinned,
+        unsettle: activeSettled,
+        unsnooze: activeSection === "snoozed",
+      };
+    }
+    if (
+      order.length === 0 ||
+      (order.length === folderOrder.length &&
+        order.every((key, index) => key === folderOrder[index]))
+    ) {
+      return { kind: "none" };
+    }
+    const assignments = planPinnedReorder({
+      orderedIds: order,
+      keysById: activeKeysById,
+      movedId: activeKey,
+    });
+    if (
+      assignments.length === 0 ||
+      (activeReorderableKeys && assignments.some(({ id }) => !activeReorderableKeys.has(id)))
+    ) {
+      return { kind: "none" };
+    }
+    return { kind: "reorder-folder", folderId: targetFolderId, order, assignments };
+  }
   const arrange = (
     order: readonly string[],
     keysById: ReadonlyMap<string, string | null | undefined>,
+    writable: ReadonlySet<string> | undefined,
   ) => {
+    if (!writable) return planPinnedReorder({ orderedIds: order, keysById, movedId: activeKey });
     if (!writable.has(activeKey)) return null;
     const assignments = planPinnedReorder({
       orderedIds: order.filter((key) => writable.has(key) || keysById.get(key) != null),
       keysById,
       movedId: activeKey,
-      writableIds: writable,
-      // Leave space above the first Active row for future returns.
-      topKey: target.section === "active" ? activeOrderKeyAt(Date.now()) : null,
     });
     if (assignments.some(({ id }) => !writable.has(id))) return null;
 
@@ -429,6 +597,19 @@ export function planSidebarThreadDrop(input: {
   };
   switch (target.section) {
     case "active": {
+      if (input.activeTimeOrdered) {
+        return activeSection === "active"
+          ? { kind: "none" }
+          : {
+              kind: "move-active",
+              order: null,
+              assignments: [],
+              unpin: activePinned,
+              unsettle: activeSettled,
+              unsnooze: activeSection === "snoozed",
+              clearFolder: folderIdOfSection(activeSection) !== null,
+            };
+      }
       const order = target.activeOrder;
       if (
         activeSection === "active" &&
@@ -437,7 +618,7 @@ export function planSidebarThreadDrop(input: {
       ) {
         return { kind: "none" };
       }
-      const assignments = arrange(order, activeKeysById);
+      const assignments = arrange(order, activeKeysById, activeReorderableKeys);
       if (assignments === null) return { kind: "none" };
       return {
         kind: "move-active",
@@ -446,6 +627,7 @@ export function planSidebarThreadDrop(input: {
         unpin: activePinned,
         unsettle: activeSettled,
         unsnooze: activeSection === "snoozed",
+        clearFolder: folderIdOfSection(activeSection) !== null,
       };
     }
     case "settled":
@@ -459,7 +641,7 @@ export function planSidebarThreadDrop(input: {
       ) {
         return { kind: "none" };
       }
-      const assignments = arrange(order, pinnedKeysById);
+      const assignments = arrange(order, pinnedKeysById, reorderableKeys);
       if (assignments === null) return { kind: "none" };
       if (activeSection === "pinned") {
         return assignments.length === 0
@@ -475,6 +657,8 @@ export function planSidebarThreadDrop(input: {
           : assignments.filter((assignment) => assignment.id !== activeKey),
       };
     }
+    default:
+      return { kind: "none" };
   }
 }
 
@@ -569,6 +753,32 @@ export async function deleteSelectedThreadEntries<
   return { deletedThreadKeys, firstFailure };
 }
 
+/**
+ * `delegatedUnderParent` holds the tasks linked environments run for a thread
+ * the sidebar lists, by thread key; they show under that thread, as subagents do.
+ */
+export function filterSidebarV2VisibleThreads<
+  T extends Pick<SidebarThreadSummary, "archivedAt" | "environmentId" | "id" | "lineage"> & {
+    projectId: string;
+  },
+>(
+  threads: readonly T[],
+  scopedProjectKeys: ReadonlySet<string> | null,
+  delegatedUnderParent: ReadonlySet<string>,
+): T[] {
+  return threads.filter(
+    (thread) =>
+      thread.archivedAt === null &&
+      !isShownUnderParent(
+        { environmentId: thread.environmentId, threadId: thread.id },
+        thread.lineage,
+        delegatedUnderParent,
+      ) &&
+      (scopedProjectKeys === null ||
+        scopedProjectKeys.has(`${thread.environmentId}:${thread.projectId}`)),
+  );
+}
+
 export function buildBulkTitleRegenerationContextMenuItem(input: {
   supportedCount: number;
   actionableCount: number;
@@ -577,13 +787,13 @@ export function buildBulkTitleRegenerationContextMenuItem(input: {
   if (input.actionableCount === 0) {
     return {
       id: "regenerate-title",
-      label: m(msg`Regenerating… (${{ count: input.supportedCount }})`),
+      label: m(msg("Regenerating… ({count})", { count: input.supportedCount })),
       disabled: true,
     };
   }
   return {
     id: "regenerate-title",
-    label: m(msg`Regenerate titles (${{ count: input.actionableCount }})`),
+    label: m(msg("Regenerate titles ({count})", { count: input.actionableCount })),
   };
 }
 
@@ -591,7 +801,7 @@ export function buildBulkUnpinContextMenuItem(input: {
   pinnedCount: number;
 }): ContextMenuItem<"unpin"> | null {
   if (input.pinnedCount === 0) return null;
-  return { id: "unpin", label: m(msg`Unpin (${{ count: input.pinnedCount }})`) };
+  return { id: "unpin", label: m(msg("Unpin ({count})", { count: input.pinnedCount })) };
 }
 
 export interface ThreadStatusPill {
@@ -612,12 +822,11 @@ type ThreadStatusInput = Pick<
   | "interactionMode"
   | "latestRun"
   | "runtime"
-  | "connectionPhase"
-  | "remoteWorking"
 > & {
   lastVisitedAt?: string | null | undefined;
   pendingBackgroundTasks?: SidebarThreadSummary["pendingBackgroundTasks"] | undefined;
   blockedOnThreadWait?: boolean | undefined;
+  settledOverride?: SidebarThreadSummary["settledOverride"] | undefined;
 };
 
 // Read at event time: subscribing Sidebar to terminal or modifier state re-renders every row.
@@ -634,7 +843,6 @@ export function threadShortcutContext(routeThreadRef: ScopedThreadRef | null) {
     previewOpen:
       selectActiveRightPanel(useRightPanelStore.getState().byThreadKey, routeThreadRef) ===
       "preview",
-    rightPanelOpen: isRightPanelOpen(routeThreadRef),
     modelPickerOpen: isModelPickerOpen(),
     isWeb: !isElectron,
     isDesktop: isElectron,
@@ -730,6 +938,24 @@ export function resolveThreadLastVisitedAt(
   // servers.
   if (serverLastVisitedAt === undefined) return localLastVisitedAt;
   return serverLastVisitedAt ?? undefined;
+}
+
+export function hasUnseenCompletion(thread: ThreadStatusInput): boolean {
+  // Settling is the user saying they are done, so a settled thread never
+  // shows as unread work. New activity unsettles it on the server, which
+  // brings the mark back.
+  if (thread.settledOverride === "settled") return false;
+  if (!thread.latestRun?.completedAt) return false;
+  if (thread.latestRun.status === "interrupted" || thread.latestRun.status === "cancelled") {
+    return false;
+  }
+  const completedAt = Date.parse(thread.latestRun.completedAt);
+  if (Number.isNaN(completedAt)) return false;
+  if (!thread.lastVisitedAt) return false;
+
+  const lastVisitedAt = Date.parse(thread.lastVisitedAt);
+  if (Number.isNaN(lastVisitedAt)) return true;
+  return completedAt > lastVisitedAt;
 }
 
 // Suppress trailing double-click navigation; keyboard and synthetic clicks use detail 0.
@@ -858,13 +1084,106 @@ export function resolveAdjacentThreadId<T>(input: {
   return currentIndex < threadIds.length - 1 ? (threadIds[currentIndex + 1] ?? null) : null;
 }
 
+export type SidebarThreadStatus =
+  | "approval"
+  | "input"
+  | "request"
+  | "preparing"
+  | "working"
+  | "waiting"
+  | "failed"
+  | "limited"
+  | "ready";
+
+export function shouldRecedeSidebarThread(input: {
+  status: SidebarThreadStatus;
+  isUnread: boolean;
+  isWoke: boolean;
+  isActive: boolean;
+  isSelected: boolean;
+}): boolean {
+  if (
+    input.isActive ||
+    input.isSelected ||
+    input.status === "input" ||
+    input.status === "request"
+  ) {
+    return false;
+  }
+  if (input.status === "preparing" || input.status === "working" || input.status === "waiting") {
+    return true;
+  }
+  if (input.status === "ready" || input.status === "approval") {
+    return !input.isUnread && !input.isWoke;
+  }
+  return false;
+}
+
+type SidebarThreadStatusInput = Pick<
+  SidebarThreadSummary,
+  | "hasPendingApprovals"
+  | "hasPendingUserInput"
+  | "pendingSubagentRequest"
+  | "pendingGuestMessageCount"
+  | "runtime"
+  | "blockedOnThreadWait"
+> &
+  Partial<Pick<SidebarThreadSummary, "pendingBackgroundTasks">>;
+
+export function resolveSidebarThreadStatus(thread: SidebarThreadStatusInput): SidebarThreadStatus {
+  if (thread.hasPendingApprovals || thread.pendingSubagentRequest === "approval") {
+    return "approval";
+  }
+  if (thread.hasPendingUserInput || thread.pendingSubagentRequest === "user_input") {
+    return "input";
+  }
+  // A guest is waiting on the owner; the agent's own requests come first.
+  if ((thread.pendingGuestMessageCount ?? 0) > 0) {
+    return "request";
+  }
+  if (thread.runtime?.status === "running" && thread.blockedOnThreadWait === true) {
+    return "waiting";
+  }
+  if (thread.runtime?.status === "preparing") {
+    return "preparing";
+  }
+  if (
+    thread.runtime !== null &&
+    ["queued", "starting", "running", "waiting"].includes(thread.runtime.status)
+  ) {
+    return "working";
+  }
+  if (thread.runtime?.status === "idle") {
+    return "waiting";
+  }
+  if (thread.runtime?.status === "failed") {
+    return thread.runtime.lastErrorClass === "usage_limit" ? "limited" : "failed";
+  }
+  // A background command does not hold the run (see shellRuntime in client-runtime), but
+  // the thread is still not at rest while one runs.
+  if ((thread.pendingBackgroundTasks?.length ?? 0) > 0) {
+    return "waiting";
+  }
+  return "ready";
+}
+
+/** Sidebar row status: a failure the user has already opened settles to ready, like Done. */
+export function resolveSidebarRowStatus(
+  thread: ThreadStatusInput & SidebarThreadStatusInput,
+): SidebarThreadStatus {
+  const status = resolveSidebarThreadStatus(thread);
+  // A runtime failure without a failed run has nothing to date it, so it stays.
+  if (status !== "failed" || thread.latestRun?.status !== "failed") return status;
+  return hasUnseenRunFailure(thread) ? status : "ready";
+}
+
 /** What the window title says the open thread is doing, in the words its announcer uses. */
 export function resolveWindowTitleThreadStatus(
-  thread: ThreadListStatusInput,
+  thread: SidebarThreadStatusInput,
   resolve: MessageResolver = m,
 ): string | null {
   // A guest waiting doesn't hide that the agent is still working.
-  switch (resolveThreadListStatus({ ...thread, pendingGuestMessageCount: 0 })) {
+  switch (resolveSidebarThreadStatus({ ...thread, pendingGuestMessageCount: 0 })) {
     case "approval":
       return resolve(THREAD_STATUS_TEXT.approval);
     case "input":
@@ -880,7 +1199,31 @@ export function resolveWindowTitleThreadStatus(
   }
 }
 
-export { resolveProjectFolderDot as resolveSidebarFolderDot } from "@t3tools/client-runtime/state/thread-list";
+/**
+ * The dot on a closed boring-sidebar folder: the most urgent state among its
+ * hidden threads. Waiting threads stay quiet, like their rows.
+ */
+export function resolveSidebarFolderDot(
+  threads: ReadonlyArray<ThreadStatusInput & SidebarThreadStatusInput>,
+): "attention" | "failed" | "unread" | "working" | null {
+  const statuses = new Set(threads.map(resolveSidebarRowStatus));
+  if (
+    statuses.has("input") ||
+    statuses.has("approval") ||
+    statuses.has("request") ||
+    statuses.has("limited")
+  ) {
+    return "attention";
+  }
+  if (statuses.has("failed")) return "failed";
+  // Rows show Done only for ready threads, so the dot follows the same rule.
+  const hasUnread = threads.some(
+    (thread) => resolveSidebarRowStatus(thread) === "ready" && hasUnseenCompletion(thread),
+  );
+  if (hasUnread) return "unread";
+  if (statuses.has("working") || statuses.has("preparing")) return "working";
+  return null;
+}
 
 /**
  * Keys the old per-project sidebar saved folder open state under, most
@@ -943,8 +1286,66 @@ export type SidebarV2TopStatusKind =
   | "woke"
   | "working";
 
+export function firstValidTimestampMs(
+  ...candidates: ReadonlyArray<string | null | undefined>
+): number {
+  for (const candidate of candidates) {
+    if (candidate == null) continue;
+    const parsed = Date.parse(candidate);
+    if (!Number.isNaN(parsed)) return parsed;
+  }
+  return 0;
+}
+
+export { sortActiveThreadsByOrderKey as sortThreadsForSidebar } from "@t3tools/client-runtime/state/thread-sort";
+export {
+  sortInboxThreadsByReturn,
+  sortWorkingThreadsBySend,
+} from "@t3tools/client-runtime/state/thread-inbox";
+
 export { pinOrderKeyBetween } from "@t3tools/client-runtime/state/thread-sort";
 export { sortPinnedThreadsByOrderKey as sortPinnedThreadsForSidebar } from "@t3tools/client-runtime/state/thread-sort";
+
+const EMPTY_CONTENT_MATCH_KEYS: ReadonlySet<string> = new Set<string>();
+
+/**
+ * Sidebar search results: title, branch, and pull request matches ranked as
+ * the command palette ranks them, then threads listed only because their
+ * messages match, in `contentMatchKeys` order.
+ */
+export function searchSidebarThreads<
+  T extends ThreadSearchShell & {
+    readonly environmentId: EnvironmentId;
+    readonly id: ThreadId;
+  },
+>(
+  threads: readonly T[],
+  query: string,
+  contentMatchKeys: ReadonlySet<string> = EMPTY_CONTENT_MATCH_KEYS,
+  now = Date.now(),
+): { readonly titleMatches: T[]; readonly contentMatches: T[] } {
+  const normalizedQuery = foldSearchQuery(query);
+  if (normalizedQuery.length === 0) return { titleMatches: [], contentMatches: [] };
+  const titleMatches = rankSearchItems(threads, (thread, options) =>
+    scoreThreadSearch(normalizedQuery, threadSearchSubject(thread, null), now, {
+      ...options,
+      picks: false,
+    }),
+  ).map(({ item }) => item);
+  const listed = new Set(titleMatches);
+  // In the order the server ranked their messages, as the palette lists them.
+  const threadByKey = new Map(
+    threads.map((thread) => [
+      threadSearchMatchKey({ environmentId: thread.environmentId, threadId: thread.id }),
+      thread,
+    ]),
+  );
+  const contentMatches = [...contentMatchKeys].flatMap((key) => {
+    const thread = threadByKey.get(key);
+    return thread && !listed.has(thread) ? [thread] : [];
+  });
+  return { titleMatches, contentMatches };
+}
 
 export function pullRequestMatchesSearchQuery(
   pullRequest: Parameters<typeof threadPullRequestSearchTerms>[0],
@@ -1035,23 +1436,7 @@ export function resolveThreadStatusPill(input: {
     };
   }
 
-  const connectionStatus = resolveThreadConnectionStatus(thread);
-  if (connectionStatus !== null) {
-    return {
-      label:
-        connectionStatus === "connecting"
-          ? msg("Connecting")
-          : connectionStatus === "reconnecting"
-            ? msg("Reconnecting")
-            : msg("Offline"),
-      colorClass: "text-sidebar-muted-foreground",
-      dotClass: "bg-sidebar-muted-foreground",
-      pulse: false,
-    };
-  }
-
   if (
-    thread.remoteWorking ||
     (thread.runtime?.status === "running" && thread.blockedOnThreadWait !== true) ||
     thread.runtime?.status === "waiting"
   ) {
@@ -1256,7 +1641,7 @@ export function sortSidebarV2ProjectGroups<
 ): TProject[] {
   return sortLogicalProjectsForSidebar(
     projects,
-    filterVisibleThreadListThreads(threads, { delegatedUnderParent }),
+    filterSidebarV2VisibleThreads(threads, null, delegatedUnderParent),
     sortOrder,
   );
 }

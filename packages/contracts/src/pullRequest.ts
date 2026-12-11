@@ -31,6 +31,23 @@ export const PullRequestReviewDecision = Schema.Literals([
 ]);
 export type PullRequestReviewDecision = typeof PullRequestReviewDecision.Type;
 
+/**
+ * Whether the host's own rules let the change request merge right now, as GitHub's
+ * `mergeStateStatus` reports it. "blocked" means a required review or a required check is
+ * missing; "unstable" means only checks the rules do not require are failing or running.
+ */
+export const PullRequestMergeState = Schema.Literals([
+  "clean",
+  "has-hooks",
+  "unstable",
+  "blocked",
+  "behind",
+  "dirty",
+  "draft",
+  "unknown",
+]);
+export type PullRequestMergeState = typeof PullRequestMergeState.Type;
+
 const PullRequestQualifierValue = TrimmedNonEmptyString.check(Schema.isMaxLength(200));
 const PullRequestQualifierValues = Schema.Array(PullRequestQualifierValue).check(
   Schema.isMaxLength(10),
@@ -543,6 +560,15 @@ export const PullRequestSummary = Schema.Struct({
   checksState: Schema.optional(Schema.NullOr(PullRequestChecksState)),
   mergeability: Schema.optional(PullRequestMergeability),
   rebaseRequired: Schema.optional(Schema.Boolean),
+  /** Absent where the host does not report it, which is every host but GitHub. */
+  mergeState: Schema.optional(PullRequestMergeState),
+  /**
+   * The person whose review is the most recent, leaving out the author and bots. Null where
+   * nobody has reviewed; absent where the read does not say.
+   */
+  lastReviewer: Schema.optional(Schema.NullOr(PullRequestActor)),
+  /** Review comment threads nobody has resolved; absent where the read does not count them. */
+  unresolvedReviewThreads: Schema.optional(NonNegativeInt),
   /** Null when the host says the pull request is in no stack; absent when the read did not ask. */
   stack: Schema.optional(Schema.NullOr(PullRequestStackMembership)),
   headSha: Schema.optional(TrimmedNonEmptyString),
@@ -688,6 +714,13 @@ export const PullRequestDetail = Schema.Struct({
   checks: Schema.Array(PullRequestCheck),
   mergeCapabilities: PullRequestMergeCapabilities,
   viewer: Schema.optional(TrimmedNonEmptyString),
+  /**
+   * Where the review stands as the host's branch rules count it. Absent where the host does not
+   * summarise its reviews; null where no review is required.
+   */
+  reviewDecision: Schema.optional(Schema.NullOr(PullRequestReviewDecision)),
+  /** Absent where the host does not report it, which is every host but GitHub. */
+  mergeState: Schema.optional(PullRequestMergeState),
   baseComparison: Schema.optional(PullRequestBaseComparison),
   behindBy: Schema.optional(NonNegativeInt),
   /** Absent means the host does not report auto-merge state, not that it is off. */

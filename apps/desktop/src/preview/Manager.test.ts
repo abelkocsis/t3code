@@ -80,32 +80,45 @@ describe("previewWindowOpenAction", () => {
 
 const {
   browserWindowConstructor,
+  buildFromTemplate,
   clipboardItemConstructor,
   createFromPath,
   fromId,
   getFocusedWebContents,
+  menuPopup,
   mkdir,
   previewSession,
   showItemInFolder,
   webviewSend,
   writeFile,
   writeClipboard,
-} = vi.hoisted(() => ({
-  browserWindowConstructor: vi.fn(),
-  clipboardItemConstructor: vi.fn(),
-  createFromPath: vi.fn((): { readonly isEmpty: () => boolean; readonly toPNG: () => Buffer } => ({
-    isEmpty: () => false,
-    toPNG: () => Buffer.from("png"),
-  })),
-  fromId: vi.fn<(_id?: number) => Electron.WebContents | null>((_id?: number) => null),
-  getFocusedWebContents: vi.fn(() => null),
-  mkdir: vi.fn((_path: string) => undefined),
-  previewSession: { on: vi.fn() },
-  showItemInFolder: vi.fn(),
-  webviewSend: vi.fn(),
-  writeFile: vi.fn((_path: string, _data: Uint8Array) => undefined),
-  writeClipboard: vi.fn(async () => undefined),
-}));
+  writeClipboardText,
+} = vi.hoisted(() => {
+  const menuPopup = vi.fn();
+  return {
+    browserWindowConstructor: vi.fn(),
+    buildFromTemplate: vi.fn((_template: ReadonlyArray<Electron.MenuItemConstructorOptions>) => ({
+      popup: menuPopup,
+    })),
+    clipboardItemConstructor: vi.fn(),
+    menuPopup,
+    createFromPath: vi.fn(
+      (): { readonly isEmpty: () => boolean; readonly toPNG: () => Buffer } => ({
+        isEmpty: () => false,
+        toPNG: () => Buffer.from("png"),
+      }),
+    ),
+    fromId: vi.fn<(_id?: number) => Electron.WebContents | null>((_id?: number) => null),
+    getFocusedWebContents: vi.fn(() => null),
+    mkdir: vi.fn((_path: string) => undefined),
+    previewSession: { on: vi.fn() },
+    showItemInFolder: vi.fn(),
+    webviewSend: vi.fn(),
+    writeFile: vi.fn((_path: string, _data: Uint8Array) => undefined),
+    writeClipboard: vi.fn(async () => undefined),
+    writeClipboardText: vi.fn((_text: string) => undefined),
+  };
+});
 
 vi.mock("electron", () => ({
   app: { getPath: vi.fn() },
@@ -118,6 +131,10 @@ vi.mock("electron", () => ({
   },
   clipboard: {
     write: writeClipboard,
+    writeText: writeClipboardText,
+  },
+  Menu: {
+    buildFromTemplate,
   },
   nativeImage: {
     createFromPath,
@@ -431,6 +448,7 @@ const makeFaviconWebContents = (options?: {
   });
   const off = vi.fn();
   const debuggerOff = vi.fn();
+  const copy = vi.fn();
   const webContents = {
     id: options?.id ?? 42,
     isDestroyed: () => destroyed,
@@ -458,6 +476,11 @@ const makeFaviconWebContents = (options?: {
     focusedFrame: {} as object | null,
     setIgnoreMenuShortcuts: vi.fn(),
     setWindowOpenHandler: vi.fn(),
+    copy,
+    cut: vi.fn(),
+    paste: vi.fn(),
+    selectAll: vi.fn(),
+    copyImageAt: vi.fn(),
     executeJavaScriptInIsolatedWorld,
     debugger: {
       isAttached: () => false,
@@ -468,6 +491,7 @@ const makeFaviconWebContents = (options?: {
     },
   };
   return {
+    copy,
     executeJavaScriptInIsolatedWorld,
     fetch,
     debuggerOff,
@@ -558,6 +582,9 @@ describe("PreviewManager", () => {
     fromId.mockClear();
     getFocusedWebContents.mockReset();
     getFocusedWebContents.mockReturnValue(null);
+    buildFromTemplate.mockClear();
+    menuPopup.mockClear();
+    writeClipboardText.mockClear();
     mkdir.mockClear();
     previewSession.on.mockClear();
     writeFile.mockClear();
@@ -567,6 +594,186 @@ describe("PreviewManager", () => {
     createFromPath.mockClear();
     webviewSend.mockClear();
   });
+
+  effectIt.effect("gives the preview guest a context menu that reaches the clipboard", () =>
+    withManager((manager) =>
+      Effect.gen(function* () {
+        const preview = makeFaviconWebContents();
+        const hostWebContents = { sendInputEvent: vi.fn(), isDestroyed: () => false };
+        const mainWindow = {
+          isDestroyed: () => false,
+          once: vi.fn(),
+          webContents: hostWebContents,
+        };
+        Object.assign(preview.webContents, { hostWebContents });
+        fromId.mockReturnValue(preview.webContents);
+        yield* manager.setMainWindow(mainWindow as never);
+        yield* manager.createTab("tab_clipboard");
+        yield* manager.registerWebview("tab_clipboard", 42);
+
+        preview.listeners.get("context-menu")!(
+          {} as never,
+          {
+            linkURL: "https://example.com/docs",
+            mediaType: "none",
+            x: 0,
+            y: 0,
+            editFlags: { canCut: false, canCopy: true, canPaste: false, canSelectAll: true },
+          } as never,
+        );
+        yield* Effect.yieldNow;
+        const template = buildFromTemplate.mock.calls[0]![0];
+        expect(template.map((item) => item.label ?? item.type)).toEqual([
+          "Copy Link",
+          "separator",
+          "Cut",
+          "Copy",
+          "Paste",
+          "Select All",
+        ]);
+        expect(template.map((item) => item.enabled)).toEqual([
+          undefined,
+          undefined,
+          false,
+          true,
+          false,
+          true,
+        ]);
+        expect(menuPopup).toHaveBeenCalledWith({ window: mainWindow });
+
+        (template[0] as { click: () => void }).click();
+        expect(writeClipboardText).toHaveBeenCalledExactlyOnceWith("https://example.com/docs");
+        (template[3] as { click: () => void }).click();
+        expect(preview.copy).toHaveBeenCalledOnce();
+      }),
+    ),
+  );
+
+  effectIt.effect("preserves recording artifacts saved in the same millisecond", () =>
+    withManager((manager) =>
+      Effect.gen(function* () {
+        const stored = new Map<string, Uint8Array>();
+        const save = (path: string, bytes: Uint8Array) => {
+          stored.set(path, Uint8Array.from(bytes));
+          return undefined;
+        };
+        writeFile.mockImplementationOnce(save).mockImplementationOnce(save);
+        const firstBytes = new Uint8Array([1, 2, 3]);
+        const secondBytes = new Uint8Array([4, 5, 6]);
+        const [first, second] = yield* Effect.all(
+          [
+            manager.saveRecording("tab_first", "video/webm", firstBytes),
+            manager.saveRecording("tab_second", "video/webm", secondBytes),
+          ],
+          { concurrency: "unbounded" },
+        );
+
+        expect(first.path).not.toBe(second.path);
+        expect(stored.get(first.path)).toEqual(firstBytes);
+        expect(stored.get(second.path)).toEqual(secondBytes);
+      }),
+    ),
+  );
+
+  effectIt.effect.each([false, true])(
+    "preserves simultaneous same-name downloads with an existing destination: %s",
+    (existing) =>
+      Effect.gen(function* () {
+        const fs = yield* FileSystem.FileSystem;
+        const dir = yield* fs.makeTempDirectoryScoped({ prefix: "t3-download-test-" });
+        const downloads = `${dir}/downloads`;
+        yield* fs.makeDirectory(downloads);
+        using _downloads = vi.spyOn(app, "getPath").mockReturnValue(downloads);
+        if (existing) yield* fs.writeFileString(`${downloads}/report.txt`, "existing download");
+        const sources = [`${dir}/first`, `${dir}/second`];
+        yield* fs.writeFileString(sources[0]!, "first download");
+        yield* fs.writeFileString(sources[1]!, "second download");
+        const checked = yield* Deferred.make<void>();
+        const finished = makeChangeSignal();
+        let probes = 0;
+        let completions = 0;
+        using _reveal = vi.spyOn(shell, "showItemInFolder").mockImplementation(() => {
+          completions += 1;
+          finished.notify();
+        });
+        const raceTarget = `${downloads}/${existing ? "report (1).txt" : "report.txt"}`;
+        const exists = (target: string) =>
+          Effect.gen(function* () {
+            const found = yield* fs.exists(target);
+            if (target === raceTarget) {
+              if (++probes === 2) yield* Deferred.succeed(checked, undefined);
+              yield* Deferred.await(checked);
+            }
+            return found;
+          });
+        const manager = yield* PreviewManager.make.pipe(
+          Effect.provideService(FileSystem.FileSystem, { ...fs, exists }),
+          Effect.provide(
+            Layer.mergeAll(
+              layerEnvironment,
+              layerBrowserSession,
+              Layer.mock(DesktopBrowserHost.DesktopBrowserHost)({
+                attach: () => {},
+                detach: () => {},
+                setShown: () => {},
+                setCaptureDrawn: () => {},
+                loadFailed: () => {},
+                humanStartedDownload: () => true,
+                agentLedPage: () => false,
+                placeDownload: () => true,
+              }),
+              Layer.mock(PreviewPasskeys.PreviewPasskeys)({
+                bridgeEnabled: false,
+                installSessionHandlers: () => {},
+                attachGuest: () => () => {},
+              }),
+              Layer.mock(DesktopRendererHistory.DesktopRendererHistory)({}),
+              Layer.succeed(HostProcess.Platform, "linux"),
+            ),
+          ),
+        );
+        yield* manager.getBrowserSession("downloads");
+        const listener = previewSession.on.mock.calls[0]![1] as (
+          event: unknown,
+          item: {
+            once: (event: string, done: (event: unknown, state: string) => void) => void;
+            getFilename: () => string;
+            getSavePath: () => string;
+          },
+          source: unknown,
+        ) => void;
+        for (const source of sources) {
+          listener(
+            {},
+            {
+              once: (_event, done) => done({}, "completed"),
+              getFilename: () => "report.txt",
+              getSavePath: () => source,
+            },
+            {},
+          );
+        }
+        yield* finished.until(() => completions === 2);
+        const names = yield* fs.readDirectory(downloads);
+        expect(names.toSorted()).toEqual(
+          existing
+            ? ["report (1).txt", "report (2).txt", "report.txt"]
+            : ["report (1).txt", "report.txt"],
+        );
+        const contents = yield* Effect.forEach(names, (name) =>
+          fs.readFileString(`${downloads}/${name}`),
+        );
+        expect(contents.toSorted()).toEqual(
+          (existing
+            ? ["existing download", "first download", "second download"]
+            : ["first download", "second download"]
+          ).toSorted(),
+        );
+        if (existing) {
+          expect(yield* fs.readFileString(`${downloads}/report.txt`)).toBe("existing download");
+        }
+      }).pipe(Effect.provide(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))),
+  );
 
   effectIt.effect.each([
     ["linux", "ctrl+alt+[", "[", "BracketLeft", false],

@@ -13,6 +13,7 @@ import {
   PullRequestActor,
   PullRequestChecksState,
   PullRequestMergeability,
+  PullRequestMergeState,
   PullRequestReviewDecision,
   PullRequestState,
 } from "./pullRequest.ts";
@@ -56,6 +57,10 @@ export const ThreadPullRequestSnapshot = Schema.Struct({
   checksState: Schema.optional(Schema.NullOr(PullRequestChecksState)),
   mergeability: Schema.optional(PullRequestMergeability),
   rebaseRequired: Schema.optional(Schema.Boolean),
+  // Review queues sort linked pull requests by these without reading each one again.
+  mergeState: Schema.optional(PullRequestMergeState),
+  lastReviewer: Schema.optional(Schema.NullOr(PullRequestActor)),
+  unresolvedReviewThreads: Schema.optional(NonNegativeInt),
 });
 export type ThreadPullRequestSnapshot = typeof ThreadPullRequestSnapshot.Type;
 

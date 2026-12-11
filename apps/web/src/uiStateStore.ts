@@ -1,4 +1,5 @@
 import { Debouncer } from "@tanstack/react-pacer";
+import { isThreadWindow } from "./threadWindows";
 import { PullRequestMergeMethod } from "@t3tools/contracts";
 import * as Schema from "effect/Schema";
 import { create } from "zustand";
@@ -22,6 +23,7 @@ export interface PersistedUiState {
   projectExpandedById?: Record<string, boolean>;
   projectOrder?: string[];
   threadLastVisitedAtById?: Record<string, string>;
+  overlayDismissedAtById?: Record<string, string>;
   collapsedProjectCwds?: string[];
   expandedProjectCwds?: string[];
   projectOrderCwds?: string[];
@@ -29,6 +31,8 @@ export interface PersistedUiState {
   sidebarProjectScopeKey?: string | null;
   sidebarProjectScopeKeys?: string[];
   pullRequestMergeMethod?: string;
+  factoryTaskOrder?: string[];
+  reviewTaskOrder?: string[];
 }
 
 export interface UiProjectState {
@@ -39,6 +43,9 @@ export interface UiProjectState {
 
 export interface UiThreadState {
   threadLastVisitedAtById: Record<string, string>;
+  // Attention times the user hid from the overlay. Kept apart from visits so
+  // hiding a thread never clears its unread mark.
+  overlayDismissedAtById: Record<string, string>;
 }
 
 export interface UiEndpointState {
@@ -49,16 +56,26 @@ export interface UiPullRequestState {
   pullRequestMergeMethod: PullRequestMergeMethod;
 }
 
+export interface UiFactoryState {
+  /** Factory page rows the user dragged into place, by task key, first to last. */
+  factoryTaskOrder: string[];
+  /** Reviewing page rows, the same way. */
+  reviewTaskOrder: string[];
+}
+
 export interface UiState
-  extends UiProjectState, UiThreadState, UiEndpointState, UiPullRequestState {}
+  extends UiProjectState, UiThreadState, UiEndpointState, UiPullRequestState, UiFactoryState {}
 
 const initialState: UiState = {
   projectExpandedById: {},
   projectOrder: [],
   sidebarProjectScopeKeys: [],
   threadLastVisitedAtById: {},
+  overlayDismissedAtById: {},
   defaultAdvertisedEndpointKey: null,
   pullRequestMergeMethod: "merge",
+  factoryTaskOrder: [],
+  reviewTaskOrder: [],
 };
 
 const LEGACY_PROJECT_CWD_PREFERENCE_PREFIX = "legacy-project-cwd:";
@@ -140,6 +157,7 @@ export function parsePersistedState(parsed: PersistedUiState): UiState {
     projectExpandedById,
     projectOrder,
     threadLastVisitedAtById: sanitizeTimestampRecord(parsed.threadLastVisitedAtById),
+    overlayDismissedAtById: sanitizeTimestampRecord(parsed.overlayDismissedAtById),
     defaultAdvertisedEndpointKey: sanitizeOptionalKey(parsed.defaultAdvertisedEndpointKey),
     sidebarProjectScopeKeys: sanitizeStringArray(
       parsed.sidebarProjectScopeKeys ?? [parsed.sidebarProjectScopeKey],
@@ -147,6 +165,8 @@ export function parsePersistedState(parsed: PersistedUiState): UiState {
     pullRequestMergeMethod: isPullRequestMergeMethod(parsed.pullRequestMergeMethod)
       ? parsed.pullRequestMergeMethod
       : initialState.pullRequestMergeMethod,
+    factoryTaskOrder: sanitizeStringArray(parsed.factoryTaskOrder),
+    reviewTaskOrder: sanitizeStringArray(parsed.reviewTaskOrder),
   };
 }
 
@@ -183,6 +203,7 @@ export function persistState(state: UiState): void {
         projectExpandedById: state.projectExpandedById,
         projectOrder: state.projectOrder,
         threadLastVisitedAtById: state.threadLastVisitedAtById,
+        overlayDismissedAtById: state.overlayDismissedAtById,
         defaultAdvertisedEndpointKey: state.defaultAdvertisedEndpointKey,
         sidebarProjectScopeKeys: state.sidebarProjectScopeKeys,
         // Older clients read only this field.
@@ -191,6 +212,8 @@ export function persistState(state: UiState): void {
             ? (state.sidebarProjectScopeKeys[0] ?? null)
             : null,
         pullRequestMergeMethod: state.pullRequestMergeMethod,
+        factoryTaskOrder: state.factoryTaskOrder,
+        reviewTaskOrder: state.reviewTaskOrder,
       } satisfies PersistedUiState),
     );
     if (!legacyKeysCleanedUp) {
@@ -250,6 +273,32 @@ export function markThreadUnread(
       [threadId]: unreadVisitedAt,
     },
   };
+}
+
+export function dismissOverlayThread(state: UiState, threadId: string, at: string): UiState {
+  const atMs = Date.parse(at);
+  if (!Number.isFinite(atMs)) {
+    return state;
+  }
+  const previousAt = state.overlayDismissedAtById[threadId];
+  const previousAtMs = previousAt ? Date.parse(previousAt) : NaN;
+  if (Number.isFinite(previousAtMs) && previousAtMs >= atMs) {
+    return state;
+  }
+  return {
+    ...state,
+    overlayDismissedAtById: {
+      ...state.overlayDismissedAtById,
+      [threadId]: at,
+    },
+  };
+}
+
+export function restoreOverlayDismissals(state: UiState): UiState {
+  if (Object.keys(state.overlayDismissedAtById).length === 0) {
+    return state;
+  }
+  return { ...state, overlayDismissedAtById: {} };
 }
 
 function setDefaultAdvertisedEndpointKey(state: UiState, key: string | null): UiState {
@@ -363,9 +412,13 @@ export function reorderProjects(
 interface UiStateStore extends UiState {
   markThreadVisited: (threadId: string, visitedAt: string) => void;
   markThreadUnread: (threadId: string, latestTurnCompletedAt: string | null | undefined) => void;
+  dismissOverlayThread: (threadId: string, at: string) => void;
+  restoreOverlayDismissals: () => void;
   setDefaultAdvertisedEndpointKey: (key: string | null) => void;
   setSidebarProjectScopeKeys: (projectKeys: readonly string[]) => void;
   setPullRequestMergeMethod: (method: PullRequestMergeMethod) => void;
+  setFactoryTaskOrder: (order: readonly string[]) => void;
+  setReviewTaskOrder: (order: readonly string[]) => void;
   setProjectExpanded: (projectIds: string | readonly string[], expanded: boolean) => void;
   reorderProjects: (
     currentProjectOrder: readonly string[],
@@ -380,11 +433,15 @@ export const useUiStateStore = create<UiStateStore>((set) => ({
     set((state) => markThreadVisited(state, threadId, visitedAt)),
   markThreadUnread: (threadId, latestTurnCompletedAt) =>
     set((state) => markThreadUnread(state, threadId, latestTurnCompletedAt)),
+  dismissOverlayThread: (threadId, at) => set((state) => dismissOverlayThread(state, threadId, at)),
+  restoreOverlayDismissals: () => set((state) => restoreOverlayDismissals(state)),
   setDefaultAdvertisedEndpointKey: (key) =>
     set((state) => setDefaultAdvertisedEndpointKey(state, key)),
   setSidebarProjectScopeKeys: (projectKeys) =>
     set((state) => setSidebarProjectScopeKeys(state, projectKeys)),
   setPullRequestMergeMethod: (method) => set((state) => setPullRequestMergeMethod(state, method)),
+  setFactoryTaskOrder: (order) => set((state) => ({ ...state, factoryTaskOrder: [...order] })),
+  setReviewTaskOrder: (order) => set((state) => ({ ...state, reviewTaskOrder: [...order] })),
   setProjectExpanded: (projectIds, expanded) =>
     set((state) => setProjectExpanded(state, projectIds, expanded)),
   reorderProjects: (currentProjectOrder, draggedProjectIds, targetProjectIds) =>
@@ -393,7 +450,15 @@ export const useUiStateStore = create<UiStateStore>((set) => ({
     ),
 }));
 
-useUiStateStore.subscribe((state) => debouncedPersistState.maybeExecute(state));
+// Only the main window saves UI state. A thread window reads it at start; its
+// thread visits reach the main window through the server.
+if (!isThreadWindow) {
+  // Only the main window saves UI state. A thread window reads it at start; its
+  // thread visits reach the main window through the server.
+  if (!isThreadWindow) {
+    useUiStateStore.subscribe((state) => debouncedPersistState.maybeExecute(state));
+  }
+}
 
 if (typeof window !== "undefined" && typeof window.addEventListener === "function") {
   window.addEventListener("beforeunload", () => {

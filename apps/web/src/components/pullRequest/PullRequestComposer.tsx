@@ -4,6 +4,7 @@ import { MessageSquareIcon, Trash2Icon, XIcon } from "lucide-react";
 import { T, useGT, plural, part, select } from "gt-react";
 import { useRef, useState } from "react";
 
+import { useClientSettings } from "~/hooks/useSettings";
 import { Button } from "../ui/button";
 import { OpenPopupRegistration } from "../ui/open-popups";
 import { Popover, PopoverClose, PopoverPopup, PopoverTitle, PopoverTrigger } from "../ui/popover";
@@ -46,6 +47,7 @@ export function PullRequestComposer({
 }) {
   const gt = useGT();
   const term = changeRequestTermKind(sourceControlClients.get(detail.provider).changeRequest);
+  const focusedView = useClientSettings((settings) => settings.focusedPullRequestView);
   const [open, setOpen] = useState(false);
   const [reviewPending, setReviewPending] = useState(false);
   const [requestedMode, setRequestedMode] = useState<"comment" | "review">("comment");
@@ -219,6 +221,7 @@ export function PullRequestComposer({
         {verdicts.length > 0 ? (
           <div hidden={mode !== "review"}>
             <PullRequestReviewForm
+              initialVerdict={focusedView ? "approve" : "comment"}
               active={open && mode === "review"}
               environmentId={environmentId}
               reference={reference}

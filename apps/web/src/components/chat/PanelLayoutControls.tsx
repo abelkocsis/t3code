@@ -1,4 +1,8 @@
 import {
+  CalendarDaysIcon,
+  CoffeeIcon,
+  ExternalLinkIcon,
+  ListChecksIcon,
   PanelBottomIcon,
   PanelRightIcon,
   SquareMenuIcon,
@@ -7,10 +11,13 @@ import {
 } from "lucide-react";
 import { useGT } from "gt-react";
 import { memo, type ReactNode, useLayoutEffect, useRef } from "react";
+import { useTitlebarControlsInset } from "../../hooks/useTitlebarControlsInset";
 
 import { cn } from "~/lib/utils";
 import { requestWorkspaceContentFocus } from "~/lib/workspaceFocus";
 
+import { isElectron } from "../../env";
+import { useStepAwayStore } from "../../stepAwayStore";
 import type { ThreadPanelPresentation } from "../../rightPanelLayout";
 import { PopoverCreateHandle, PopoverTrigger } from "../ui/popover";
 import { useMobileSidebarSheetMounted } from "../ui/sidebar";
@@ -36,6 +43,17 @@ export interface PanelLayoutControlsProps {
   rightPanelOpen: boolean;
   rightPanelShortcutLabel: string | null;
   rightPanelUnavailableLabel?: string;
+  /**
+   * Toggles the to-do list tab. Absent on a surface that has no right panel to
+   * open it in, which is why the control is not offered there.
+   */
+  onOpenTodos?: (() => void) | undefined;
+  todosOpen?: boolean;
+  /** Toggles the daily summary tab. Absent for the same reason the list's is. */
+  onOpenStandup?: (() => void) | undefined;
+  standupOpen?: boolean;
+  /** Opens the thread in its own window. Absent where a thread cannot have one. */
+  onOpenInWindow?: (() => void) | undefined;
   onToggleTerminal: () => void;
   onToggleThreadPanel: () => void;
   onToggleRightPanel: () => void;
@@ -56,6 +74,11 @@ export const PanelLayoutControls = memo(function PanelLayoutControls({
   rightPanelOpen,
   rightPanelShortcutLabel,
   rightPanelUnavailableLabel,
+  onOpenTodos,
+  todosOpen = false,
+  onOpenStandup,
+  standupOpen = false,
+  onOpenInWindow,
   onToggleTerminal,
   onToggleThreadPanel,
   onToggleRightPanel,
@@ -97,7 +120,11 @@ export const PanelLayoutControls = memo(function PanelLayoutControls({
       className="flex h-full shrink-0 items-center gap-1 [-webkit-app-region:no-drag]"
       data-panel-layout-controls
     >
+      <StepAwayToggle />
+      {onOpenTodos ? <TodoToggle open={todosOpen} onOpen={onOpenTodos} /> : null}
+      {onOpenStandup ? <StandupToggle open={standupOpen} onOpen={onOpenStandup} /> : null}
       {showThreadPanelControl ? threadPanelControl : null}
+      {onOpenInWindow ? <OpenInWindowControl onOpen={onOpenInWindow} /> : null}
       {showTerminalControl ? (
         <SharedTooltipTrigger
           render={<span className="flex shrink-0" />}
@@ -166,6 +193,120 @@ export const PanelLayoutControls = memo(function PanelLayoutControls({
     </div>
   );
 });
+
+/**
+ * Step away mode: the overlay window at a size that reads from across a room.
+ *
+ * Desktop only, because the overlay is an Electron window. A browser tab has
+ * nothing to grow, so the control is not offered there rather than being
+ * offered and doing nothing.
+ */
+function StepAwayToggle() {
+  const gt = useGT();
+  const active = useStepAwayStore((state) => state.active);
+  const toggle = useStepAwayStore((state) => state.toggle);
+  if (!isElectron) return null;
+  return (
+    <SharedTooltipTrigger
+      render={<span className="flex shrink-0" />}
+      label={
+        active
+          ? gt("Leave step away mode")
+          : gt("Step away mode: a large overlay you can read from across the room")
+      }
+      side="bottom"
+    >
+      <Toggle
+        className="shrink-0 [-webkit-app-region:no-drag]"
+        pressed={active}
+        onPressedChange={toggle}
+        aria-label={active ? gt("Leave step away mode") : gt("Step away mode")}
+        variant="ghost"
+        size="sm"
+      >
+        <CoffeeIcon className="size-4" />
+      </Toggle>
+    </SharedTooltipTrigger>
+  );
+}
+
+/**
+ * The to-do list spans the whole environment, not the thread it is opened from.
+ * A second press closes the panel while the list is the tab on screen.
+ */
+function TodoToggle({ open, onOpen }: { open: boolean; onOpen: () => void }) {
+  const gt = useGT();
+  return (
+    <SharedTooltipTrigger
+      render={<span className="flex shrink-0" />}
+      label={gt("Your to-do list")}
+      side="bottom"
+    >
+      <Toggle
+        className="shrink-0 [-webkit-app-region:no-drag]"
+        pressed={open}
+        onPressedChange={onOpen}
+        aria-label={gt("To-do list")}
+        variant="ghost"
+        size="sm"
+      >
+        <ListChecksIcon className="size-4" />
+      </Toggle>
+    </SharedTooltipTrigger>
+  );
+}
+
+/**
+ * The daily summary spans every project in the environment, so it lives in this
+ * row and not in the thread's own tabs. A second press closes the panel.
+ */
+function StandupToggle({ open, onOpen }: { open: boolean; onOpen: () => void }) {
+  const gt = useGT();
+  return (
+    <SharedTooltipTrigger
+      render={<span className="flex shrink-0" />}
+      label={gt("Daily summary for your standup")}
+      side="bottom"
+    >
+      <Toggle
+        className="shrink-0 [-webkit-app-region:no-drag]"
+        pressed={open}
+        onPressedChange={onOpen}
+        aria-label={gt("Daily summary")}
+        variant="ghost"
+        size="sm"
+      >
+        <CalendarDaysIcon className="size-4" />
+      </Toggle>
+    </SharedTooltipTrigger>
+  );
+}
+
+/**
+ * Opens the thread in its own window, beside the main one. It is an action, but
+ * it uses the row's toggle so that it looks like its neighbours.
+ */
+function OpenInWindowControl({ onOpen }: { onOpen: () => void }) {
+  const gt = useGT();
+  return (
+    <SharedTooltipTrigger
+      render={<span className="flex shrink-0" />}
+      label={gt("Open in new window")}
+      side="bottom"
+    >
+      <Toggle
+        className="shrink-0 [-webkit-app-region:no-drag]"
+        pressed={false}
+        onPressedChange={onOpen}
+        aria-label={gt("Open in new window")}
+        variant="ghost"
+        size="sm"
+      >
+        <ExternalLinkIcon className="size-4" />
+      </Toggle>
+    </SharedTooltipTrigger>
+  );
+}
 
 export const RightPanelMaximizeControl = memo(function RightPanelMaximizeControl({
   maximized,
@@ -252,9 +393,14 @@ export function WorkspaceTitlebarControls(props: {
   }, [rightPanelOpen, maximized]);
 
   const mobileSidebarSheetMounted = useMobileSidebarSheetMounted();
+  // The right panel tab strip reserves exactly as much room as this cluster occupies.
+  const titlebarControlsInsetRef = useTitlebarControlsInset();
   return (
     <div
-      ref={controlsRef}
+      ref={(node) => {
+        controlsRef.current = node;
+        titlebarControlsInsetRef(node);
+      }}
       className={cn(
         "pointer-events-none fixed top-[var(--workspace-controls-top)] right-[var(--workspace-controls-right)] z-50 mr-px flex h-[var(--workspace-topbar-height)] items-center gap-1 [-webkit-app-region:no-drag]",
         mobileSidebarSheetMounted && "hidden",

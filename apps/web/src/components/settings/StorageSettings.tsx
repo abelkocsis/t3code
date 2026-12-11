@@ -5,6 +5,7 @@ import type {
 } from "@t3tools/contracts";
 import { resolvePastedPath } from "@t3tools/shared/path";
 import { resolveWorktreeCleanup } from "@t3tools/shared/projectSettings";
+import * as Equal from "effect/Equal";
 import { useRef, useState } from "react";
 import { useAtomValue } from "@effect/atom-react";
 import {
@@ -28,6 +29,7 @@ import { m, type MessageResolver } from "../../i18n/messages";
 import { Input } from "../ui/input";
 import { Select, SelectItem, SelectPopup, SelectTrigger, SelectValue } from "../ui/select";
 import { Switch } from "../ui/switch";
+import { Textarea } from "../ui/textarea";
 import {
   NumberField,
   NumberFieldDecrement,
@@ -624,7 +626,12 @@ function StorageCleanupScopeNotice() {
   );
 }
 
-export function WorktreeCleanupSection() {
+export function WorktreeCleanupSection({
+  ignorePatternsOnly = false,
+}: {
+  /** The BitSafe page lists only the fork's own rule. */
+  ignorePatternsOnly?: boolean;
+} = {}) {
   const messages = useMessages();
   const setting = useSearchableSetting();
   const gt = useGT();
@@ -646,9 +653,13 @@ export function WorktreeCleanupSection() {
   const ruleStatus = (key: keyof StorageCleanupSettings) =>
     targets.some(
       (target) =>
-        ({ ...target.settings.storageCleanup, ...resolveWorktreeCleanup(target.settings, null) })[
-          key
-        ] !== settings[key],
+        !Equal.equals(
+          {
+            ...target.settings.storageCleanup,
+            ...resolveWorktreeCleanup(target.settings, null),
+          }[key],
+          settings[key],
+        ),
     )
       ? gt`Mixed across selected machines`
       : undefined;
@@ -661,6 +672,44 @@ export function WorktreeCleanupSection() {
     isProjectScope
       ? updateSettings({ worktreeCleanup: { mode: "custom", rules: patch } }, options)
       : update(patch, options);
+
+  const ignorePatternsRow =
+    ignorePatternsOnly || settings.worktreeKeepWhen === "any-local-files" ? (
+      <SettingsRow
+        {...setting("storage-worktree-ignore-patterns")}
+        status={ruleStatus("worktreeIgnorePatterns")}
+        managedPaths={lockablePath("worktreeIgnorePatterns")}
+        description={
+          settings.worktreeKeepWhen === "any-local-files"
+            ? gt(
+                "Ignored paths that match these patterns, such as build output, no longer keep the worktree. One .gitignore pattern per line.",
+              )
+            : gt(
+                "Choose Any local files under Worktrees → Keep worktrees with local changes to use these patterns.",
+              )
+        }
+        serverScoped={!isProjectScope}
+      >
+        <div className="mt-3 max-w-2xl pb-3.5">
+          <Textarea
+            key={settings.worktreeIgnorePatterns.join("\n")}
+            defaultValue={settings.worktreeIgnorePatterns.join("\n")}
+            onBlur={(event) => {
+              const worktreeIgnorePatterns = event.target.value
+                .split("\n")
+                .map((line) => line.trim())
+                .filter((line) => line !== "");
+              if (!Equal.equals(worktreeIgnorePatterns, settings.worktreeIgnorePatterns))
+                updateWorktree({ worktreeIgnorePatterns });
+            }}
+            rows={3}
+            placeholder={"target/\ndist/"}
+            aria-label={gt("Ignore matching gitignored files")}
+            disabled={settings.worktreeKeepWhen !== "any-local-files"}
+          />
+        </div>
+      </SettingsRow>
+    ) : null;
 
   if (
     isProjectScope &&
@@ -684,6 +733,13 @@ export function WorktreeCleanupSection() {
       </SettingsSection>
     );
   }
+
+  if (ignorePatternsOnly)
+    return (
+      <SettingsSection id="bitsafe-worktrees" title={gt("Worktrees")}>
+        {ignorePatternsRow}
+      </SettingsSection>
+    );
 
   return (
     <SettingsSection id="storage-worktrees" title={gt`Cleanup`}>
@@ -882,6 +938,7 @@ export function WorktreeCleanupSection() {
                   }
                 />
               )}
+              {ignorePatternsRow}
             </AdvancedSettings>
           </>
         )}

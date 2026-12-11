@@ -1,3 +1,8 @@
+import { ThreadId } from "./baseSchemas.ts";
+import {
+  PullRequestCommentAssessment,
+  PullRequestCommentAssessmentInput,
+} from "./pullRequestCommentAssessment.ts";
 import {
   OrchestrationV2SearchThreadError,
   OrchestrationV2SearchThreadInput,
@@ -12,6 +17,15 @@ import {
   AgentToolsListError,
   AgentToolsListInput,
 } from "./agentTools.ts";
+  ForkThreadSetFactoryInput,
+  ForkThreadSetFolderInput,
+  ForkThreadSetSlackThreadInput,
+  ForkThreadState,
+  ForkThreadStateError,
+  ForkThreadStateStreamEvent,
+  ForkThreadStateSubscribeInput,
+} from "./fork.ts";
+import { SlackThreadReplyError, SlackThreadReplyInput, SlackThreadReplyResult } from "./slack.ts";
 import {
   McpAppCallToolInput,
   McpAppCallToolResult,
@@ -49,6 +63,26 @@ import {
   ChatGptHandoffState,
 } from "./providerSetup.ts";
 import * as Schema from "effect/Schema";
+import {
+  StandupError,
+  StandupGenerateInput,
+  StandupInstructInput,
+  StandupInstructResult,
+  StandupLearnInput,
+  StandupLearnResult,
+  StandupSaveInput,
+  StandupState,
+  StandupStateInput,
+  StandupSummary,
+  StandupUpdateItemsInput,
+} from "./standup.ts";
+import { TodoError, TodoList, TodoListInput } from "./todos.ts";
+import {
+  AgentInstructionsError,
+  AgentInstructionsGlobalFile,
+  AgentInstructionsGlobalInput,
+  AgentInstructionsGlobalWriteInput,
+} from "./agentInstructions.ts";
 import * as Rpc from "effect/rpc/Rpc";
 import * as RpcGroup from "effect/rpc/RpcGroup";
 import * as RpcMiddleware from "effect/rpc/RpcMiddleware";
@@ -500,6 +534,11 @@ import {
   SourceControlCloneRepositoryInput,
   SourceControlCloneRepositoryResult,
   SourceControlDiscoveryResult,
+  SourceControlIssueDetailsInput,
+  SourceControlIssueDetailsResult,
+  SourceControlIssueError,
+  SourceControlIssueSearchInput,
+  SourceControlIssueSearchResult,
   SourceControlPublishRepositoryInput,
   SourceControlPublishRepositoryResult,
   SourceControlRepositoryError,
@@ -635,7 +674,24 @@ export const WS_METHODS = {
   serverUpsertKeybinding: "server.upsertKeybinding",
   serverRemoveKeybinding: "server.removeKeybinding",
   serverRunStorageCleanup: "server.runStorageCleanup",
+  forkThreadStateSubscribe: "fork.threadState.subscribe",
+  forkThreadSetFolder: "fork.threadState.setFolder",
+  factoryTargetStorage: "fork.factory.targetStorage",
+  factoryCleanTargets: "fork.factory.cleanTargets",
+  forkThreadSetFactory: "fork.threadState.setFactory",
+  forkThreadSetSlackThread: "fork.threadState.setSlackThread",
+  forkReplyInSlackThread: "fork.slack.replyInThread",
   serverGetStorageCleanupReport: "server.getStorageCleanupReport",
+  serverGetStandupState: "server.getStandupState",
+  serverGenerateStandupSummary: "server.generateStandupSummary",
+  serverUpdateStandupItems: "server.updateStandupItems",
+  serverSaveStandupSummary: "server.saveStandupSummary",
+  serverInstructStandupSummary: "server.instructStandupSummary",
+  serverLearnStandupSummary: "server.learnStandupSummary",
+  serverGetTodoList: "server.getTodoList",
+  serverSetTodoList: "server.setTodoList",
+  forkReadGlobalAgentInstructions: "fork.agentInstructions.readGlobal",
+  forkWriteGlobalAgentInstructions: "fork.agentInstructions.writeGlobal",
   serverGetDatabaseStorage: "server.getDatabaseStorage",
   serverReclaimDatabaseSpace: "server.reclaimDatabaseSpace",
   peerLinksList: "peerLinks.list",
@@ -719,6 +775,7 @@ export const WS_METHODS = {
   pullRequestsPreview: "pullRequests.preview",
   pullRequestsChecks: "pullRequests.checks",
   pullRequestsActivity: "pullRequests.activity",
+  pullRequestsAssessComments: "pullRequests.assessComments",
   pullRequestsReviewGuide: "pullRequests.reviewGuide",
   pullRequestsGenerateReviewGuide: "pullRequests.generateReviewGuide",
   pullRequestsThreadComments: "pullRequests.threadComments",
@@ -768,6 +825,8 @@ export const WS_METHODS = {
   sourceControlAppAccess: "sourceControl.appAccess",
   sourceControlStarred: "sourceControl.starred",
   sourceControlStar: "sourceControl.star",
+  sourceControlSearchIssues: "sourceControl.searchIssues",
+  sourceControlIssueDetails: "sourceControl.issueDetails",
   projectCloneStart: "projectClone.start",
   projectCloneCancel: "projectClone.cancel",
   projectCloneRetry: "projectClone.retry",
@@ -1007,6 +1066,56 @@ const WsToolsAgentMcpServersRpc = Rpc.make(WS_METHODS.toolsAgentMcpServers, {
   error: EnvironmentAuthorizationError,
 });
 
+const FactoryTargetInput = Schema.Struct({
+  scope: Schema.Literals(["completed", "all", "thread"]),
+  threadId: Schema.optional(ThreadId),
+});
+const FactoryTargetStorage = Schema.Struct({
+  bytes: Schema.Number,
+  folders: Schema.Number,
+});
+const WsFactoryTargetStorageRpc = Rpc.make(WS_METHODS.factoryTargetStorage, {
+  payload: FactoryTargetInput,
+  success: FactoryTargetStorage,
+  error: Schema.Union([ForkThreadStateError, EnvironmentAuthorizationError]),
+});
+const WsFactoryCleanTargetsRpc = Rpc.make(WS_METHODS.factoryCleanTargets, {
+  payload: FactoryTargetInput,
+  success: FactoryTargetStorage,
+  error: Schema.Union([ForkThreadStateError, EnvironmentAuthorizationError]),
+});
+
+const WsForkThreadStateSubscribeRpc = Rpc.make(WS_METHODS.forkThreadStateSubscribe, {
+  payload: ForkThreadStateSubscribeInput,
+  success: ForkThreadStateStreamEvent,
+  stream: true,
+  error: Schema.Union([ForkThreadStateError, EnvironmentAuthorizationError]),
+});
+const WsForkThreadSetFolderRpc = Rpc.make(WS_METHODS.forkThreadSetFolder, {
+  payload: ForkThreadSetFolderInput,
+  success: ForkThreadState,
+  error: Schema.Union([ForkThreadStateError, EnvironmentAuthorizationError]),
+});
+const WsForkThreadSetFactoryRpc = Rpc.make(WS_METHODS.forkThreadSetFactory, {
+  payload: ForkThreadSetFactoryInput,
+  success: ForkThreadState,
+  error: Schema.Union([ForkThreadStateError, EnvironmentAuthorizationError]),
+});
+const WsForkThreadSetSlackThreadRpc = Rpc.make(WS_METHODS.forkThreadSetSlackThread, {
+  payload: ForkThreadSetSlackThreadInput,
+  success: ForkThreadState,
+  error: Schema.Union([ForkThreadStateError, EnvironmentAuthorizationError]),
+});
+/**
+ * Posts a reply in a Slack thread as the user, through the Slack connection of a provider account
+ * on this server. Each call sends a message, so the client calls it only on an explicit Send.
+ */
+const WsForkReplyInSlackThreadRpc = Rpc.make(WS_METHODS.forkReplyInSlackThread, {
+  payload: SlackThreadReplyInput,
+  success: SlackThreadReplyResult,
+  error: Schema.Union([SlackThreadReplyError, EnvironmentAuthorizationError]),
+});
+
 const WsServerRunStorageCleanupRpc = Rpc.make(WS_METHODS.serverRunStorageCleanup, {
   payload: Schema.Struct({}),
   success: StorageCleanupReport,
@@ -1018,6 +1127,94 @@ const WsServerGetStorageCleanupReportRpc = Rpc.make(WS_METHODS.serverGetStorageC
   stream: true,
   error: EnvironmentAuthorizationError,
 });
+
+/**
+ * Loads the day the panel should open on, the days that already hold a stored
+ * summary, and the stored summary for the requested day. It never runs the
+ * model, so opening the panel on a generated day costs nothing.
+ */
+const WsServerGetStandupStateRpc = Rpc.make(WS_METHODS.serverGetStandupState, {
+  payload: StandupStateInput,
+  success: StandupState,
+  error: Schema.Union([EnvironmentAuthorizationError, StandupError]),
+});
+
+/**
+ * Collects the day's work and asks the model to write the bullets. This is the
+ * only method that spends tokens, so the client calls it on an explicit open of
+ * an ungenerated day, or on the Regenerate button.
+ */
+const WsServerGenerateStandupSummaryRpc = Rpc.make(WS_METHODS.serverGenerateStandupSummary, {
+  payload: StandupGenerateInput,
+  success: StandupSummary,
+  error: Schema.Union([EnvironmentAuthorizationError, StandupError]),
+});
+
+/** Replaces the item list, which covers excluding a bullet, editing one and adding one. */
+const WsServerUpdateStandupItemsRpc = Rpc.make(WS_METHODS.serverUpdateStandupItems, {
+  payload: StandupUpdateItemsInput,
+  success: StandupSummary,
+  error: Schema.Union([EnvironmentAuthorizationError, StandupError]),
+});
+
+/** Records the text the user copied out, so the panel shows what was sent. */
+const WsServerSaveStandupSummaryRpc = Rpc.make(WS_METHODS.serverSaveStandupSummary, {
+  payload: StandupSaveInput,
+  success: StandupSummary,
+  error: Schema.Union([EnvironmentAuthorizationError, StandupError]),
+});
+
+/**
+ * Sends a question or an instruction to the model with the day's items and
+ * evidence. An instruction replaces the item list; a question leaves it alone.
+ */
+const WsServerInstructStandupSummaryRpc = Rpc.make(WS_METHODS.serverInstructStandupSummary, {
+  payload: StandupInstructInput,
+  success: StandupInstructResult,
+  error: Schema.Union([EnvironmentAuthorizationError, StandupError]),
+});
+
+/** Asks the model which lasting rules the day's edits show. Stores nothing. */
+const WsServerLearnStandupSummaryRpc = Rpc.make(WS_METHODS.serverLearnStandupSummary, {
+  payload: StandupLearnInput,
+  success: StandupLearnResult,
+  error: Schema.Union([EnvironmentAuthorizationError, StandupError]),
+});
+
+/** Reads the environment's to-do list. Costs a file read and nothing else. */
+const WsServerGetTodoListRpc = Rpc.make(WS_METHODS.serverGetTodoList, {
+  payload: Schema.Struct({}),
+  success: TodoList,
+  error: Schema.Union([EnvironmentAuthorizationError, TodoError]),
+});
+
+/**
+ * Replaces the list. Every edit is a replacement, so the last client to write
+ * wins: the list is short, one person owns it, and merging two orders would
+ * cost more than it saves.
+ */
+const WsServerSetTodoListRpc = Rpc.make(WS_METHODS.serverSetTodoList, {
+  payload: TodoListInput,
+  success: TodoList,
+  error: Schema.Union([EnvironmentAuthorizationError, TodoError]),
+});
+
+/** Reads the provider's global instructions file from the path the server resolves. */
+const WsForkReadGlobalAgentInstructionsRpc = Rpc.make(WS_METHODS.forkReadGlobalAgentInstructions, {
+  payload: AgentInstructionsGlobalInput,
+  success: AgentInstructionsGlobalFile,
+  error: Schema.Union([EnvironmentAuthorizationError, AgentInstructionsError]),
+});
+
+/** Replaces the provider's global instructions file, creating it on the first save. */
+const WsForkWriteGlobalAgentInstructionsRpc = Rpc.make(
+  WS_METHODS.forkWriteGlobalAgentInstructions,
+  {
+    payload: AgentInstructionsGlobalWriteInput,
+    success: AgentInstructionsGlobalFile,
+    error: Schema.Union([EnvironmentAuthorizationError, AgentInstructionsError]),
+  },
+);
 
 const WsServerGetDatabaseStorageRpc = Rpc.make(WS_METHODS.serverGetDatabaseStorage, {
   payload: Schema.Struct({}),
@@ -1418,6 +1615,12 @@ const WsPullRequestsActivityRpc = Rpc.make(WS_METHODS.pullRequestsActivity, {
   error: PullRequestRpcError,
 });
 
+const WsPullRequestsAssessCommentsRpc = Rpc.make(WS_METHODS.pullRequestsAssessComments, {
+  payload: PullRequestCommentAssessmentInput,
+  success: PullRequestCommentAssessment,
+  error: PullRequestRpcError,
+});
+
 const WsPullRequestsReviewGuideRpc = Rpc.make(WS_METHODS.pullRequestsReviewGuide, {
   payload: PullRequestRef,
   success: PullRequestReviewGuideResult,
@@ -1747,6 +1950,18 @@ const WsSubscribeProjectClonesRpc = Rpc.make(WS_METHODS.subscribeProjectClones, 
   success: ProjectCloneListEvent,
   error: EnvironmentAuthorizationError,
   stream: true,
+});
+
+const WsSourceControlSearchIssuesRpc = Rpc.make(WS_METHODS.sourceControlSearchIssues, {
+  payload: SourceControlIssueSearchInput,
+  success: SourceControlIssueSearchResult,
+  error: Schema.Union([SourceControlIssueError, EnvironmentAuthorizationError]),
+});
+
+const WsSourceControlIssueDetailsRpc = Rpc.make(WS_METHODS.sourceControlIssueDetails, {
+  payload: SourceControlIssueDetailsInput,
+  success: SourceControlIssueDetailsResult,
+  error: Schema.Union([SourceControlIssueError, EnvironmentAuthorizationError]),
 });
 
 const WsSourceControlPublishRepositoryRpc = Rpc.make(WS_METHODS.sourceControlPublishRepository, {
@@ -2687,7 +2902,7 @@ export class RpcScopeAuthorization extends RpcMiddleware.Service<RpcScopeAuthori
   { error: EnvironmentAuthorizationError },
 ) {}
 
-export const WsRpcGroup = RpcGroup.make(
+const UpstreamWsRpcGroup = RpcGroup.make(
   WsIssuesListRpc,
   WsIssuesDetailRpc,
   WsIssuesCommentsRpc,
@@ -2811,6 +3026,7 @@ export const WsRpcGroup = RpcGroup.make(
   WsPullRequestsPreviewRpc,
   WsPullRequestsChecksRpc,
   WsPullRequestsActivityRpc,
+  WsPullRequestsAssessCommentsRpc,
   WsPullRequestsReviewGuideRpc,
   WsPullRequestsGenerateReviewGuideRpc,
   WsPullRequestsThreadCommentsRpc,
@@ -2963,3 +3179,28 @@ export const WsRpcGroup = RpcGroup.make(
   WsOrchestrationV2SubscribeCommandOutputRpc,
   WsOrchestrationV2SubscribePromptSuggestionRpc,
 ).middleware(RpcScopeAuthorization);
+
+/** Separate handler groups keep TypeScript below its type-instantiation depth limit. */
+const ForkWsRpcGroup = RpcGroup.make(
+  WsFactoryTargetStorageRpc,
+  WsFactoryCleanTargetsRpc,
+  WsForkThreadSetFactoryRpc,
+  WsSourceControlSearchIssuesRpc,
+  WsSourceControlIssueDetailsRpc,
+  WsForkThreadStateSubscribeRpc,
+  WsForkThreadSetFolderRpc,
+  WsForkThreadSetSlackThreadRpc,
+  WsForkReplyInSlackThreadRpc,
+  WsServerGetStandupStateRpc,
+  WsServerGenerateStandupSummaryRpc,
+  WsServerUpdateStandupItemsRpc,
+  WsServerSaveStandupSummaryRpc,
+  WsServerInstructStandupSummaryRpc,
+  WsServerLearnStandupSummaryRpc,
+  WsServerGetTodoListRpc,
+  WsServerSetTodoListRpc,
+  WsForkReadGlobalAgentInstructionsRpc,
+  WsForkWriteGlobalAgentInstructionsRpc,
+).middleware(RpcScopeAuthorization);
+
+export const WsRpcGroup = UpstreamWsRpcGroup.merge(ForkWsRpcGroup);

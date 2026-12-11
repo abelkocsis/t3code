@@ -401,7 +401,7 @@ export function PullRequestReviewOutcomeIcon({
   className,
 }: {
   outcome: PullRequestReviewOutcome;
-  className?: string;
+  className?: string | undefined;
 }) {
   const presentation = REVIEW_OUTCOME_PRESENTATION[outcome];
   return (
@@ -666,7 +666,16 @@ export function summarizePullRequestChecks(
   ).length;
   const pending = checks.filter((check) => check.status === "pending").length;
   const passed = checks.filter((check) => check.status === "success").length;
-  if (failed > 0) return resolve(msg`${{ failed }} of ${{ total: checks.length }} failing`);
+  // Each state counted on its own: "1 of 9 running" read as if only one check had got anywhere.
+  const counts = () =>
+    [
+      failed > 0 ? resolve(msg("{failed} failing", { failed })) : null,
+      passed > 0 ? resolve(msg("{passed} passed", { passed })) : null,
+      pending > 0 ? resolve(msg("{pending} running", { pending })) : null,
+    ]
+      .filter((segment) => segment !== null)
+      .join(" · ");
+  if (failed > 0) return counts();
   if (workflowApprovalRequired > 0 && otherActionRequired > 0) {
     return resolve(
       msg`${plural(
@@ -706,7 +715,7 @@ export function summarizePullRequestChecks(
       )}`,
     );
   }
-  if (pending > 0) return resolve(msg`${{ pending }} of ${{ total: checks.length }} running`);
+  if (pending > 0) return counts();
   return passed === checks.length
     ? resolve(msg("All checks passed"))
     : resolve(msg`${{ passed }} of ${{ total: checks.length }} passing`);

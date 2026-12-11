@@ -26,8 +26,8 @@ import {
   ScrollTextIcon,
   Trash2Icon,
 } from "lucide-react";
-import { Select, msg, T, useGT, useMessages, select } from "gt-react";
-import { useId, useState } from "react";
+import { Branch, Select, msg, T, useGT, useMessages, select } from "gt-react";
+import { useId, useState, type ReactNode } from "react";
 
 import { useOpenLink } from "~/browser/useOpenLink";
 import { m } from "~/i18n/messages";
@@ -109,7 +109,9 @@ export function PullRequestActionsMenu({
   perform,
   openOnHostText,
   copyReference,
+  newFactoryThreadAction,
 }: {
+  newFactoryThreadAction?: ReactNode;
   environmentId: EnvironmentId;
   reference: PullRequestRef;
   pullRequestKey: string;
@@ -349,6 +351,7 @@ export function PullRequestActionsMenu({
             disabled={handoff !== null}
           />
         ) : null}
+        {newFactoryThreadAction}
         <MenuSeparator />
         {canEditPullRequestMaintainerEdits(detail) ? (
           <>

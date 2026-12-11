@@ -100,12 +100,26 @@ describe("serverSettings helpers", () => {
       worktreeAfterDays: null,
       worktreeSettledAfterDays: null,
       worktreeOnMerge: true,
-      worktreeOnDelete: false,
+      worktreeOnDelete: true,
       worktreeUnchanged: false,
       worktreeKeepWhen: "uncommitted-changes",
+      worktreeIgnorePatterns: [],
       browserArtifactsAfterDays: null,
       logsAfterDays: 30,
     });
+  });
+
+  it("replaces the quick reply list, including an empty one that turns the chips off", () => {
+    expect(DEFAULT_SERVER_SETTINGS.quickReplies.map((reply) => reply.text)).toEqual([
+      "go",
+      "try again",
+      "continue from where you left off",
+      "commit, push",
+    ]);
+    const shortened = [{ id: "go", label: "Go", text: "go" }];
+    const saved = applyServerSettingsPatch(DEFAULT_SERVER_SETTINGS, { quickReplies: shortened });
+    expect(saved.quickReplies).toEqual(shortened);
+    expect(applyServerSettingsPatch(saved, { quickReplies: [] }).quickReplies).toEqual([]);
   });
 
   it("keeps a source control host's saved tokens when a patch sets another host's token", () => {

@@ -17,6 +17,7 @@ import { ChildProcessSpawner } from "effect/process";
 import { makeUnavailableUsageLimits } from "@t3tools/provider-core/server/usageLimits";
 
 import { makeClaudeTextGeneration } from "../../textGeneration/ClaudeTextGeneration.ts";
+import { makeClaudeSlackReply } from "./ClaudeSlackReply.ts";
 import * as ProviderLatestVersions from "@t3tools/provider-core/server/ProviderLatestVersions";
 import * as ProviderHost from "@t3tools/provider-core/server/ProviderHost";
 import * as ServerConfig from "../../config.ts";
@@ -228,6 +229,19 @@ export const ClaudeDriver: ProviderDriver<ClaudeSettings, ClaudeDriverEnv, Path.
       modelCatalog,
       modelRoutes.route,
     );
+    const runSlackReply = yield* makeClaudeSlackReply(effectiveConfig, processEnv);
+    const replyInSlackThread: NonNullable<ProviderInstance["replyInSlackThread"]> = (input) =>
+      runSlackReply(input).pipe(
+        Effect.mapError(
+          (cause) =>
+            new ProviderDriverError({
+              driver: DRIVER_KIND,
+              instanceId,
+              detail: cause.detail,
+              cause,
+            }),
+        ),
+      );
 
     // The organization ID comes from Claude's sign-in file, which T3 reads only with usage access.
     const readOrganizationId = usageAccess.pipe(
@@ -573,6 +587,7 @@ export const ClaudeDriver: ProviderDriver<ClaudeSettings, ClaudeDriverEnv, Path.
         ),
       orchestrationAdapter,
       textGeneration,
+      replyInSlackThread,
       consumeResetCredit,
       auth,
     } satisfies ProviderInstance;

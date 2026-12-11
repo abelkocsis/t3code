@@ -71,6 +71,7 @@ import * as ProjectStore from "../orchestration-v2/ProjectStore.ts";
 import * as PullRequestService from "../pullRequest/PullRequestService.ts";
 import * as SqlitePersistence from "../persistence/Sqlite.ts";
 import * as ProjectSetupScriptRunner from "../project/ProjectSetupScriptRunner.ts";
+import * as ProviderWorkspaceStateService from "../provider/ProviderWorkspaceStateService.ts";
 import * as ProviderRegistry from "../provider/ProviderRegistry.ts";
 import * as ServerSettings from "../serverSettings.ts";
 import * as GitManager from "./GitManager.ts";
@@ -317,6 +318,9 @@ function createTextGeneration(
     generateReviewGuide: () => Effect.succeed({ stops: [] }),
     generateTranscriptionPostProcessing: () =>
       Effect.succeed({ transcription: "processed transcript" }),
+    generateDailySummary: () => Effect.succeed({ items: [] }),
+    instructDailySummary: () => Effect.succeed({ reply: "" }),
+    learnDailySummary: () => Effect.succeed({ rules: [] }),
     ...overrides,
   };
 
@@ -368,6 +372,9 @@ function createTextGeneration(
     generateReviewGuide: (input) => implementation.generateReviewGuide(input),
     generateTranscriptionPostProcessing: (input) =>
       implementation.generateTranscriptionPostProcessing(input),
+    generateDailySummary: (input) => implementation.generateDailySummary(input),
+    instructDailySummary: (input) => implementation.instructDailySummary(input),
+    learnDailySummary: (input) => implementation.learnDailySummary(input),
   };
 }
 
@@ -770,6 +777,11 @@ function makeManager(input?: {
         runForThread: () => Effect.succeed({ status: "no-script" as const }),
       },
     ),
+    // Carrying provider state touches the real provider config directory, so the
+    // tests get a no-op rather than the live service.
+    Layer.succeed(ProviderWorkspaceStateService.ProviderWorkspaceStateService, {
+      linkForWorktree: () => Effect.void,
+    }),
     layerServerSettings,
   ).pipe(
     Layer.provideMerge(layerSourceControlRegistry),

@@ -89,6 +89,8 @@ import {
 import * as RunExecutionService from "./RunExecutionService.ts";
 import * as RuntimePolicy from "./RuntimePolicy.ts";
 import * as TurnItemPositionStore from "./TurnItemPositionStore.ts";
+import * as ForkThreadStateStore from "../fork/ForkThreadStateStore.ts";
+import { appendSlackThreadTurnContext } from "../slack/slackThreadTurnContext.ts";
 import {
   isRestartNoteContinuation,
   pendingRestartCancelledBackgroundWork,
@@ -418,6 +420,7 @@ export const layer: Layer.Layer<
   | TurnItemPositionStore.TurnItemPositionStoreV2
   | TaskFolders.TaskFolders
   | ThreadWorktreeRestore
+  | ForkThreadStateStore.ForkThreadStateStore
 > = Layer.effect(
   ProviderTurnStartServiceV2,
   Effect.gen(function* () {
@@ -437,6 +440,7 @@ export const layer: Layer.Layer<
     const restoreMissingWorktree = yield* makeRestoreMissingWorktree;
     const worktreeRestore = yield* ThreadWorktreeRestore;
     const turnItemPositions = yield* TurnItemPositionStore.TurnItemPositionStoreV2;
+    const forkThreadState = yield* ForkThreadStateStore.ForkThreadStateStore;
 
     // Build draining callbacks outside startup scope so they cannot retain full thread history.
     const makeRunControls = (input: {
@@ -1440,13 +1444,20 @@ export const layer: Layer.Layer<
       });
       let effectiveHandoffs = handoffs;
       let resumeFellBack = false;
-      const messageText = withMessageSenderNote(
+      const composedText = withMessageSenderNote(
         providerMessage,
         projectComposerContextForProvider({
           text: providerMessage.text,
           records: providerMessage.context?.records ?? [],
         }),
       );
+      // The fork's Slack link rides along on every turn; a store failure
+      // must not keep the turn from starting.
+      const forkState = yield* forkThreadState
+        .get(projection.thread.id)
+        .pipe(Effect.orElseSucceed(() => null));
+      const messageText =
+        appendSlackThreadTurnContext(composedText, forkState?.slackThread) ?? composedText;
       const slashCommand = isSlashCommandMessage(providerMessage);
       const goalDriver =
         session.driver === "codex" ||

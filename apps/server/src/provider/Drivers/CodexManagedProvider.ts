@@ -277,6 +277,8 @@ export const makeManagedCodexProvider = Effect.fn("makeManagedCodexProvider")(fu
       ),
     );
   const textGeneration: ProviderInstance["textGeneration"] = {
+    assessPullRequestComments: (value) =>
+      protect("assessPullRequestComments", nativeGeneration.assessPullRequestComments!(value)),
     generateCommitMessage: (value) =>
       protect("generateCommitMessage", nativeGeneration.generateCommitMessage(value)),
     generatePrContent: (value) =>
@@ -292,6 +294,12 @@ export const makeManagedCodexProvider = Effect.fn("makeManagedCodexProvider")(fu
         "generateTranscriptionPostProcessing",
         nativeGeneration.generateTranscriptionPostProcessing(value),
       ),
+    generateDailySummary: (value) =>
+      protect("generateDailySummary", nativeGeneration.generateDailySummary(value)),
+    instructDailySummary: (value) =>
+      protect("instructDailySummary", nativeGeneration.instructDailySummary(value)),
+    learnDailySummary: (value) =>
+      protect("learnDailySummary", nativeGeneration.learnDailySummary(value)),
   };
   return {
     instanceId,

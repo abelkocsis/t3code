@@ -33,6 +33,7 @@ import { normalizePreviewUrl } from "@t3tools/shared/preview";
 import {
   BrowserWindow,
   ClipboardItem,
+  Menu,
   app,
   type Session,
   clipboard,
@@ -485,6 +486,9 @@ const decodePageShortcutKeys = Schema.decodeUnknownOption(
 // about:blank inherits relaxed guest preferences; external editor schemes must reach the OS handler.
 const POPUP_PROTOCOLS = new Set(["http:", "https:"]);
 
+const isPopupUrl = (rawUrl: string): boolean =>
+  POPUP_PROTOCOLS.has(URL.parse(rawUrl)?.protocol ?? "");
+
 // Main-process loadURL bypasses Chromium's renderer-side restrictions on local and inline URLs.
 const IN_PLACE_DENIED_PROTOCOLS = new Set([
   "about:",
@@ -551,6 +555,45 @@ const isPreviewEditingShortcut = (input: Electron.Input, platform: NodeJS.Platfo
     key === "x" ||
     (key === "y" && platform === "win32")
   );
+};
+
+interface PreviewContextMenuTarget {
+  readonly copy: () => void;
+  readonly cut: () => void;
+  readonly paste: () => void;
+  readonly selectAll: () => void;
+  readonly copyImageAt: (x: number, y: number) => void;
+}
+
+const previewContextMenuTemplate = (
+  params: Pick<Electron.ContextMenuParams, "editFlags" | "linkURL" | "mediaType" | "x" | "y">,
+  target: PreviewContextMenuTarget,
+  writeText: (text: string) => void,
+): ReadonlyArray<Electron.MenuItemConstructorOptions> => {
+  const template: Electron.MenuItemConstructorOptions[] = [];
+  if (isPopupUrl(params.linkURL)) {
+    template.push(
+      { label: "Copy Link", click: () => writeText(params.linkURL) },
+      { type: "separator" },
+    );
+  }
+  if (params.mediaType === "image") {
+    template.push(
+      { label: "Copy Image", click: () => target.copyImageAt(params.x, params.y) },
+      { type: "separator" },
+    );
+  }
+  template.push(
+    { label: "Cut", enabled: params.editFlags.canCut, click: () => target.cut() },
+    { label: "Copy", enabled: params.editFlags.canCopy, click: () => target.copy() },
+    { label: "Paste", enabled: params.editFlags.canPaste, click: () => target.paste() },
+    {
+      label: "Select All",
+      enabled: params.editFlags.canSelectAll,
+      click: () => target.selectAll(),
+    },
+  );
+  return template;
 };
 
 const isPreviewInputSignal = (value: unknown): value is PreviewInputSignal => {
@@ -1701,6 +1744,20 @@ const makeNativeOperations = Effect.fn("PreviewManager.makeOperations")(function
       if (!forwarded || !PAGE_FIRST_FORWARDED_COMMANDS.has(forwarded.command)) return;
       host.send(MENU_ACTION_CHANNEL, forwarded.command);
     };
+    const contextMenu = (_event: Electron.Event, params: Electron.ContextMenuParams): void => {
+      runFork(
+        Effect.flatMap(Ref.get(mainWindowRef), (window) =>
+          attempt({ operation: "contextMenu", tabId, webContentsId: wc.id }, () => {
+            const template = previewContextMenuTemplate(params, wc, (text) =>
+              clipboard.writeText(text),
+            );
+            Menu.buildFromTemplate([...template]).popup(
+              Option.isSome(window) ? { window: window.value } : {},
+            );
+          }),
+        ).pipe(Effect.ignore),
+      );
+    };
     yield* Scope.addFinalizer(
       scope,
       attempt({ operation: "detachListeners", tabId, webContentsId: wc.id }, () => {
@@ -1719,6 +1776,7 @@ const makeNativeOperations = Effect.fn("PreviewManager.makeOperations")(function
         wc.off("did-create-window", windowCreated);
         wc.off("before-input-event", beforeInput);
         wc.off("before-mouse-event", beforeMouse);
+        wc.off("context-menu", contextMenu);
         wc.ipc.off(HUMAN_INPUT_CHANNEL, humanInput);
         wc.ipc.off(RECORDING_INPUT_CHANNEL, recordingInput);
         wc.ipc.off(PAGE_UNHANDLED_SHORTCUT_CHANNEL, pageUnhandledShortcut);
@@ -1781,6 +1839,7 @@ const makeNativeOperations = Effect.fn("PreviewManager.makeOperations")(function
         wc.on("did-create-window", windowCreated);
         wc.on("before-input-event", beforeInput);
         wc.on("before-mouse-event", beforeMouse);
+        wc.on("context-menu", contextMenu);
       });
       yield* Ref.update(attachedRef, (attached) =>
         replaceMap(attached, (copy) => {

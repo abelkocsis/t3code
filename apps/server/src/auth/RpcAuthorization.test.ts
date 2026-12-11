@@ -87,6 +87,23 @@ describe("RPC authorization scopes", () => {
   it("still lets readers load settings the way installed Swift clients ask", () => {
     expect(requiredScopeForRpcMethod("server.getSettings")).toBe(AuthOrchestrationReadScope);
   });
+
+  it("rejects unknown RPC method names", () => {
+    for (const method of ["server.notRegistered", "toString", "constructor"]) {
+      expect(() => requiredScopeForRpcMethod(method)).toThrow(
+        `RPC method ${method} has no declared authorization scope.`,
+      );
+    }
+  });
+
+  it("lets file readers see the global agent instructions but only provider managers change them", () => {
+    expect(requiredScopeForRpcMethod(WS_METHODS.forkReadGlobalAgentInstructions)).toBe(
+      AuthFilesystemReadScope,
+    );
+    expect(requiredScopeForRpcMethod(WS_METHODS.forkWriteGlobalAgentInstructions)).toBe(
+      AuthProvidersManageScope,
+    );
+  });
 });
 
 it("requires operate permission for host retry while preserving read-only listing", () => {

@@ -36,6 +36,7 @@ import {
   type EnvironmentId,
   type EnvironmentMachineKind,
   type ScopedThreadRef,
+  type ThreadFactory,
 } from "@t3tools/contracts";
 
 import type { TimestampFormat } from "@t3tools/contracts/settings";
@@ -50,10 +51,13 @@ import {
   CircleDashedIcon,
   CircleDotDashedIcon,
   ClockIcon,
+  EyeIcon,
   FolderGit2Icon,
+  FolderIcon,
   GitBranchIcon,
   MessageCircleQuestionIcon,
   PinIcon,
+  FactoryIcon,
   PinOffIcon,
   ShieldQuestionIcon,
   SquarePenIcon,
@@ -99,6 +103,11 @@ import type { EnvironmentProject } from "@t3tools/client-runtime/state/shell";
 import { cn } from "~/lib/utils";
 import { textDirection } from "~/textDirection";
 import { EnvironmentMachineIcon } from "../EnvironmentMachineIcon";
+import { factoryAttention, isFactoryGateUnseen } from "../factory/factory.logic";
+import {
+  isThreadAttentionUnseen,
+  resolveThreadAttention,
+} from "@t3tools/client-runtime/state/thread-attention";
 import {
   hasUnseenCompletion,
   resolveThreadListRowStatus,
@@ -561,7 +570,7 @@ export function sidebarCardHeightRem(input: {
 // useSortable memoizes on its `disabled` object, so a fresh one per render
 // re-renders every row and marker on each sidebar update.
 export const SIDEBAR_SORTABLE_DRAG_DISABLED = { draggable: true } as const;
-const SIDEBAR_SORTABLE_DRAG_ENABLED = { draggable: false } as const;
+export const SIDEBAR_SORTABLE_DRAG_ENABLED = { draggable: false } as const;
 
 // Takes the row's props rather than a render function: a closure from the
 // sidebar body is new on every sidebar render, which rebuilt the bag and
@@ -612,6 +621,12 @@ export function SortableThreadRow(
 }
 export type SidebarSweepAction = "settle" | "unsettle" | "unsnooze";
 const dropVerbBadge: Record<SidebarDropVerb, ReactNode> = {
+  file: (
+    <>
+      <FolderIcon aria-hidden className="size-3" />
+      <T>File</T>
+    </>
+  ),
   pin: (
     <>
       <PinIcon aria-hidden className="size-3" />
@@ -667,6 +682,8 @@ type SidebarThreadRowProps = {
   // "folder-multiline" adds the card's top and bottom line items under it.
   variant: "card" | "slim" | "folder" | "folder-multiline";
   layout: SidebarRowLayout;
+  /** A row inside a user-made thread folder: any variant, indented under its heading. */
+  inFolder?: boolean;
   navigationParent?: string | undefined;
   variantAction: SidebarSweepAction;
   settlementSupported: boolean;
@@ -674,6 +691,8 @@ type SidebarThreadRowProps = {
   pinningSupported: boolean;
   multiplePullRequestsSupported: boolean;
   isPinned: boolean;
+  /** The fork's factory row for the thread, or null for a plain thread. */
+  factory: ThreadFactory | null;
   sortable?: SortableThreadRowBag | undefined;
   dropVerb: SidebarDropVerb | null;
   dragOverPinned: boolean;
@@ -894,8 +913,32 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
     ? resolveThreadCurrentPullRequestLink(thread.pullRequests)
     : null;
 
-  const isUnread = hasUnseenCompletion({ ...thread, lastVisitedAt });
-  const status = resolveThreadListRowStatus({ ...thread, lastVisitedAt });
+  // A factory task reads by its own state: its agent finishes turns all the time, so only
+  // a gate the user has not opened since counts as unread.
+  const attention = props.factory ? factoryAttention(thread, props.factory) : null;
+  const isUnread = attention
+    ? attention.gateAt !== null &&
+      thread.settledOverride !== "settled" &&
+      isFactoryGateUnseen(attention.gateAt, lastVisitedAt)
+    : hasUnseenCompletion({ ...thread, lastVisitedAt });
+  const status = attention?.status ?? resolveThreadListRowStatus({ ...thread, lastVisitedAt });
+  // The phase behind an unseen row, so the highlight names what is waiting. Opening the
+  // thread clears it; the status label stays.
+  // A subagent's request waits on the user the same way a question does.
+  const threadAttention = attention
+    ? null
+    : resolveThreadAttention({
+        ...thread,
+        status: status === "request" ? "input" : status === "preparing" ? "working" : status,
+      });
+  const unseenPhase = attention
+    ? isUnread
+      ? "completed"
+      : null
+    : threadAttention !== null &&
+        isThreadAttentionUnseen({ attention: threadAttention, lastVisitedAt })
+      ? threadAttention.phase
+      : null;
   const lastVisitedDate = lastVisitedAt === undefined ? null : parseTimestampDate(lastVisitedAt);
   const wokeAtDate = props.wokeAt === null ? null : parseTimestampDate(props.wokeAt);
   const isWoke =
@@ -1168,6 +1211,13 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
     shouldRecede &&
       (status === "preparing" || status === "working") &&
       "opacity-70 transition-opacity hover:opacity-100 focus-within:opacity-100 motion-reduce:transition-none",
+    // An unseen row carries a bar, a wash, and a ring in the colour of what it wants.
+    unseenPhase !== null &&
+      "before:absolute before:inset-y-0 before:left-0 before:w-[4px] before:content-[''] ring-1 ring-inset",
+    unseenPhase === "waiting_for_approval" && "before:bg-warning bg-warning/15 ring-warning/35",
+    unseenPhase === "waiting_for_input" && "before:bg-info bg-info/15 ring-info/35",
+    unseenPhase === "failed" && "before:bg-error bg-error/15 ring-error/35",
+    unseenPhase === "completed" && "before:bg-success bg-success/15 ring-success/35",
     isFileDragOver && "ring-1 ring-inset ring-primary/70",
     isFileDragOver && !props.isActive && !isSelected && "bg-sidebar-row-hover",
     props.sortable?.isDragging &&
@@ -1241,7 +1291,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
       className={cn(
         "min-w-0 text-start text-sm transition-opacity motion-reduce:transition-none",
         sidebarRowItemFlexClassName({ id: "title", form: null, key: "title" }, titleStretches),
-        shouldRecede ? "font-normal" : "font-medium",
+        unseenPhase !== null ? "font-semibold" : shouldRecede ? "font-normal" : "font-medium",
         isRegeneratingTitle
           ? "relative truncate text-muted-foreground"
           : variant !== "slim"
@@ -1375,6 +1425,24 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
       }
     >
       <SquarePenIcon aria-hidden className={draftPenClassName} />
+    </SharedTooltipTrigger>
+  ) : null;
+  const factoryIndicator = props.factory ? (
+    <SharedTooltipTrigger
+      render={
+        <span
+          role="img"
+          aria-label={props.factory.reviewKind === undefined ? gt("Factory task") : gt("Review")}
+          className="inline-flex shrink-0 items-center"
+        />
+      }
+      label={props.factory.reviewKind === undefined ? <T>Factory task</T> : <T>Review</T>}
+    >
+      {props.factory.reviewKind === undefined ? (
+        <FactoryIcon aria-hidden className="size-3 text-muted-foreground/65" />
+      ) : (
+        <EyeIcon aria-hidden className="size-3 text-muted-foreground/65" />
+      )}
     </SharedTooltipTrigger>
   ) : null;
   const showPin =
@@ -1737,7 +1805,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
 
   if (variant !== "card") {
     const multiline = variant === "folder-multiline";
-    const inFolder = variant === "folder" || multiline;
+    const inFolder = props.inFolder === true || variant === "folder" || multiline;
     return (
       <li
         data-thread-item={threadKey}
@@ -1787,7 +1855,9 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
               <span
                 className={cn(
                   "flex shrink-0 items-center transition-opacity",
-                  (!props.isActive || variantAction === "unsettle") &&
+                  // Live compact rows keep their colour; they are still the work.
+                  variantAction !== "settle" &&
+                    (!props.isActive || variantAction === "unsettle") &&
                     "opacity-40 grayscale group-focus-within/sidebar-row:opacity-100 group-focus-within/sidebar-row:grayscale-0 group-hover/sidebar-row:opacity-100 group-hover/sidebar-row:grayscale-0",
                 )}
               >
@@ -1803,6 +1873,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
             {draftIndicator}
             {title}
             {multiline ? titleLineItems : null}
+            {factoryIndicator}
             {pinIndicator}
             {hostPressureIcon}
             {multiline || !shows("terminals") ? null : terminalStatusIcon}
@@ -1869,8 +1940,9 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
                         </>
                       }
                     />
-                  ) : inFolder && topStatus ? (
-                    // Folder rows have no status line, so the status takes the time slot.
+                  ) : (inFolder || variantAction === "settle") && topStatus ? (
+                    // Folder rows and live compact rows have no status line, so the status
+                    // takes the time slot.
                     <span
                       className={cn(
                         "inline-flex items-center gap-1 text-xs font-medium",
@@ -2049,6 +2121,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
               {renderLine("top", topTokens.slice(0, leadingTopTokens))}
               {/* Left of the status slot, the pin would slide when hover swaps the
                   label for the wider row controls. */}
+              {factoryIndicator}
               {pinIndicator}
               {hostPressureIcon}
               {renderLine("top", topTokens.slice(leadingTopTokens))}

@@ -27,6 +27,8 @@ export type {
   BranchNameGenerationResult,
   CommitMessageGenerationInput,
   CommitMessageGenerationResult,
+  DailySummaryGenerationInput,
+  DailySummaryGenerationResult,
   PrContentGenerationInput,
   PrContentGenerationResult,
   ReviewGuideGenerationInput,
@@ -42,12 +44,16 @@ export class TextGeneration extends Context.Service<TextGeneration, ProviderText
 ) {}
 
 type TextGenerationOp =
+  | "assessPullRequestComments"
   | "generateCommitMessage"
   | "generatePrContent"
   | "generateBranchName"
   | "generateThreadTitle"
   | "generateReviewGuide"
-  | "generateTranscriptionPostProcessing";
+  | "generateTranscriptionPostProcessing"
+  | "generateDailySummary"
+  | "instructDailySummary"
+  | "learnDailySummary";
 
 const resolveInstance = (
   registry: ProviderInstanceRegistry.ProviderInstanceRegistry["Service"],
@@ -215,6 +221,47 @@ export const make = Effect.gen(function* () {
         null,
         (service, modelSelection) =>
           service.generateTranscriptionPostProcessing({ ...input, modelSelection }),
+      );
+    }),
+    assessPullRequestComments: Effect.fn("TextGeneration.assessPullRequestComments")(
+      function (input) {
+        return resolveInstance(
+          registry,
+          "assessPullRequestComments",
+          input.modelSelection.instanceId,
+        ).pipe(
+          Effect.flatMap((service) =>
+            service.assessPullRequestComments
+              ? service.assessPullRequestComments(input)
+              : Effect.fail(
+                  new TextGenerationError({
+                    operation: "assessPullRequestComments",
+                    detail: "This provider does not support comment assessment.",
+                  }),
+                ),
+          ),
+        );
+      },
+    ),
+    generateDailySummary: Effect.fn("TextGeneration.generateDailySummary")(function (input) {
+      return generate(
+        "generateDailySummary",
+        input.modelSelection,
+        null,
+        (service, modelSelection) => service.generateDailySummary({ ...input, modelSelection }),
+      );
+    }),
+    instructDailySummary: Effect.fn("TextGeneration.instructDailySummary")(function (input) {
+      return generate(
+        "instructDailySummary",
+        input.modelSelection,
+        null,
+        (service, modelSelection) => service.instructDailySummary({ ...input, modelSelection }),
+      );
+    }),
+    learnDailySummary: Effect.fn("TextGeneration.learnDailySummary")(function (input) {
+      return generate("learnDailySummary", input.modelSelection, null, (service, modelSelection) =>
+        service.learnDailySummary({ ...input, modelSelection }),
       );
     }),
     generateThreadTitle: Effect.fn("TextGeneration.generateThreadTitle")(function (input) {

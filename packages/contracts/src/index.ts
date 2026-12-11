@@ -71,6 +71,12 @@ export * from "./usage.ts";
 export * from "./scheduledTask.ts";
 export * from "./milestones.ts";
 export * from "./workflow.ts";
+export * from "./factory.ts";
+export * from "./fork.ts";
+export * from "./slack.ts";
+export * from "./standup.ts";
+export * from "./todos.ts";
+export * from "./agentInstructions.ts";
 export * from "./worktreeMcp.ts";
 export * from "./resourceTelemetry.ts";
 export * from "./rpc.ts";
@@ -82,3 +88,4 @@ export * from "./settingsSecretValue.ts";
 export * from "./clientRpcPermissions.ts";
 
 export * from "./readAloud.ts";
+export * from "./pullRequestCommentAssessment.ts";
