@@ -401,6 +401,7 @@ const SidebarUtilityMenu = memo(function SidebarUtilityMenu() {
               onClick={handleIssuesClick}
             />
           ) : null}
+          {footerItems.factory ? <SidebarFactoryItem onClick={handleFactoryClick} /> : null}
           {footerItems.usage ? (
             <SidebarUtilityItem
               icon={<ChartNoAxesColumnIcon />}
@@ -408,7 +409,6 @@ const SidebarUtilityMenu = memo(function SidebarUtilityMenu() {
               onClick={handleUsageClick}
             />
           ) : null}
-          {footerItems.factory ? <SidebarFactoryItem onClick={handleFactoryClick} /> : null}
         </>
       )}
       <SidebarThreadUndoNotice />
