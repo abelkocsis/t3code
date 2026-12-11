@@ -42,6 +42,7 @@ import type {
   RuntimeRequestId,
   ScopedThreadRef,
   ServerProvider,
+  ServerProviderUsageWindow,
   ThreadId,
 } from "@t3tools/contracts";
 import {
@@ -419,6 +420,8 @@ export interface ChatComposerProps {
   keepFullHistory: boolean;
   onToggleKeepFullHistory: () => void;
   onUsageLimitsCommand?: (() => void) | undefined;
+  /** The limit window the composer ring shows on a thread that has not started. */
+  usageLimitsRingWindow?: ServerProviderUsageWindow | null;
   sideChatAvailable?: boolean;
   sideChatDisabledReason?: string | null;
   /** Arms a fresh session for the next message; absent where `/clear` is unavailable. */
@@ -4123,7 +4126,10 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
                       dictationTakesFooter && "hidden",
                     )}
                   >
-                    <ComposerLimitsButton onOpen={props.onUsageLimitsCommand} />
+                    <ComposerLimitsButton
+                      window={props.usageLimitsRingWindow ?? null}
+                      onOpen={props.onUsageLimitsCommand}
+                    />
                     {composerControls}
                   </div>
                   <ComposerFooterPrimaryActions
@@ -4229,7 +4235,10 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
                       !restingControlsVisible && "invisible",
                     )}
                   >
-                    <ComposerLimitsButton onOpen={props.onUsageLimitsCommand} />
+                    <ComposerLimitsButton
+                      window={props.usageLimitsRingWindow ?? null}
+                      onOpen={props.onUsageLimitsCommand}
+                    />
                     {composerControls}
                   </div>
                 </div>
