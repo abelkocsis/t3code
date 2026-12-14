@@ -552,6 +552,23 @@ function decideWithFactory(
         );
   }
 
+  // An approval with no new comment and no open thread brings the agent nothing to read, so it
+  // counts as seen while checks or the base still hold the pull request back.
+  if (newReview && !newComment && !newThreads && approved && unresolved === 0) {
+    if (!newFailure && !newStaleBase) {
+      return stage(
+        "under-review",
+        "Approved; waiting on checks.",
+        memoOf(view, view.lastReviewId ?? seenReviewId, seenCommentId),
+      );
+    }
+    return work({
+      comments: false,
+      seenReviewId: view.lastReviewId ?? seenReviewId,
+      seenCommentId: memo.seenCommentId,
+    });
+  }
+
   if (!newReview && !newComment && !newThreads && !newFailure && !newStaleBase) {
     // Ready to merge no longer holds, for example a new commit set checks back to pending.
     if (factory.phase === "ready-to-merge") {

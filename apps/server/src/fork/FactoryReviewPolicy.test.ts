@@ -262,6 +262,25 @@ describe("decideFactoryReview", () => {
     expect(decision?.factory?.review?.seenReviewId).toBe("PRR_1");
   });
 
+  it("counts an approval as seen while checks still run, with no work for the agent", () => {
+    const decision = decide(
+      {
+        view: {
+          lastReviewId: "PRR_1",
+          reviewDecision: "approved",
+          checksState: "pending",
+          mergeState: "unknown",
+          unresolvedReviewThreads: 0,
+        },
+      },
+      { tokenSaving: true },
+    );
+    expect(decision?.factory?.phase).toBe("under-review");
+    expect(decision?.message).toBeNull();
+    expect(decision?.factory?.pendingWork ?? null).toBeNull();
+    expect(decision?.factory?.review?.seenReviewId).toBe("PRR_1");
+  });
+
   it("sends a new review on an approved pull request that still has open threads", () => {
     const decision = decide({
       view: {
