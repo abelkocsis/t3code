@@ -1033,7 +1033,7 @@ function TaskRow({
       </div>
       {(task.factory.reviewRound ?? 0) > 0 ? (
         <span className="shrink-0 text-xs text-muted-foreground">
-          {gt`{count, plural, one {{count} review round} other {{count} review rounds}}`}
+          {gt`{count, plural, one {${{ count: task.factory.reviewRound ?? 0 }} review round} other {${{ count: task.factory.reviewRound ?? 0 }} review rounds}}`}
         </span>
       ) : null}
       <span

@@ -13523,7 +13523,13 @@
   "f7a65e9228e78818": "Task name",
   "510eb94333c400ab": "Rename task",
   "e13121c85b52f04a": "Unknown project",
-  "0c254b60243aea87": "{count, plural, one {{count} review round} other {{count} review rounds}}",
+  "22f27bb6e77af5d9": [
+    "{count, plural, one {",
+    ["count"],
+    " review round} other {",
+    ["count"],
+    " review rounds}}"
+  ],
   "7795ade50595913b": "Time in this stage",
   "b51f8e87e82a372b": ["Open pull request #", ["number"]],
   "cd391f1c19253956": "Open as thread",
