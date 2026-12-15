@@ -184,14 +184,17 @@ export const layer = (ipcMain: DesktopIpcMain) =>
     DesktopIpc,
     Effect.gen(function* () {
       const electronWindow = yield* ElectronWindow.ElectronWindow;
-      return make(ipcMain, (event) =>
-        Effect.map(
-          electronWindow.main,
-          (main) =>
-            Option.isSome(main) &&
-            main.value.webContents.id === event.sender.id &&
-            main.value.webContents.mainFrame === event.senderFrame,
-        ),
+      return make(
+        ipcMain,
+        Effect.fnUntraced(function* (event) {
+          const main = yield* electronWindow.main;
+          const windows = [...Option.toArray(main), ...(yield* electronWindow.ipcWindows)];
+          return windows.some(
+            (window) =>
+              window.webContents.id === event.sender.id &&
+              window.webContents.mainFrame === event.senderFrame,
+          );
+        }),
       );
     }),
   );

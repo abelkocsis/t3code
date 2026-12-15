@@ -1145,11 +1145,13 @@ export const make = Effect.gen(function* () {
       void runPromise(revealWhenReady);
     });
 
-    // Desktop IPC only answers the main window, so register it before its renderer can call in.
+    // Desktop IPC only answers registered app windows, so register before the renderer can call in.
     // A thread window shares the session, so the main window's header policy already covers it.
     if (isMainWindow) {
       yield* electronWindow.setMain(window);
       remoteRequestHeaderOwner = window;
+    } else {
+      yield* electronWindow.addIpcWindow(window);
     }
     const detachRemoteRequestHeaders = isMainWindow
       ? installMainWindowRemoteRequestHeaderPolicy(window.webContents.session, {
