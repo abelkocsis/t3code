@@ -55,6 +55,25 @@ export function factoryTaskStateLabel(task: FactoryTask): string {
   return FACTORY_TASK_STATE_LABELS[task.state];
 }
 
+/**
+ * The human can send the pull request to reviewers and mark the task under review: the task
+ * reached ready for review, or the agent stopped in a build stage with an open pull request
+ * and nothing else to ask. CI still running does not hold the request back.
+ */
+export function awaitsReviewRequest(task: FactoryTask): boolean {
+  if (task.factory.phase === "ready-for-review") return true;
+  return (
+    task.state === "waiting" &&
+    task.factory.pendingWork == null &&
+    !task.thread.hasPendingApprovals &&
+    !task.thread.hasPendingUserInput &&
+    task.factory.phase !== "human-gate" &&
+    task.factory.phase !== "done" &&
+    task.factory.phase !== "ready-to-merge" &&
+    task.pullRequest?.snapshot?.state === "open"
+  );
+}
+
 /** The pull request a task follows: an open one first, then the newest linked one. */
 function factoryTaskPullRequest(thread: EnvironmentThreadShell): FactoryTask["pullRequest"] {
   const links = visibleThreadPullRequests(thread.pullRequests);
@@ -82,8 +101,8 @@ export function factoryTaskState(
   if (thread.hasPendingApprovals || thread.hasPendingUserInput) return "waiting";
   // A running agent is working at every stage, also when the user messaged it at a gate.
   if (isFactoryAgentRunning(thread)) return "working";
-  // Background work the agent left running, such as watching CI, is the agent still at it.
-  if (thread.pendingBackgroundTasks.length > 0) return "working";
+  // Background work such as a CI watch is not the agent working: the task shows what it
+  // waits for instead, so a finished fix with an open pull request asks for its review.
   // Token saving held review work back; it waits for the human to start it.
   if (factory.pendingWork != null) return "waiting";
   const phase = factory.phase;
@@ -120,7 +139,10 @@ export function factoryTaskState(
     return "waiting";
   }
   if (thread.latestRun?.status === "failed" || thread.runtime?.status === "failed") return "error";
-  return phase === "under-review" ? "idle" : "working";
+  if (phase === "under-review") return "idle";
+  // The agent stopped in a build stage: with an open pull request the human marks it under
+  // review; without one nothing runs, so it is idle rather than working.
+  return pullRequest?.snapshot?.state === "open" ? "waiting" : "idle";
 }
 
 export interface FactoryAttention {

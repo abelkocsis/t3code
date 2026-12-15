@@ -154,9 +154,9 @@ describe("factoryAttention", () => {
     });
   });
 
-  it("reads a finished turn between gates as working, not as news", () => {
+  it("reads a finished turn between gates as idle, not as news", () => {
     expect(factoryAttention(thread({ latestRun: completed(LATER) }), factory())).toEqual({
-      status: "working",
+      status: "waiting",
       gateAt: null,
     });
     expect(
@@ -228,13 +228,24 @@ describe("factoryTaskState", () => {
     );
   });
 
-  it("reads background work as working, also under review", () => {
+  it("never reads a CI watch as working", () => {
+    const watching = { pendingBackgroundTasks: [{ taskId: "ci", kind: "monitor" }] as never };
+    expect(factoryTaskState(thread(watching), factory({ phase: "under-review" }))).toBe("idle");
     expect(
       factoryTaskState(
-        thread({ pendingBackgroundTasks: [{ taskId: "ci", kind: "monitor" }] as never }),
-        factory({ phase: "under-review" }),
+        thread({ ...watching, pullRequests: [pullRequest({ state: "open" })] }),
+        factory({ phase: "fix" }),
       ),
-    ).toBe("working");
+    ).toBe("waiting");
+  });
+
+  it("waits on the human when the agent stopped with an open pull request", () => {
+    expect(
+      factoryTaskState(
+        thread({ pullRequests: [pullRequest({ state: "open" })] }),
+        factory({ phase: "fix" }),
+      ),
+    ).toBe("waiting");
   });
 
   it("reads working, done, and error", () => {
@@ -246,7 +257,7 @@ describe("factoryTaskState", () => {
         factory(),
       ),
     ).toBe("error");
-    expect(factoryTaskState(thread(), factory())).toBe("working");
+    expect(factoryTaskState(thread(), factory())).toBe("idle");
   });
 
   it("waits on the human when token saving held review work", () => {

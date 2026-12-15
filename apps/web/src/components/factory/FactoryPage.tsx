@@ -155,6 +155,7 @@ import { WorkspaceBreadcrumb, WorkspaceBreadcrumbItem } from "../WorkspaceBreadc
 import { WorkspacePageContainer } from "../WorkspacePageContainer";
 import { WorkspacePageHeader } from "../WorkspacePageHeader";
 import {
+  awaitsReviewRequest,
   buildReviewRequestMessage,
   collectFactoryTasks,
   FACTORY_PROGRESS_STAGES,
@@ -202,7 +203,7 @@ const STATE_BADGE: Record<
 
 /** Ready for review sends the first request; under review nudges the reviewers again. */
 function canRequestReview(task: FactoryTask): boolean {
-  return task.factory.phase === "ready-for-review" || task.factory.phase === "under-review";
+  return awaitsReviewRequest(task) || task.factory.phase === "under-review";
 }
 
 /** The task state folded to a dot; the word lives in its tooltip. */
@@ -1672,7 +1673,7 @@ function ReviewActions({ task, compact }: { task: FactoryTask; compact: boolean 
     </Tooltip>
   );
 
-  if (phase === "ready-for-review") {
+  if (awaitsReviewRequest(task)) {
     return (
       <>
         {copyButton}
