@@ -39,7 +39,7 @@ import { CSS } from "@dnd-kit/utilities";
 import { useNavigate } from "@tanstack/react-router";
 import type * as Cause from "effect/Cause";
 import * as Schema from "effect/Schema";
-import { msg, T, useGT, useMessages, Var } from "gt-react";
+import { msg, part, plural, T, useGT, useMessages, Var } from "gt-react";
 import {
   AlarmClockIcon,
   ArchiveIcon,
@@ -1034,7 +1034,13 @@ function TaskRow({
       </div>
       {(task.factory.reviewRound ?? 0) > 0 ? (
         <span className="shrink-0 text-xs text-muted-foreground">
-          {gt`{count, plural, one {${{ count: task.factory.reviewRound ?? 0 }} review round} other {${{ count: task.factory.reviewRound ?? 0 }} review rounds}}`}
+          {gt`${plural(
+            { count: task.factory.reviewRound ?? 0 },
+            {
+              one: part`${{ count: task.factory.reviewRound ?? 0 }} review round`,
+              other: part`${{ count: task.factory.reviewRound ?? 0 }} review rounds`,
+            },
+          )}`}
         </span>
       ) : null}
       <span
@@ -1973,7 +1979,7 @@ function GatePanel({ task }: { task: FactoryTask }) {
               disabled={busy || answers === null}
               onClick={() => void sendAnswers()}
             >
-              {gt`{count, plural, =1 {Send answer} other {Send answers}}`}
+              {pending.questions.length === 1 ? gt`Send answer` : gt`Send answers`}
             </Button>
           </div>
         </>

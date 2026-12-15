@@ -16,7 +16,7 @@ import { SortableContext, useSortable, verticalListSortingStrategy } from "@dnd-
 import { CSS } from "@dnd-kit/utilities";
 import { hasStandupEdits } from "@t3tools/contracts";
 import type { EnvironmentId, StandupItem, StandupLearnProposal } from "@t3tools/contracts";
-import { T, useGT, Var } from "gt-react";
+import { part, plural, T, useGT, Var } from "gt-react";
 import {
   Bot,
   ChevronLeft,
@@ -406,7 +406,13 @@ export function StandupPanel({ environmentId }: { environmentId: EnvironmentId |
           <Copy className="size-4" />
           {copied
             ? gt`Copied`
-            : gt`{count, plural, one {Copy ${{ count: keptCount }} bullet} other {Copy ${{ count: keptCount }} bullets}}`}
+            : gt`${plural(
+                { count: keptCount },
+                {
+                  one: part`Copy ${{ count: keptCount }} bullet`,
+                  other: part`Copy ${{ count: keptCount }} bullets`,
+                },
+              )}`}
         </Button>
       </div>
 
@@ -512,7 +518,13 @@ function LearnDialog({
               disabled={selected.length === 0}
               onClick={() => void onSave(selected.map((row) => row.text.trim()))}
             >
-              {gt`{count, plural, one {Save ${{ count: selected.length }} rule} other {Save ${{ count: selected.length }} rules}}`}
+              {gt`${plural(
+                { count: selected.length },
+                {
+                  one: part`Save ${{ count: selected.length }} rule`,
+                  other: part`Save ${{ count: selected.length }} rules`,
+                },
+              )}`}
             </Button>
           ) : null}
         </DialogFooter>

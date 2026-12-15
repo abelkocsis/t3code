@@ -31,7 +31,7 @@ import { SortableContext, useSortable, verticalListSortingStrategy } from "@dnd-
 import { CSS } from "@dnd-kit/utilities";
 import { useNavigate } from "@tanstack/react-router";
 import * as Schema from "effect/Schema";
-import { msg, T, useGT, useMessages, Var } from "gt-react";
+import { msg, part, plural, T, useGT, useMessages, Var } from "gt-react";
 import {
   ArchiveIcon,
   ArrowDownIcon,
@@ -687,7 +687,9 @@ function ReviewRow({
   const opensInBrowser = useClientSettings((s) => s.factoryPullRequestOpensInBrowser);
   const kind = task.factory.reviewKind ?? "pr-review";
   const findings = task.factory.findings ?? [];
-  const open = findings.filter(isReviewFindingOpen).length;
+  const open = findings.filter(
+    (finding) => isReviewFindingOpen(finding) || isReviewFindingWithAuthor(finding),
+  ).length;
   const report = task.factory.report;
   const projects = useProjects();
   const project =
@@ -1136,6 +1138,7 @@ function FindingsPanel({ task }: { task: FactoryTask }) {
   const openThread = () =>
     void navigate({ to: "/$environmentId/$threadId", params: buildThreadRouteParams(ref) });
   const openCount = findings.filter(isOpen).length;
+  const unresolvedCount = openCount + findings.filter(isReviewFindingWithAuthor).length;
   // Posting comes first while a blocking or should-fix finding is still open. Approving comes
   // first once nothing is open and the author has nothing left to address.
   const importantOpen = findings.some(
@@ -1172,7 +1175,7 @@ function FindingsPanel({ task }: { task: FactoryTask }) {
         <div className="flex flex-col gap-2">
           <div className="flex items-center justify-between gap-2">
             <h3 className="text-xs font-medium text-muted-foreground">
-              {gt`${{ open: openCount }} of ${{ total: findings.length }} findings open`}
+              {gt`${{ open: unresolvedCount }} of ${{ total: findings.length }} findings open`}
             </h3>
             <Button
               size="xs"
@@ -1369,7 +1372,15 @@ function FindingsPanel({ task }: { task: FactoryTask }) {
           disabled={busy || ticked.length === 0}
           onClick={() => void postFindings()}
         >
-          {gt`{count, plural, =0 {Post findings} one {Post ${{ count: ticked.length }} finding} other {Post ${{ count: ticked.length }} findings}}`}
+          {ticked.length === 0
+            ? gt`Post findings`
+            : gt`${plural(
+                { count: ticked.length },
+                {
+                  one: part`Post ${{ count: ticked.length }} finding`,
+                  other: part`Post ${{ count: ticked.length }} findings`,
+                },
+              )}`}
         </Button>
         {readyToMerge ? (
           <Button
@@ -1648,7 +1659,10 @@ function StartReviewForm() {
     setText("");
     toastManager.add({
       type: "success",
-      title: gt`{count, plural, one {Review started} other {# reviews started}}`,
+      title: gt`${plural(
+        { count: started },
+        { one: part`Review started`, other: part`${{ count: started }} reviews started` },
+      )}`,
     });
   };
 

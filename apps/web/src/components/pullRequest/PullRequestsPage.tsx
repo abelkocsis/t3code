@@ -27,7 +27,7 @@ import type {
 import { useAtomValue } from "@effect/atom-react";
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import { ArrowDownUpIcon, LayersIcon, Plug2Icon } from "lucide-react";
-import { msg, T, useGT, useMessages, select } from "gt-react";
+import { msg, part, plural, T, useGT, useMessages, select } from "gt-react";
 
 import { m } from "~/i18n/messages";
 import { useEffect, useEffectEvent, useRef, useState, type ComponentProps } from "react";
@@ -1806,7 +1806,13 @@ function ReviewPicksBar() {
   return (
     <div className="flex items-center justify-between gap-3 rounded-lg border border-border/60 bg-accent/40 px-3 py-2 text-xs">
       <span>
-        {gt`{count, plural, one {# pull request picked for review} other {# pull requests picked for review}}`}
+        {gt`${plural(
+          { count: urls.length },
+          {
+            one: part`${{ count: urls.length }} pull request picked for review`,
+            other: part`${{ count: urls.length }} pull requests picked for review`,
+          },
+        )}`}
       </span>
       <span className="flex items-center gap-1">
         <Button size="xs" variant="ghost" onClick={clear}>

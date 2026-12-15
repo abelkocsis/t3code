@@ -8024,20 +8024,26 @@
   "25f2d1e66c9d93e0": ["Link Slack thread… (", ["count"], ")"],
   "0dd9c50df357f591": ["Als ungelesen markieren (", ["count"], ")"],
   "fc5b2a4b55f5fcc0": ["Löschen (", ["count"], ")"],
-  "341a2bebd3b9a348": [
-    "{count, plural, one {",
-    ["count"],
-    " Thread konnte nicht zurückgestellt werden} other {",
-    ["count"],
-    " Threads konnten nicht zurückgestellt werden}}"
+  "0deb66c028bd202e": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " Thread konnte nicht zurückgestellt werden"],
+        "other": [["count"], " Threads konnten nicht zurückgestellt werden"]
+      }
+    ]
   ],
   "a775ec2c21165f4b": "Threads konnten nicht zurückgestellt werden",
-  "c9f7a4d191723e07": [
-    "{count, plural, one {",
-    ["count"],
-    " Thread löschen?} other {",
-    ["count"],
-    " Threads löschen?}}"
+  "67b15904fced4288": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " Thread löschen?"],
+        "other": [["count"], " Threads löschen?"]
+      }
+    ]
   ],
   "fda0450ccea561e4": "Dadurch wird der Gesprächsverlauf dieser Threads dauerhaft gelöscht.",
   "2f1902bea5d4da3c": "Threads konnten nicht gelöscht werden",
@@ -8048,12 +8054,15 @@
   "84fcf963ae9e83d0": "Delete folder",
   "1e379b38f926e307": "The threads in it stay where they are.",
   "5a86a03dc0c05673": ["Delete folder \"", ["name"], "\"?"],
-  "5aa2ab396924c205": [
-    "{count, plural, one {Its ",
-    ["count"],
-    " thread returns to the list. Nothing is deleted.} other {Its ",
-    ["count"],
-    " threads return to the list. Nothing is deleted.}}"
+  "deebcfe6cc68360c": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Its ", ["count"], " thread returns to the list. Nothing is deleted."],
+        "other": ["Its ", ["count"], " threads return to the list. Nothing is deleted."]
+      }
+    ]
   ],
   "d8110806b37e275e": "Thread konnte nicht erstellt werden",
   "d83ad0e030e11756": "Projekt erstellt",
@@ -8089,13 +8098,7 @@
   "663f4b255cfd45d7": "Erledigt",
   "3fa8f2db539948b2": "Wird geladen",
   "b655b62eded46c1a": "Ältere Threads konnten nicht geladen werden. Erneut versuchen",
-  "d2434312c1a4c2ee": [
-    "{count, plural, one {",
-    ["count"],
-    " weiteren anzeigen} other {",
-    ["count"],
-    " weitere anzeigen}}"
-  ],
+  "97979066245a093e": [["count"], " weitere anzeigen"],
   "08ff4b5e32bc46b8": "Keine passenden Projekte.",
   "aed763efb0a6d555": "New thread",
   "6392f9e0f61ae70c": "Noch keine Projekte",
@@ -8163,22 +8166,28 @@
   "1f064ba5fb64a9e1": "Ask about the day, or change the list",
   "515db32662d4d6a3": "Add this item",
   "58ece450ec0388bc": "Send to the model",
-  "53c7efd0ede3ae44": [
-    "{count, plural, one {Copy ",
-    ["count"],
-    " bullet} other {Copy ",
-    ["count"],
-    " bullets}}"
+  "3d8e924496737776": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Copy ", ["count"], " bullet"],
+        "other": ["Copy ", ["count"], " bullets"]
+      }
+    ]
   ],
   "7bdf29292d69377b": "The edits on this day show nothing that would apply on another day.",
   "8164785f30399ea4": "Keep the rules that match how you want every summary written. They go to Settings, under the daily summary prompt.",
   "6619ef611450a2de": "Rule text",
-  "d9905703ba080164": [
-    "{count, plural, one {Save ",
-    ["count"],
-    " rule} other {Save ",
-    ["count"],
-    " rules}}"
+  "4737fa35b95831ac": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Save ", ["count"], " rule"],
+        "other": ["Save ", ["count"], " rules"]
+      }
+    ]
   ],
   "b56710b67b78cda8": "Reorder this item",
   "841c5f9ee67424c0": "Edit this item",
@@ -11177,7 +11186,6 @@
   "b4f7b1026cc9d789": "Repositorys werden geladen...",
   "649cf2b56d20bc6c": "Repositorys erscheinen hier, sobald dieser Thread sie ändert.",
   "712008dc3d24f18f": "Dieser Thread hat noch keine Repository-Worktrees.",
-  "97979066245a093e": [["count"], " weitere anzeigen"],
   "04abeda4a56d909d": "Weitere Repositorys...",
   "320889a026aa8c2a": ["Worktree von ", ["name"], " wird hinzugefügt..."],
   "e89974d6fdbe5552": "Aus diesem Thread entfernen",
@@ -12606,12 +12614,15 @@
   "f7a65e9228e78818": "Task name",
   "510eb94333c400ab": "Rename task",
   "e13121c85b52f04a": "Unknown project",
-  "22f27bb6e77af5d9": [
-    "{count, plural, one {",
-    ["count"],
-    " review round} other {",
-    ["count"],
-    " review rounds}}"
+  "c0db722b716a7e96": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " review round"],
+        "other": [["count"], " review rounds"]
+      }
+    ]
   ],
   "7795ade50595913b": "Time in this stage",
   "b51f8e87e82a372b": ["Open pull request #", ["number"]],
@@ -12663,7 +12674,8 @@
   "4b8311a93d95bd27": "Try again from the thread.",
   "75c8cc99ecac98ef": "Could not send the answers",
   "bf5181ce71943d7f": "Could not send the reply",
-  "1520d1074f21dcbc": "{count, plural, =1 {Send answer} other {Send answers}}",
+  "e72fde0355deef79": "Send answer",
+  "32a0adeb7a2e63cf": "Send answers",
   "5c32add009888cd5": "Agent is working. Last reply:",
   "d32f4d7a0ef319f5": "Last reply from the agent:",
   "76c4c9c3e47f4af5": "The agent is working.",
@@ -15767,7 +15779,16 @@
   "fa32ec58bd3d6125": "Alle Server",
   "adb95d3bb4905033": "Pull Requests sortieren",
   "096c369a6b22480b": "Sortieren",
-  "2e44a80d3cb75209": "{count, plural, one {# pull request picked for review} other {# pull requests picked for review}}",
+  "8dc14bf496d8a04b": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " pull request picked for review"],
+        "other": [["count"], " pull requests picked for review"]
+      }
+    ]
+  ],
   "78ed532fd774df56": "Weitere Pull Requests laden",
   "406cdde8249ecb16": "Grenze deine Suche ein, um weitere Pull Requests zu finden.",
   "4f113bb0bc732b3d": "Löschen",
@@ -16105,12 +16126,16 @@
   "ef1c439c0238d391": "Accept the pushback",
   "948c0f216e360141": "Restore finding",
   "5aee1a93b40ba6b2": "Dismiss finding",
-  "422e7d2a9e96bfd7": [
-    "{count, plural, =0 {Post findings} one {Post ",
-    ["count"],
-    " finding} other {Post ",
-    ["count"],
-    " findings}}"
+  "3d8f6091803891a5": "Post findings",
+  "2841bad71d8be8fc": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Post ", ["count"], " finding"],
+        "other": ["Post ", ["count"], " findings"]
+      }
+    ]
   ],
   "b0c608f8c4cfbf9b": "CI is failing on this pull request. The agent still approves it on the host under your account and answers the Slack thread when there is one.",
   "d013c7180e6c0971": "CI is still running on this pull request. The agent still approves it on the host under your account and answers the Slack thread when there is one.",
@@ -16123,7 +16148,16 @@
   ],
   "48590d417d876664": "the pull request",
   "86ecb296830f6cb9": "Report sections",
-  "4667a094caf7b216": "{count, plural, one {Review started} other {# reviews started}}",
+  "9aadf8282fa74247": [
+    [
+      "count",
+      "plural",
+      {
+        "one": "Review started",
+        "other": [["count"], " reviews started"]
+      }
+    ]
+  ],
   "bba718623bd56421": "Pull request URL or Slack message link, one per line",
   "bbbb99d08e735fb9": "Review kind",
   "cefeebfe7a892baa": "Go",

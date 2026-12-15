@@ -1,5 +1,5 @@
 import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
-import { msg, T, useGT, useMessages } from "gt-react";
+import { msg, part, plural, T, useGT, useMessages } from "gt-react";
 import { m } from "../i18n/messages";
 import { attachSidebarTree } from "../lib/sidebarTree";
 import { type EnvironmentId, type ScopedProjectRef } from "@t3tools/contracts";
@@ -2868,7 +2868,13 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                 type: "error",
                 title:
                   snoozedThreadRefs.length > 0
-                    ? gt`{count, plural, one {Failed to snooze ${{ count: failures.length }} thread} other {Failed to snooze ${{ count: failures.length }} threads}}`
+                    ? gt`${plural(
+                        { count: failures.length },
+                        {
+                          one: part`Failed to snooze ${{ count: failures.length }} thread`,
+                          other: part`Failed to snooze ${{ count: failures.length }} threads`,
+                        },
+                      )}`
                     : gt`Failed to snooze threads`,
                 description: thrownErrorMessage(firstError, m) ?? gt`An error occurred.`,
               }),
@@ -2935,7 +2941,13 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
         const confirmed = await settlePromise(() =>
           api.dialogs.confirm(
             [
-              gt`{count, plural, one {Delete ${{ count }} thread?} other {Delete ${{ count }} threads?}}`,
+              gt`${plural(
+                { count },
+                {
+                  one: part`Delete ${{ count }} thread?`,
+                  other: part`Delete ${{ count }} threads?`,
+                },
+              )}`,
               gt`This permanently clears conversation history for these threads.`,
             ].join("\n"),
             { variant: "destructive" },
@@ -3148,7 +3160,13 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
             ? gt`Delete folder "${{ name: folder.name }}"?`
             : [
                 gt`Delete folder "${{ name: folder.name }}"?`,
-                gt`{count, plural, one {Its ${{ count: members.length }} thread returns to the list. Nothing is deleted.} other {Its ${{ count: members.length }} threads return to the list. Nothing is deleted.}}`,
+                gt`${plural(
+                  { count: members.length },
+                  {
+                    one: part`Its ${{ count: members.length }} thread returns to the list. Nothing is deleted.`,
+                    other: part`Its ${{ count: members.length }} threads return to the list. Nothing is deleted.`,
+                  },
+                )}`,
               ].join("\n"),
         ),
       );
@@ -4436,7 +4454,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                           ? gt`Loading`
                           : olderSettledShelf.failed
                             ? gt`Could not load older threads. Retry`
-                            : gt`{count, plural, one {Show ${{ count: Math.min(hiddenSettledCount, SETTLED_TAIL_PAGE_COUNT) }} more} other {Show ${{ count: Math.min(hiddenSettledCount, SETTLED_TAIL_PAGE_COUNT) }} more}}`}
+                            : gt`Show ${{ count: Math.min(hiddenSettledCount, SETTLED_TAIL_PAGE_COUNT) }} more`}
                       </button>
                     </li>
                   ) : null}
