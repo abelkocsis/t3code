@@ -98,6 +98,13 @@ export function factoryTaskState(
   now: number = Date.now(),
 ): FactoryTaskState {
   if (isFactoryTaskSnoozed(thread, now)) return "snoozed";
+  const phase = factory.phase;
+  const pullRequest = factoryTaskPullRequest(thread);
+  // A merged or closed pull request ends the task; leftover prompts or held work no longer
+  // wait on the human.
+  if (FACTORY_COMPLETED_PHASES.includes(phase) && pullRequest?.snapshot?.state !== "open") {
+    return "done";
+  }
   if (thread.hasPendingApprovals || thread.hasPendingUserInput) return "waiting";
   // A running agent is working at every stage, also when the user messaged it at a gate.
   if (isFactoryAgentRunning(thread)) return "working";
@@ -105,10 +112,8 @@ export function factoryTaskState(
   // waits for instead, so a finished fix with an open pull request asks for its review.
   // Token saving held review work back; it waits for the human to start it.
   if (factory.pendingWork != null) return "waiting";
-  const phase = factory.phase;
   // "done" with an open pull request is the moment before the server moves the task to
   // ready for review, so it already waits on the human rather than looking finished.
-  const pullRequest = factoryTaskPullRequest(thread);
   if (
     phase === "done" &&
     factory.reviewKind === undefined &&
