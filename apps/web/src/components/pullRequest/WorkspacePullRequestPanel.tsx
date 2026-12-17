@@ -156,6 +156,7 @@ export function WorkspacePullRequestPanel({
           getShortcutContext={getShortcutContext}
           shortcutsEnabled={panelSurface?.id === surface.id}
           environmentId={panelEnvironmentId}
+          onClose={() => useRightPanelStore.getState().close(panelRef)}
           reference={{
             projectId: surface.projectId as ProjectId,
             repository: surface.repository,

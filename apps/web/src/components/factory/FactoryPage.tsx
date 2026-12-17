@@ -469,195 +469,204 @@ export function FactoryPage() {
 
   return (
     <SidebarInset className="h-dvh min-h-0 overflow-hidden overscroll-y-none isolate">
-      <div className="flex min-h-0 min-w-0 flex-1 flex-col bg-background text-foreground">
-        <WorkspacePageHeader electron={isElectron}>
-          <div className="flex w-full min-w-0 items-center gap-3">
-            <WorkspaceBreadcrumb ariaLabel={gt`Factory breadcrumb`} className="min-w-0 flex-1">
-              <WorkspaceBreadcrumbItem current>
-                <h1>
-                  <T>Factory</T>
-                </h1>
-              </WorkspaceBreadcrumbItem>
-            </WorkspaceBreadcrumb>
-            {selecting && checked.length > 0 ? (
-              <CombinedReviewRequest tasks={checked} onDone={stopSelecting} />
-            ) : null}
-            {selecting ? (
-              <Button size="xs" variant="ghost" onClick={stopSelecting}>
-                <T>Cancel</T>
-              </Button>
-            ) : hasReviewable ? (
-              <Button size="xs" variant="ghost" onClick={() => setSelecting(true)}>
-                <SquareCheckIcon aria-hidden className="size-3.5" />
-                <T>Select</T>
-              </Button>
-            ) : null}
-            <FactoryTargetCleanup />
-            <TokenSavingSwitch />
-            <IgnoreCiSwitch />
-            {folders.supported ? (
-              <Button size="xs" variant="ghost" onClick={() => setFolderDialog({ mode: "create" })}>
-                <FolderPlusIcon aria-hidden className="size-3.5" />
-                <T>New folder</T>
-              </Button>
-            ) : null}
-            <Button
-              size="xs"
-              variant={sidePane === "todo" ? "secondary" : "ghost"}
-              aria-pressed={sidePane === "todo"}
-              onClick={() => toggleSidePane("todo")}
-            >
-              <ListChecksIcon aria-hidden className="size-3.5" />
-              <T>To-do</T>
-            </Button>
-            <Button
-              size="xs"
-              variant={sidePane === "standup" ? "secondary" : "ghost"}
-              aria-pressed={sidePane === "standup"}
-              onClick={() => toggleSidePane("standup")}
-            >
-              <CalendarDaysIcon aria-hidden className="size-3.5" />
-              <T>Summary</T>
-            </Button>
-          </div>
-        </WorkspacePageHeader>
-
-        <div className="flex min-h-0 min-w-0 flex-1">
-          <ScrollArea className="min-h-0 flex-1">
-            <WorkspacePageContainer>
-              <div className="flex flex-col gap-6">
-                <StartTaskForm />
-                {tasks.length === 0 ? (
-                  <p className="text-sm text-muted-foreground">
-                    <T>No factory tasks yet.</T>
-                  </p>
-                ) : null}
-                <DndContext
-                  sensors={sensors}
-                  collisionDetection={closestCenter}
-                  modifiers={[restrictToVerticalAxis]}
-                  onDragStart={onDragStart}
-                  onDragOver={onDragOver}
-                  onDragEnd={onDragEnd}
-                  onDragCancel={() => {
-                    setDraggingKey(null);
-                    setDragLayout(null);
-                  }}
-                >
-                  {/* One sortable list per container: rows shift only inside their own folder,
-                    and a row dragged onto another folder's header or rows files it there. */}
-                  <div className="flex flex-col gap-4">
-                    {folders.folders.map((folder, index) => {
-                      const members = tasksByFolder.get(folder.id) ?? [];
-                      return (
-                        <FolderSection
-                          key={folder.id}
-                          id={folder.id}
-                          name={folder.name}
-                          tasks={members}
-                          expanded={!collapsed.has(folder.id)}
-                          canMoveUp={index > 0}
-                          canMoveDown={index < folders.folders.length - 1}
-                          onToggle={() => toggleFolder(folder.id)}
-                          onMove={(direction) =>
-                            void folders.moveFolder(
-                              folder.id,
-                              index + (direction === "up" ? -1 : 1),
-                            )
-                          }
-                          onRename={() =>
-                            setFolderDialog({ mode: "rename", id: folder.id, name: folder.name })
-                          }
-                          onDelete={() => void folders.deleteFolder(folder.id)}
-                        >
-                          <SortableContext
-                            items={members.map(factoryTaskKey)}
-                            strategy={verticalListSortingStrategy}
-                          >
-                            {members.map(renderRow)}
-                          </SortableContext>
-                        </FolderSection>
-                      );
-                    })}
-                    {unfiled.length > 0 ? (
-                      <SortableContext
-                        items={unfiled.map(factoryTaskKey)}
-                        strategy={verticalListSortingStrategy}
-                      >
-                        <div className="flex flex-col gap-2">{unfiled.map(renderRow)}</div>
-                      </SortableContext>
-                    ) : null}
-                  </div>
-                  <DragOverlay dropAnimation={null}>
-                    {draggingTask ? (
-                      <div className="pointer-events-none w-fit max-w-md cursor-grabbing select-none truncate rounded-md border border-border bg-background px-3 py-2 text-sm shadow-md">
-                        {draggingTask.thread.title}
-                      </div>
-                    ) : null}
-                  </DragOverlay>
-                </DndContext>
-                {completed.length > 0 ? (
-                  <section className="flex flex-col gap-2">
-                    <h2>
-                      <button
-                        type="button"
-                        aria-expanded={!collapsed.has(COMPLETED_SECTION_KEY)}
-                        onClick={() => toggleFolder(COMPLETED_SECTION_KEY)}
-                        className="flex items-center gap-1.5 rounded-md px-1 py-1 text-start text-sm font-medium text-foreground hover:bg-accent/50"
-                      >
-                        {collapsed.has(COMPLETED_SECTION_KEY) ? (
-                          <ChevronRightIcon
-                            aria-hidden
-                            className="size-3.5 text-muted-foreground"
-                          />
-                        ) : (
-                          <ChevronDownIcon aria-hidden className="size-3.5 text-muted-foreground" />
-                        )}
-                        <T>Completed</T>
-                        <span className="text-muted-foreground tabular-nums">
-                          {completed.length}
-                        </span>
-                      </button>
-                    </h2>
-                    {collapsed.has(COMPLETED_SECTION_KEY) ? null : (
-                      <div className="flex flex-col gap-2">{completed.map(renderRow)}</div>
-                    )}
-                  </section>
-                ) : null}
-              </div>
-            </WorkspacePageContainer>
-          </ScrollArea>
-          {sidePane !== null ? (
-            <aside className="flex w-80 shrink-0 flex-col border-l border-border">
-              <div className="flex h-9 shrink-0 items-center gap-2 border-b border-border px-3">
-                <span className="min-w-0 flex-1 truncate text-xs font-medium">
-                  {m(SIDE_PANE_TITLES[sidePane])}
-                </span>
-                <Button
-                  size="icon-xs"
-                  variant="ghost"
-                  aria-label={gt`Close ${{ pane: m(SIDE_PANE_TITLES[sidePane]) }}`}
-                  onClick={() => setSidePane(null)}
-                >
-                  <XIcon aria-hidden className="size-3.5" />
+      <div className="flex min-h-0 min-w-0 flex-1 bg-background text-foreground">
+        <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+          <WorkspacePageHeader electron={isElectron}>
+            <div className="flex w-full min-w-0 items-center gap-3">
+              <WorkspaceBreadcrumb ariaLabel={gt`Factory breadcrumb`} className="min-w-0 flex-1">
+                <WorkspaceBreadcrumbItem current>
+                  <h1>
+                    <T>Factory</T>
+                  </h1>
+                </WorkspaceBreadcrumbItem>
+              </WorkspaceBreadcrumb>
+              {selecting && checked.length > 0 ? (
+                <CombinedReviewRequest tasks={checked} onDone={stopSelecting} />
+              ) : null}
+              {selecting ? (
+                <Button size="xs" variant="ghost" onClick={stopSelecting}>
+                  <T>Cancel</T>
                 </Button>
-              </div>
-              <div className="min-h-0 flex-1">
-                <Suspense fallback={null}>
-                  {sidePane === "todo" ? (
-                    <TodoPanel environmentId={primaryEnvironmentId} />
-                  ) : (
-                    <StandupPanel environmentId={primaryEnvironmentId} />
-                  )}
-                </Suspense>
-              </div>
-            </aside>
-          ) : null}
-          <WorkspacePullRequestPanel
-            panelRef={FACTORY_PANEL_REF}
-            widthStorageKey="t3code:factory-pull-request-panel-width"
-          />
+              ) : hasReviewable ? (
+                <Button size="xs" variant="ghost" onClick={() => setSelecting(true)}>
+                  <SquareCheckIcon aria-hidden className="size-3.5" />
+                  <T>Select</T>
+                </Button>
+              ) : null}
+              <FactoryTargetCleanup />
+              <TokenSavingSwitch />
+              <IgnoreCiSwitch />
+              {folders.supported ? (
+                <Button
+                  size="xs"
+                  variant="ghost"
+                  onClick={() => setFolderDialog({ mode: "create" })}
+                >
+                  <FolderPlusIcon aria-hidden className="size-3.5" />
+                  <T>New folder</T>
+                </Button>
+              ) : null}
+              <Button
+                size="xs"
+                variant={sidePane === "todo" ? "secondary" : "ghost"}
+                aria-pressed={sidePane === "todo"}
+                onClick={() => toggleSidePane("todo")}
+              >
+                <ListChecksIcon aria-hidden className="size-3.5" />
+                <T>To-do</T>
+              </Button>
+              <Button
+                size="xs"
+                variant={sidePane === "standup" ? "secondary" : "ghost"}
+                aria-pressed={sidePane === "standup"}
+                onClick={() => toggleSidePane("standup")}
+              >
+                <CalendarDaysIcon aria-hidden className="size-3.5" />
+                <T>Summary</T>
+              </Button>
+            </div>
+          </WorkspacePageHeader>
+
+          <div className="flex min-h-0 min-w-0 flex-1">
+            <ScrollArea className="min-h-0 flex-1">
+              <WorkspacePageContainer>
+                <div className="flex flex-col gap-6">
+                  <StartTaskForm />
+                  {tasks.length === 0 ? (
+                    <p className="text-sm text-muted-foreground">
+                      <T>No factory tasks yet.</T>
+                    </p>
+                  ) : null}
+                  <DndContext
+                    sensors={sensors}
+                    collisionDetection={closestCenter}
+                    modifiers={[restrictToVerticalAxis]}
+                    onDragStart={onDragStart}
+                    onDragOver={onDragOver}
+                    onDragEnd={onDragEnd}
+                    onDragCancel={() => {
+                      setDraggingKey(null);
+                      setDragLayout(null);
+                    }}
+                  >
+                    {/* One sortable list per container: rows shift only inside their own folder,
+                    and a row dragged onto another folder's header or rows files it there. */}
+                    <div className="flex flex-col gap-4">
+                      {folders.folders.map((folder, index) => {
+                        const members = tasksByFolder.get(folder.id) ?? [];
+                        return (
+                          <FolderSection
+                            key={folder.id}
+                            id={folder.id}
+                            name={folder.name}
+                            tasks={members}
+                            expanded={!collapsed.has(folder.id)}
+                            canMoveUp={index > 0}
+                            canMoveDown={index < folders.folders.length - 1}
+                            onToggle={() => toggleFolder(folder.id)}
+                            onMove={(direction) =>
+                              void folders.moveFolder(
+                                folder.id,
+                                index + (direction === "up" ? -1 : 1),
+                              )
+                            }
+                            onRename={() =>
+                              setFolderDialog({ mode: "rename", id: folder.id, name: folder.name })
+                            }
+                            onDelete={() => void folders.deleteFolder(folder.id)}
+                          >
+                            <SortableContext
+                              items={members.map(factoryTaskKey)}
+                              strategy={verticalListSortingStrategy}
+                            >
+                              {members.map(renderRow)}
+                            </SortableContext>
+                          </FolderSection>
+                        );
+                      })}
+                      {unfiled.length > 0 ? (
+                        <SortableContext
+                          items={unfiled.map(factoryTaskKey)}
+                          strategy={verticalListSortingStrategy}
+                        >
+                          <div className="flex flex-col gap-2">{unfiled.map(renderRow)}</div>
+                        </SortableContext>
+                      ) : null}
+                    </div>
+                    <DragOverlay dropAnimation={null}>
+                      {draggingTask ? (
+                        <div className="pointer-events-none w-fit max-w-md cursor-grabbing select-none truncate rounded-md border border-border bg-background px-3 py-2 text-sm shadow-md">
+                          {draggingTask.thread.title}
+                        </div>
+                      ) : null}
+                    </DragOverlay>
+                  </DndContext>
+                  {completed.length > 0 ? (
+                    <section className="flex flex-col gap-2">
+                      <h2>
+                        <button
+                          type="button"
+                          aria-expanded={!collapsed.has(COMPLETED_SECTION_KEY)}
+                          onClick={() => toggleFolder(COMPLETED_SECTION_KEY)}
+                          className="flex items-center gap-1.5 rounded-md px-1 py-1 text-start text-sm font-medium text-foreground hover:bg-accent/50"
+                        >
+                          {collapsed.has(COMPLETED_SECTION_KEY) ? (
+                            <ChevronRightIcon
+                              aria-hidden
+                              className="size-3.5 text-muted-foreground"
+                            />
+                          ) : (
+                            <ChevronDownIcon
+                              aria-hidden
+                              className="size-3.5 text-muted-foreground"
+                            />
+                          )}
+                          <T>Completed</T>
+                          <span className="text-muted-foreground tabular-nums">
+                            {completed.length}
+                          </span>
+                        </button>
+                      </h2>
+                      {collapsed.has(COMPLETED_SECTION_KEY) ? null : (
+                        <div className="flex flex-col gap-2">{completed.map(renderRow)}</div>
+                      )}
+                    </section>
+                  ) : null}
+                </div>
+              </WorkspacePageContainer>
+            </ScrollArea>
+            {sidePane !== null ? (
+              <aside className="flex w-80 shrink-0 flex-col border-l border-border">
+                <div className="flex h-9 shrink-0 items-center gap-2 border-b border-border px-3">
+                  <span className="min-w-0 flex-1 truncate text-xs font-medium">
+                    {m(SIDE_PANE_TITLES[sidePane])}
+                  </span>
+                  <Button
+                    size="icon-xs"
+                    variant="ghost"
+                    aria-label={gt`Close ${{ pane: m(SIDE_PANE_TITLES[sidePane]) }}`}
+                    onClick={() => setSidePane(null)}
+                  >
+                    <XIcon aria-hidden className="size-3.5" />
+                  </Button>
+                </div>
+                <div className="min-h-0 flex-1">
+                  <Suspense fallback={null}>
+                    {sidePane === "todo" ? (
+                      <TodoPanel environmentId={primaryEnvironmentId} />
+                    ) : (
+                      <StandupPanel environmentId={primaryEnvironmentId} />
+                    )}
+                  </Suspense>
+                </div>
+              </aside>
+            ) : null}
+          </div>
         </div>
+        <WorkspacePullRequestPanel
+          panelRef={FACTORY_PANEL_REF}
+          widthStorageKey="t3code:factory-pull-request-panel-width"
+        />
       </div>
       <FolderNameDialog
         request={folderDialog}
