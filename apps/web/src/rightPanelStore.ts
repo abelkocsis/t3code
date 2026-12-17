@@ -165,14 +165,28 @@ export const ISSUES_PANEL_REF = scopeThreadRef(
   ThreadId.make("issues-panel"),
 );
 
+/** The Factory page's own pull-request panel, so a task's PR opens beside the task list. */
+export const FACTORY_PANEL_REF = scopeThreadRef(
+  EnvironmentId.make("factory-panel"),
+  ThreadId.make("factory-panel"),
+);
+
+/** The Reviewing page's own pull-request panel. */
+export const REVIEWING_PANEL_REF = scopeThreadRef(
+  EnvironmentId.make("reviewing-panel"),
+  ThreadId.make("reviewing-panel"),
+);
+
 /**
- * The pull-request, issues and workflows pages' shared panels are session
+ * The pull-request, issues, workflows, factory and reviewing pages' shared panels are session
  * state: reopening the app should show the list, not last session's tabs and detail fetches.
  */
 const isPullRequestsPanelKey = (threadKey: string) =>
   threadKey.endsWith(":pull-requests-panel") ||
   threadKey.endsWith(":issues-panel") ||
-  threadKey.endsWith(":workflows-panel");
+  threadKey.endsWith(":workflows-panel") ||
+  threadKey.endsWith(":factory-panel") ||
+  threadKey.endsWith(":reviewing-panel");
 
 export interface ThreadRightPanelState {
   isOpen: boolean;

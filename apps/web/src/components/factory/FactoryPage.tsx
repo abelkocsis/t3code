@@ -99,7 +99,8 @@ import {
   type PendingUserInputAnswer,
   type PendingUserInputDraftAnswer,
 } from "@t3tools/client-runtime/state/pending-user-input";
-import { useRightPanelStore } from "../../rightPanelStore";
+import { FACTORY_PANEL_REF, useRightPanelStore } from "../../rightPanelStore";
+import { WorkspacePullRequestPanel } from "../pullRequest/WorkspacePullRequestPanel";
 import {
   useProjects,
   useServerConfigs,
@@ -652,6 +653,10 @@ export function FactoryPage() {
               </div>
             </aside>
           ) : null}
+          <WorkspacePullRequestPanel
+            panelRef={FACTORY_PANEL_REF}
+            widthStorageKey="t3code:factory-pull-request-panel-width"
+          />
         </div>
       </div>
       <FolderNameDialog
@@ -889,7 +894,7 @@ function TaskRow({
   const foldLevel = useRowFoldLevel(rowRef, titleColumnRef, `${task.factory.phase}:${task.state}`);
   const [titleTooltipOpen, setTitleTooltipOpen] = useState(false);
 
-  // The pull request opens in the thread's own panel, unless the setting sends it to the browser.
+  // The pull request opens in the page's own panel, unless the setting sends it to the browser.
   const openPullRequest = () => {
     const pullRequest = task.pullRequest;
     if (!pullRequest) return;
@@ -897,8 +902,7 @@ function TaskRow({
       window.open(pullRequest.url, "_blank", "noopener,noreferrer");
       return;
     }
-    const ref = scopeThreadRef(task.thread.environmentId, task.thread.id);
-    useRightPanelStore.getState().openPullRequest(ref, {
+    useRightPanelStore.getState().openPullRequest(FACTORY_PANEL_REF, {
       environmentId: task.thread.environmentId,
       projectId: task.thread.projectId,
       host: pullRequest.host,
@@ -906,7 +910,6 @@ function TaskRow({
       number: pullRequest.number,
       url: pullRequest.url,
     });
-    onOpen();
   };
   const commitTitle = async () => {
     const title = draftTitle?.trim() ?? "";

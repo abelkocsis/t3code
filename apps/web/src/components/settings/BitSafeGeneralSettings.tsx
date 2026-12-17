@@ -551,7 +551,7 @@ export function BitSafeGeneralSettings({
           />
           <SettingsRow
             {...setting("factory-pull-request-opens-in-browser")}
-            description={gt`Open a factory task's pull request in the browser instead of the thread's panel.`}
+            description={gt`Open a factory task's pull request in the browser instead of a panel beside the list.`}
             resetAction={
               settings.factoryPullRequestOpensInBrowser !==
               DEFAULT_UNIFIED_SETTINGS.factoryPullRequestOpensInBrowser ? (

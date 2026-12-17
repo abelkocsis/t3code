@@ -186,6 +186,7 @@ import {
   shouldRefreshPullRequestActivityRead,
 } from "./pullRequestDetail.logic";
 import { resolvePickableEnvironments } from "./pullRequestProjectAssignment.logic";
+import { PullRequestChecksAlarmButton } from "./PullRequestChecksAlarmButton";
 import { PullRequestChecksPopover } from "./PullRequestChecksPopover";
 import {
   PullRequestActorLabel,
@@ -1983,6 +1984,14 @@ export function PullRequestDetailPanel({
               {focusedView ? factoryAction : null}
               {primaryReviewAction}
               {checkoutControl}
+              {focusedView ? (
+                <PullRequestChecksAlarmButton
+                  environmentId={environmentId}
+                  reference={reference}
+                  title={detail.title}
+                  checksState={checksState}
+                />
+              ) : null}
               <PullRequestActionsMenu
                 newFactoryThreadAction={
                   focusedView &&

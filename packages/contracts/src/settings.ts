@@ -606,7 +606,7 @@ export const ClientSettingsSchema = Schema.Struct({
   ).pipe(Schema.withDecodingDefault(Effect.succeed({}))),
 
   pullRequestLinksOpenInApp: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(true))),
-  /** Factory page: the pull request button opens the browser instead of the thread's panel. */
+  /** Factory and Reviewing pages: the pull request button opens the browser instead of the page's panel. */
   factoryPullRequestOpensInBrowser: Schema.Boolean.pipe(
     Schema.withDecodingDefault(Effect.succeed(false)),
   ),

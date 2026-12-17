@@ -1671,9 +1671,8 @@ export default function ChatView(props: ChatViewProps) {
           activePendingApproval?.requestId ?? activePendingUserInput?.requestId ?? "",
         ].join(":");
   const mountedAt = useNowAfter(null);
-  // The ring reads the subscription limits before the first message; a started thread has none.
   const usageLimitsRingWindow =
-    activeProviderInstanceId !== null && !threadHasStarted(activeThread)
+    activeProviderInstanceId !== null
       ? usageLimitRingWindow(
           collectProviderUsageLimits(
             activeProviderInstanceId,
