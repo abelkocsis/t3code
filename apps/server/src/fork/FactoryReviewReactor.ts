@@ -462,6 +462,9 @@ const make = Effect.gen(function* () {
         updatedAt: startedAt,
         reviewKind: kind,
         slackOrigin: origin,
+        // A sibling reads the same Slack message and lists the same pull requests; only the
+        // first thread fans out, or every round would spawn the set again.
+        siblingsStarted: true,
       });
       yield* threadManagement.sendToThread({
         projectId: thread.projectId,
