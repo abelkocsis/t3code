@@ -26,7 +26,10 @@ describe("parseReviewReport", () => {
         verdict: "hold",
         score: 73,
         headline: "Solid.",
-        categories: [{ name: "Specs", score: 7, max: 10, evidence: "ok" }],
+        categories: [
+          { name: "Specs", score: 7, max: 10, evidence: "ok" },
+          { name: "Efficiency", score: null, max: 10, evidence: "Unknown." },
+        ],
         findings: [{ text: "lock held across await", severity: "block", location: "src/a.rs:12" }],
       }),
       "```",
@@ -35,7 +38,10 @@ describe("parseReviewReport", () => {
     const report = parseReviewReport(text);
     expect(report?.verdict).toBe("hold");
     expect(report?.score).toBe(73);
-    expect(report?.categories).toEqual([{ name: "Specs", score: 7, max: 10, evidence: "ok" }]);
+    expect(report?.categories).toEqual([
+      { name: "Specs", score: 7, max: 10, evidence: "ok" },
+      { name: "Efficiency", score: null, max: 10, evidence: "Unknown." },
+    ]);
     expect(report?.findings).toEqual([
       { text: "lock held across await", severity: "block", location: "src/a.rs:12" },
     ]);

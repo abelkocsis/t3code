@@ -1555,7 +1555,10 @@ function ReportSummary({ report }: { report: FactoryReviewReport }) {
       {categories.length > 0 ? (
         <ul className="flex flex-col gap-1.5">
           {categories.map((category) => {
-            const ratio = category.max > 0 ? Math.min(1, category.score / category.max) : 0;
+            const ratio =
+              category.score !== null && category.max > 0
+                ? Math.min(1, category.score / category.max)
+                : 0;
             return (
               <li
                 key={category.name}
@@ -1576,7 +1579,7 @@ function ReportSummary({ report }: { report: FactoryReviewReport }) {
                       style={{ width: `${Math.round(ratio * 100)}%` }}
                     />
                   </span>
-                  {category.score}/{category.max}
+                  {category.score ?? "–"}/{category.max}
                 </span>
                 <span className="text-muted-foreground">{category.evidence ?? ""}</span>
               </li>

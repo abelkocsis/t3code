@@ -183,7 +183,8 @@ export type FactoryReviewVerdict = typeof FactoryReviewVerdict.Type;
 
 export const FactoryReviewCategory = Schema.Struct({
   name: TrimmedNonEmptyString,
-  score: Schema.Number,
+  /** Null when the agent could not score the category, so one gap does not drop the report. */
+  score: Schema.NullOr(Schema.Number),
   max: Schema.Number,
   evidence: Schema.optional(TrimmedString),
 });
