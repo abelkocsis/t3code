@@ -106,6 +106,12 @@ export const RPC_REQUIRED_SCOPES = {
   [WS_METHODS.forkThreadSetSlackThread]: AuthOrchestrationOperateScope,
   // Sends a message to Slack as the user.
   [WS_METHODS.forkReplyInSlackThread]: AuthOrchestrationOperateScope,
+  [WS_METHODS.forkThreadSetIncident]: AuthOrchestrationOperateScope,
+  [WS_METHODS.incidentSubscribe]: AuthOrchestrationReadScope,
+  // Each of these spends provider tokens; the last two also write to incident.io as the user.
+  [WS_METHODS.incidentRefresh]: AuthOrchestrationOperateScope,
+  [WS_METHODS.incidentAcknowledge]: AuthOrchestrationOperateScope,
+  [WS_METHODS.incidentAssignLead]: AuthOrchestrationOperateScope,
   [WS_METHODS.serverGetStandupState]: AuthOrchestrationReadScope,
   // Generating spends provider tokens, and the rest write the stored summary.
   [WS_METHODS.serverGenerateStandupSummary]: AuthOrchestrationOperateScope,

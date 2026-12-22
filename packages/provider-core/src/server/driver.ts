@@ -82,6 +82,15 @@ export interface ProviderInstance {
     readonly threadTs: string;
     readonly text: string;
   }) => Effect.Effect<{ readonly link: string }, ProviderDriverError>;
+  /**
+   * Run one structured query against the account's incident.io connector: a locked-down Claude
+   * run that may call only the named connector tools and must answer in the given JSON shape.
+   */
+  readonly queryIncidentIo?: (input: {
+    readonly prompt: string;
+    readonly allowedTools: ReadonlyArray<string>;
+    readonly jsonSchema: string;
+  }) => Effect.Effect<unknown, ProviderDriverError>;
   readonly auth?: ProviderAuthController;
   readonly acpSessionManagement?: {
     readonly listSessions: (input: {

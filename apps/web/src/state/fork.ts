@@ -6,6 +6,7 @@ import type {
   SlackThreadRef,
   ThreadFolderId,
   ThreadId,
+  ThreadIncident,
 } from "@t3tools/contracts";
 import { useAtomValue } from "@effect/atom-react";
 import { createForkEnvironmentAtoms } from "@t3tools/client-runtime/state/fork";
@@ -84,4 +85,13 @@ export function useSetThreadSlackThread() {
   });
   return (environmentId: EnvironmentId, threadId: ThreadId, slackThread: SlackThreadRef | null) =>
     setThreadSlackThread({ environmentId, input: { threadId, slackThread } });
+}
+
+/** Links a thread to the incident it responds to, or unlinks it with null. */
+export function useSetThreadIncident() {
+  const setThreadIncident = useAtomCommand(forkEnvironment.setThreadIncident, {
+    reportFailure: false,
+  });
+  return (environmentId: EnvironmentId, threadId: ThreadId, incident: ThreadIncident | null) =>
+    setThreadIncident({ environmentId, input: { threadId, incident } });
 }

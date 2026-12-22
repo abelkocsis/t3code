@@ -71,6 +71,7 @@ import {
   FactoryFolder,
 } from "./factory.ts";
 import { DEFAULT_DAILY_SUMMARY_INSTRUCTIONS, DailySummaryLearning } from "./standup.ts";
+import { DEFAULT_INCIDENT_PROMPT_TEMPLATE } from "./incident.ts";
 import { PullRequestMergeMethod } from "./pullRequest.ts";
 import {
   CloudSpeechModelId,
@@ -179,6 +180,7 @@ export const SidebarFooterItems = Schema.Struct({
   issues: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(true))),
   usage: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(true))),
   factory: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(true))),
+  incidents: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(true))),
 });
 export type SidebarFooterItems = typeof SidebarFooterItems.Type;
 const DEFAULT_SIDEBAR_FOOTER_ITEMS: SidebarFooterItems = Schema.decodeSync(SidebarFooterItems)({});
@@ -1698,6 +1700,10 @@ export const ServerSettings = Schema.Struct({
   reviewPromptTemplate: TrimmedString.pipe(
     Schema.withDecodingDefault(Effect.succeed(DEFAULT_REVIEW_PROMPT_TEMPLATE)),
   ),
+  /** The first message of an incident thread. `{{incident}}` and `{{slack}}` are filled in. */
+  incidentPromptTemplate: TrimmedString.pipe(
+    Schema.withDecodingDefault(Effect.succeed(DEFAULT_INCIDENT_PROMPT_TEMPLATE)),
+  ),
   /** The first message of a quick review. `{{input}}` stands for the link. */
   quickReviewPromptTemplate: TrimmedString.pipe(
     Schema.withDecodingDefault(Effect.succeed(DEFAULT_QUICK_REVIEW_PROMPT_TEMPLATE)),
@@ -2434,6 +2440,7 @@ export const ServerSettingsPatch = Schema.Struct({
   factoryIgnoreCi: Schema.optionalKey(Schema.Boolean),
   reviewingFolders: Schema.optionalKey(Schema.Array(FactoryFolder)),
   reviewPromptTemplate: Schema.optionalKey(TrimmedString),
+  incidentPromptTemplate: Schema.optionalKey(TrimmedString),
   quickReviewPromptTemplate: Schema.optionalKey(TrimmedString),
   reviewAutoPost: Schema.optionalKey(ReviewAutoPost),
   dailySummaryInstructions: Schema.optionalKey(TrimmedString),

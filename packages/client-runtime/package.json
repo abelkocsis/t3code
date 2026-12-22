@@ -428,6 +428,10 @@
       "types": "./src/state/fork.ts",
       "default": "./src/state/fork.ts"
     },
+    "./state/incident": {
+      "types": "./src/state/incident.ts",
+      "default": "./src/state/incident.ts"
+    },
     "./state/outdatedServerUpdate": {
       "types": "./src/state/outdatedServerUpdate.ts",
       "default": "./src/state/outdatedServerUpdate.ts"

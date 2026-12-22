@@ -19,6 +19,7 @@ import {
   ThreadFactory,
   ThreadFolderId,
   ThreadId,
+  ThreadIncident,
   type ForkThreadState,
   type ForkThreadStateStreamEvent,
 } from "@t3tools/contracts";
@@ -28,12 +29,15 @@ const Row = Schema.Struct({
   folder_id: Schema.NullOr(ThreadFolderId),
   factory_json: Schema.NullOr(Schema.String),
   slack_thread_json: Schema.NullOr(Schema.fromJsonString(SlackThreadRef)),
+  incident_json: Schema.NullOr(Schema.String),
   updated_at: Schema.String,
 });
 const decodeRows = Schema.decodeUnknownEffect(Schema.Array(Row));
 const encodeSlackThread = Schema.encodeSync(Schema.NullOr(Schema.fromJsonString(SlackThreadRef)));
 const decodeFactory = Schema.decodeUnknownOption(Schema.fromJsonString(ThreadFactory));
 const encodeFactory = Schema.encodeSync(Schema.fromJsonString(ThreadFactory));
+const decodeIncident = Schema.decodeUnknownOption(Schema.fromJsonString(ThreadIncident));
+const encodeIncident = Schema.encodeSync(Schema.fromJsonString(ThreadIncident));
 
 // A row whose JSON no longer decodes, for example one imported from a much older fork,
 // reads as a plain thread rather than failing every subscription.
@@ -42,6 +46,7 @@ const toState = (row: typeof Row.Type): ForkThreadState => ({
   folderId: row.folder_id,
   factory: row.factory_json === null ? null : Option.getOrNull(decodeFactory(row.factory_json)),
   slackThread: row.slack_thread_json,
+  incident: row.incident_json === null ? null : Option.getOrNull(decodeIncident(row.incident_json)),
   updatedAt: row.updated_at,
 });
 
@@ -64,6 +69,10 @@ export class ForkThreadStateStore extends Context.Service<
       threadId: ThreadId,
       slackThread: SlackThreadRef | null,
     ) => Effect.Effect<ForkThreadState, ForkThreadStateError>;
+    readonly setIncident: (
+      threadId: ThreadId,
+      incident: ThreadIncident | null,
+    ) => Effect.Effect<ForkThreadState, ForkThreadStateError>;
     /** The whole table, then one event per change, for as long as the stream is read. */
     readonly subscribe: Stream.Stream<ForkThreadStateStreamEvent, ForkThreadStateError>;
   }
@@ -80,7 +89,7 @@ const make = Effect.gen(function* () {
   const changes = yield* PubSub.unbounded<ForkThreadState>();
 
   const list = sql`
-    SELECT thread_id, folder_id, factory_json, slack_thread_json, updated_at
+    SELECT thread_id, folder_id, factory_json, slack_thread_json, incident_json, updated_at
     FROM fork_thread_state ORDER BY updated_at
   `.pipe(
     Effect.flatMap(decodeRows),
@@ -90,7 +99,7 @@ const make = Effect.gen(function* () {
 
   const read = (threadId: ThreadId) =>
     sql`
-      SELECT thread_id, folder_id, factory_json, slack_thread_json, updated_at
+      SELECT thread_id, folder_id, factory_json, slack_thread_json, incident_json, updated_at
       FROM fork_thread_state WHERE thread_id = ${threadId}
     `.pipe(
       Effect.flatMap(decodeRows),
@@ -160,6 +169,22 @@ const make = Effect.gen(function* () {
     return yield* publishRow("setSlackThread", threadId);
   });
 
+  const setIncident = Effect.fn("ForkThreadStateStore.setIncident")(function* (
+    threadId: ThreadId,
+    incident: ThreadIncident | null,
+  ) {
+    const updatedAt = DateTime.formatIso(yield* DateTime.now);
+    const json = incident === null ? null : encodeIncident(incident);
+    yield* sql`
+      INSERT INTO fork_thread_state (thread_id, incident_json, updated_at)
+      VALUES (${threadId}, ${json}, ${updatedAt})
+      ON CONFLICT (thread_id) DO UPDATE SET
+        incident_json = excluded.incident_json,
+        updated_at = excluded.updated_at
+    `.pipe(Effect.mapError(sqlError("setIncident")));
+    return yield* publishRow("setIncident", threadId);
+  });
+
   // Subscribe before the snapshot so a write between the two still arrives.
   const subscribe = Stream.unwrap(
     PubSub.subscribe(changes).pipe(
@@ -184,6 +209,7 @@ const make = Effect.gen(function* () {
     setFolder,
     setFactory,
     setSlackThread,
+    setIncident,
     subscribe,
   });
 });

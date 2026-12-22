@@ -6712,6 +6712,7 @@
   "1e1535f46876d4ad": "Agent instructions",
   "763b27589d26bafb": "The CLAUDE.md or AGENTS.md this thread's agent reads",
   "96253050f8c68b61": "Open factory",
+  "77ba0b48e325fac5": "Incidentes abiertos",
   "059a5732022d3b0f": "Open reviewing",
   "b746ff89419e03ef": "New folder",
   "114d75ce048d819d": "Group threads in the sidebar under one heading.",
@@ -13105,6 +13106,90 @@
   "c82c2e3732669c2f": "Los archivos adjuntos pueden sumar hasta 10 MB por mensaje.",
   "b8fa79bd3694a4d5": "Este archivo no se puede adjuntar. Las imágenes deben ser PNG, JPEG, GIF o WebP.",
   "4ac4425e9c5460e8": "No se pudo cargar este elemento.",
+  "fce4871c990ce4b2": "Un aviso espera confirmación",
+  "21cd463ca32b229b": "Ruta de navegación de incidentes",
+  "551c7a2e98124f2a": "Avisos",
+  "3f6f449f9ad9f6ac": "Ningún aviso espera confirmación.",
+  "46479030e9d67335": "Todo en calma. No hay ningún incidente abierto.",
+  "60727cc4abab7288": "No hay ningún incidente abierto.",
+  "7680087426e678d9": "Incidentes pasados",
+  "06c411e9b2f1f059": "Aún no hay incidentes pasados.",
+  "4b9f81720a7f6df0": [
+    "Última lectura ",
+    ["when"],
+    ". El servidor vuelve a leer cada minuto mientras haya algo abierto; si no, cada cinco minutos."
+  ],
+  "f51daa1d452d7293": "No se pudo confirmar el aviso",
+  "a32906aadc5e476b": "alguien",
+  "9fc9a5d2173db609": "No se te pudo asignar como Incident Lead",
+  "ea77242e31554640": "Slack",
+  "ec964e9996832a33": "Incidentes",
+  "13211a895f1dd607": "Leyendo incident.io a través de tu cuenta de Claude…",
+  "4e99e97a516cba1f": "incident.io no está conectado",
+  "5b14566357a85612": "No se pudo leer incident.io",
+  "c7a39698c5f8b9f5": "T3 Code lee incident.io a través del conector de incident.io de la cuenta de Claude con la que este servidor ha iniciado sesión. Actívalo una vez y luego actualiza esta página.",
+  "bb56e0bc51770eaa": [
+    "Abre",
+    " ",
+    {
+      "t": "a",
+      "i": 1,
+      "c": "claude.ai → Configuración → Conectores"
+    },
+    " ",
+    "con la cuenta que usa Claude Code en este servidor."
+  ],
+  "5225cccaf20c7df8": "Añade el conector de incident.io e inicia sesión en BitSafe con acceso de lectura y escritura.",
+  "43324ab90d44520a": "Añade también el conector de Slack para que los hilos de incidentes puedan publicar actualizaciones.",
+  "2adb6622db480e30": "Vuelve aquí y pulsa Actualizar.",
+  "ae42418932b73acd": [
+    "Aviso enviado ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    ". Nadie lo ha confirmado todavía."
+  ],
+  "61245d72894834f3": [
+    "Confirmado por ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    "."
+  ],
+  "8ea2d314b2c1fe83": "Confirmando…",
+  "7953acfaf61eba46": "Confirmar",
+  "5b67f043eddf5cd0": [
+    "Declarado ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
+  "960c52b8d97eea57": [
+    "Actualizado ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
+  "ca60ca846e900115": [
+    "Líder: ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
+  "2f03df7f7602d69e": "Aún sin líder",
+  "165b1e80e7911320": "Abriendo…",
+  "ff6c392262a3629b": "Iniciar hilo",
+  "1f103d043f7de0cd": "Asignando…",
+  "b6556d9df80289c2": "Asignarme como Incident Lead",
+  "a6b908fff2224832": "No se pudo abrir el hilo del incidente",
+  "5ab1051442b7314d": "Elige primero un modelo",
+  "1d105d31a3905e04": "Comprueba el modelo.",
+  "4eada4c1271fbad7": "El hilo se abrió pero no está vinculado al incidente",
   "bbb158c9f8808458": "No se pudo publicar el comentario",
   "c0a2d58ea50122a3": "El gestor de issues lo rechazó.",
   "687d9e0b04e5d23e": "Añadir un comentario",
@@ -16601,6 +16686,7 @@
   "cc310b2ec0179edf": "Configurar la actividad en segundo plano",
   "77c0f975e83753fb": "Issues",
   "3859db6da9308af9": "Factory",
+  "6c9c687b6901b65c": "Incidentes",
   "223d457d39df58a1": "Off, I post from the page",
   "bff6732f4826c043": "Blocking findings",
   "c0f5295791c08436": "Blocking and should-fix findings",
@@ -16639,6 +16725,9 @@
   "f2f19975e0adfe4e": "The first message of a factory task. {{input}} stands for the task input.",
   "cae2b4b64b20e090": "Reset factory prompt template",
   "9f19962f419ddec8": "Factory prompt template",
+  "50dca4d6b144daeb": "El primer mensaje de un hilo de incidente abierto desde la página Incidentes. {{incident}} representa los datos del incidente y {{slack}} su canal de Slack.",
+  "92a79c838707d0e5": "Restablecer la plantilla de prompt de incidente",
+  "75e261ec9e505ef3": "Plantilla de prompt de incidente",
   "519325c17381cc8e": "The first message of a peer review on the Reviewing page. {{input}} stands for the pull request or Slack link. The page adds the level rule.",
   "43169b0f111b79e9": "Reset PR review prompt template",
   "5688cc5c66fa2ea8": "PR review prompt template",
@@ -21959,7 +22048,7 @@
   "97159b8f9c3349a4": "uso cuota límite de uso restablecer recuperar continuar",
   "f5dd6842b42fea18": "limits weekly window marker pace weekday weekend saturday sunday quota",
   "dbebd6c8105d91da": "composer usage quota limits button",
-  "903928287024e732": "sidebar bottom footer icons hide pull requests issues usage factory reviewing",
+  "e5f996fc9033006d": "barra lateral inferior pie iconos ocultar pull requests issues uso factory reviewing incidentes",
   "c460e2b262090936": "limits bar fill used spent remaining left direction quota",
   "cac7d70a0cd22347": "ocultar agrupar en ejecución seguimiento hilos bandeja de entrada barra lateral estante en curso",
   "743dda5e37bdd614": "beta carpetas proyecto árbol barra lateral clásica",
@@ -22016,6 +22105,7 @@
   "3d6868c98d7d9bc1": "contraído expandido contraer expandir archivos pull request pr código pestaña",
   "569646fa8c570d95": "apilado dividido en paralelo unificado en línea vista",
   "f957fb389b9cdf77": "code factory task first message prompt template input",
+  "b0bb10cd5a2e8303": "incident.io incidente hilo primer mensaje prompt plantilla guardia on-call",
   "26ce36ad6dd0c8c8": "reviewing pull request review first message prompt template",
   "59933da4d476ea57": "reviewing quick review first message prompt template",
   "5eb5def9297c69b4": "reviewing auto post findings severity blocking should fix nit",
@@ -22223,6 +22313,8 @@
   "ab13a59afb6fc665": ["Factory. ", ["count"], " tasks wait on you"],
   "65e85eee514bdb04": "Reviewing. 1 review waits on you",
   "40d6b89dd19d3dd8": ["Reviewing. ", ["count"], " reviews wait on you"],
+  "bbc5ce998ea5c4fe": "Incidentes. Un aviso espera confirmación",
+  "8010ca18431cd399": "Incidentes. Hay un incidente abierto",
   "927c330513855884": ["Settings. Upstream ", ["tag"], " is out"],
   "aba2fe3ecdb4e1ed": [
     [

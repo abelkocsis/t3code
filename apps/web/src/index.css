@@ -49,6 +49,10 @@ html[data-mobile-composer-route-transition="true"]::view-transition-new(t3-mobil
   mix-blend-mode: normal;
 }
 
+.sidebar-alarm-dot {
+  animation: sidebar-alarm-dot 1s ease-in-out 6;
+}
+
 /* The expanded and compact composers have different internal layouts. Use a
    brief crossfade while their shared wrapper moves so the layout change does
    not read as a single-frame cut. */
@@ -337,6 +341,13 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(t3-mobil
     }
     100% {
       opacity: 1;
+    }
+  }
+  /* A page nobody acked: the dot beats six times, then stays red. Never loops (GPU rule). */
+  @keyframes sidebar-alarm-dot {
+    50% {
+      transform: scale(2.2);
+      opacity: 0.4;
     }
   }
   @keyframes stash-pulse-row {

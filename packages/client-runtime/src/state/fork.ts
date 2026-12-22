@@ -62,6 +62,10 @@ export function createForkEnvironmentAtoms<R, E>(
       label: "environment-data:fork:set-thread-slack-thread",
       tag: WS_METHODS.forkThreadSetSlackThread,
     }),
+    setThreadIncident: createEnvironmentRpcCommand(runtime, {
+      label: "environment-data:fork:set-thread-incident",
+      tag: WS_METHODS.forkThreadSetIncident,
+    }),
     // Every call posts a message, so a second click while one is in flight
     // joins it rather than posting twice.
     replyInSlackThread: createEnvironmentRpcCommand(runtime, {

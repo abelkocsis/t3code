@@ -1532,6 +1532,7 @@ function makeLocalCommandHarness(input: {
                     folderId: null,
                     factory: null,
                     slackThread: input.slackThread,
+                    incident: null,
                     updatedAt: "2026-09-04T12:00:00Z",
                   },
             ),

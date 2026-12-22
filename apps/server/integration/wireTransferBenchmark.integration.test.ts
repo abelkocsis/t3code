@@ -218,6 +218,7 @@ import * as WorkspacePaths from "../src/workspace/WorkspacePaths.ts";
 import * as Ws from "../src/ws.ts";
 import * as AgentInstructionsService from "../src/fork/AgentInstructionsService.ts";
 import * as ForkThreadStateStore from "../src/fork/ForkThreadStateStore.ts";
+import * as IncidentService from "../src/incident/IncidentService.ts";
 import * as SlackReplyService from "../src/slack/SlackReplyService.ts";
 import * as SourceControlIssueService from "../src/sourceControl/SourceControlIssueService.ts";
 import * as StandupService from "../src/standup/StandupService.ts";
@@ -1318,6 +1319,7 @@ const runModeBenchmark = Effect.fn("wireBench.runModeBenchmark")(function* (
         Layer.mock(AgentInstructionsService.AgentInstructionsService)({}),
         Layer.mock(ForkThreadStateStore.ForkThreadStateStore)({}),
         Layer.mock(SlackReplyService.SlackReplyService)({}),
+        Layer.mock(IncidentService.IncidentService)({}),
         Layer.mock(SourceControlIssueService.SourceControlIssueService)({}),
         Layer.mock(StandupService.StandupService)({}),
         Layer.mock(TodoStore.TodoStore)({}),

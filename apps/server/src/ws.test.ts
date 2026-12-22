@@ -194,6 +194,7 @@ import * as SourceControlSignIn from "./sourceControl/SourceControlSignIn.ts";
 import * as SourceControlIssueService from "./sourceControl/SourceControlIssueService.ts";
 import * as StorageCleanup from "./storageCleanup.ts";
 import * as ForkThreadStateStore from "./fork/ForkThreadStateStore.ts";
+import * as IncidentService from "./incident/IncidentService.ts";
 import * as SlackReplyService from "./slack/SlackReplyService.ts";
 import * as StandupService from "./standup/StandupService.ts";
 import * as TodoStore from "./todos/TodoStore.ts";
@@ -1696,6 +1697,7 @@ const layerUnusedConfigRpcServices = Layer.mergeAll(
   Layer.mock(StorageCleanup.StorageCleanup)({}),
   Layer.mock(ForkThreadStateStore.ForkThreadStateStore)({}),
   Layer.mock(SlackReplyService.SlackReplyService)({}),
+  Layer.mock(IncidentService.IncidentService)({}),
   Layer.mock(StandupService.StandupService)({}),
   Layer.mock(TodoStore.TodoStore)({}),
   Layer.mock(AgentInstructionsService.AgentInstructionsService)({}),

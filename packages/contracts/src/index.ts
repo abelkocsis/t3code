@@ -73,6 +73,7 @@ export * from "./milestones.ts";
 export * from "./workflow.ts";
 export * from "./factory.ts";
 export * from "./fork.ts";
+export * from "./incident.ts";
 export * from "./slack.ts";
 export * from "./standup.ts";
 export * from "./todos.ts";

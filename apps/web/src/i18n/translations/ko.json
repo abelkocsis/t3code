@@ -6254,6 +6254,7 @@
   "1e1535f46876d4ad": "Agent instructions",
   "763b27589d26bafb": "The CLAUDE.md or AGENTS.md this thread's agent reads",
   "96253050f8c68b61": "Open factory",
+  "77ba0b48e325fac5": "열린 인시던트",
   "059a5732022d3b0f": "Open reviewing",
   "b746ff89419e03ef": "New folder",
   "114d75ce048d819d": "Group threads in the sidebar under one heading.",
@@ -12410,6 +12411,90 @@
   "c82c2e3732669c2f": "첨부 파일은 메시지당 합계 10MB까지 가능합니다.",
   "b8fa79bd3694a4d5": "이 파일은 첨부할 수 없습니다. 이미지는 PNG, JPEG, GIF 또는 WebP여야 합니다.",
   "4ac4425e9c5460e8": "이 항목을 불러올 수 없습니다.",
+  "fce4871c990ce4b2": "페이지가 확인을 기다리는 중",
+  "21cd463ca32b229b": "인시던트 탐색 경로",
+  "551c7a2e98124f2a": "페이지",
+  "3f6f449f9ad9f6ac": "확인을 기다리는 페이지가 없습니다.",
+  "46479030e9d67335": "모두 조용합니다. 열린 인시던트가 없습니다.",
+  "60727cc4abab7288": "열린 인시던트가 없습니다.",
+  "7680087426e678d9": "지난 인시던트",
+  "06c411e9b2f1f059": "아직 지난 인시던트가 없습니다.",
+  "4b9f81720a7f6df0": [
+    "마지막 읽기: ",
+    ["when"],
+    ". 무언가 열려 있는 동안 서버는 1분마다 다시 읽고, 그렇지 않으면 5분마다 읽습니다."
+  ],
+  "f51daa1d452d7293": "페이지를 확인할 수 없습니다",
+  "a32906aadc5e476b": "누군가",
+  "9fc9a5d2173db609": "Incident Lead로 지정할 수 없습니다",
+  "ea77242e31554640": "Slack",
+  "ec964e9996832a33": "인시던트",
+  "13211a895f1dd607": "Claude 계정을 통해 incident.io를 읽는 중…",
+  "4e99e97a516cba1f": "incident.io가 연결되어 있지 않습니다",
+  "5b14566357a85612": "incident.io를 읽을 수 없습니다",
+  "c7a39698c5f8b9f5": "T3 Code는 이 서버가 로그인한 Claude 계정의 incident.io 커넥터를 통해 incident.io를 읽습니다. 한 번 켠 다음 이 페이지를 새로 고치세요.",
+  "bb56e0bc51770eaa": [
+    "이 서버의 Claude Code가 사용하는 계정으로",
+    " ",
+    {
+      "t": "a",
+      "i": 1,
+      "c": "claude.ai → 설정 → 커넥터"
+    },
+    " ",
+    "을(를) 엽니다."
+  ],
+  "5225cccaf20c7df8": "incident.io 커넥터를 추가하고 읽기 및 쓰기 권한으로 BitSafe에 로그인합니다.",
+  "43324ab90d44520a": "인시던트 스레드가 업데이트를 게시할 수 있도록 Slack 커넥터도 추가합니다.",
+  "2adb6622db480e30": "여기로 돌아와서 새로 고침을 누릅니다.",
+  "ae42418932b73acd": [
+    "페이지 전송: ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    ". 아직 아무도 확인하지 않았습니다."
+  ],
+  "61245d72894834f3": [
+    "확인자: ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    "."
+  ],
+  "8ea2d314b2c1fe83": "확인 중…",
+  "7953acfaf61eba46": "확인",
+  "5b67f043eddf5cd0": [
+    "선언: ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
+  "960c52b8d97eea57": [
+    "업데이트: ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
+  "ca60ca846e900115": [
+    "리드: ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
+  "2f03df7f7602d69e": "아직 리드가 없습니다",
+  "165b1e80e7911320": "여는 중…",
+  "ff6c392262a3629b": "스레드 시작",
+  "1f103d043f7de0cd": "지정 중…",
+  "b6556d9df80289c2": "나를 Incident Lead로 지정",
+  "a6b908fff2224832": "인시던트 스레드를 열 수 없습니다",
+  "5ab1051442b7314d": "먼저 모델을 선택하세요",
+  "1d105d31a3905e04": "모델을 확인하세요.",
+  "4eada4c1271fbad7": "스레드가 열렸지만 인시던트에 연결되지 않았습니다",
   "bbb158c9f8808458": "댓글을 게시할 수 없습니다",
   "c0a2d58ea50122a3": "트래커가 거부했습니다.",
   "687d9e0b04e5d23e": "댓글 추가",
@@ -15708,6 +15793,7 @@
   "cc310b2ec0179edf": "백그라운드 활동 구성",
   "77c0f975e83753fb": "이슈",
   "3859db6da9308af9": "Factory",
+  "6c9c687b6901b65c": "인시던트",
   "223d457d39df58a1": "Off, I post from the page",
   "bff6732f4826c043": "Blocking findings",
   "c0f5295791c08436": "Blocking and should-fix findings",
@@ -15746,6 +15832,9 @@
   "f2f19975e0adfe4e": "The first message of a factory task. {{input}} stands for the task input.",
   "cae2b4b64b20e090": "Reset factory prompt template",
   "9f19962f419ddec8": "Factory prompt template",
+  "50dca4d6b144daeb": "인시던트 페이지에서 연 인시던트 스레드의 첫 메시지입니다. {{incident}}는 인시던트 정보를, {{slack}}는 해당 Slack 채널을 나타냅니다.",
+  "92a79c838707d0e5": "인시던트 프롬프트 템플릿 재설정",
+  "75e261ec9e505ef3": "인시던트 프롬프트 템플릿",
   "519325c17381cc8e": "The first message of a peer review on the Reviewing page. {{input}} stands for the pull request or Slack link. The page adds the level rule.",
   "43169b0f111b79e9": "Reset PR review prompt template",
   "5688cc5c66fa2ea8": "PR review prompt template",
@@ -20920,7 +21009,7 @@
   "97159b8f9c3349a4": "사용량 할당량 속도 제한 초기화 복구 계속",
   "f5dd6842b42fea18": "limits weekly window marker pace weekday weekend saturday sunday quota",
   "dbebd6c8105d91da": "composer usage quota limits button",
-  "903928287024e732": "sidebar bottom footer icons hide pull requests issues usage factory reviewing",
+  "e5f996fc9033006d": "사이드바 하단 푸터 아이콘 숨기기 풀 리퀘스트 이슈 사용량 factory reviewing 인시던트",
   "c460e2b262090936": "limits bar fill used spent remaining left direction quota",
   "cac7d70a0cd22347": "숨기기 접기 실행 중 모니터링 스레드 인박스 사이드바 선반 작업 중",
   "743dda5e37bdd614": "베타 폴더 프로젝트 트리 클래식 사이드바",
@@ -20977,6 +21066,7 @@
   "3d6868c98d7d9bc1": "접힘 펼침 접기 펼치기 파일 풀 리퀘스트 PR 코드 탭",
   "569646fa8c570d95": "세로 분할 나란히 통합 인라인 보기",
   "f957fb389b9cdf77": "code factory task first message prompt template input",
+  "b0bb10cd5a2e8303": "incident.io 인시던트 스레드 첫 메시지 프롬프트 템플릿 온콜 on-call",
   "26ce36ad6dd0c8c8": "reviewing pull request review first message prompt template",
   "59933da4d476ea57": "reviewing quick review first message prompt template",
   "5eb5def9297c69b4": "reviewing auto post findings severity blocking should fix nit",
@@ -21163,6 +21253,8 @@
   "ab13a59afb6fc665": ["Factory. ", ["count"], " tasks wait on you"],
   "65e85eee514bdb04": "Reviewing. 1 review waits on you",
   "40d6b89dd19d3dd8": ["Reviewing. ", ["count"], " reviews wait on you"],
+  "bbc5ce998ea5c4fe": "인시던트. 페이지가 확인을 기다리는 중",
+  "8010ca18431cd399": "인시던트. 인시던트가 열려 있음",
   "927c330513855884": ["Settings. Upstream ", ["tag"], " is out"],
   "aba2fe3ecdb4e1ed": [
     [

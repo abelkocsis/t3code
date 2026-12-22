@@ -75,6 +75,7 @@ import {
   ChevronRightIcon,
   CornerLeftUpIcon,
   EyeIcon,
+  SirenIcon,
   FactoryIcon,
   FileSearchIcon,
   FolderGit2Icon,
@@ -2049,6 +2050,16 @@ function OpenCommandPaletteDialog(props: {
     icon: <FactoryIcon className={ITEM_ICON_CLASS} />,
     run: async () => {
       await navigate({ to: "/factory" });
+    },
+  });
+  actionItems.push({
+    kind: "action",
+    value: "action:incidents",
+    searchTerms: ["incidents", "incident.io", "on-call", "page", "outage"],
+    title: gt`Open incidents`,
+    icon: <SirenIcon className={ITEM_ICON_CLASS} />,
+    run: async () => {
+      await navigate({ to: "/incidents" });
     },
   });
   actionItems.push({

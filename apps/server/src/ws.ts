@@ -246,6 +246,7 @@ import * as DatabaseStorage from "./persistence/DatabaseStorage.ts";
 import * as StorageCleanup from "./storageCleanup.ts";
 import * as ForkThreadStateStore from "./fork/ForkThreadStateStore.ts";
 import * as SlackReplyService from "./slack/SlackReplyService.ts";
+import * as IncidentService from "./incident/IncidentService.ts";
 import * as StandupService from "./standup/StandupService.ts";
 import * as TodoStore from "./todos/TodoStore.ts";
 import * as AgentInstructionsService from "./fork/AgentInstructionsService.ts";
@@ -2024,6 +2025,7 @@ export const layerWsRpc = (
       const factoryTargetStorage = yield* FactoryTargetStorage.FactoryTargetStorage;
       const forkThreadState = yield* ForkThreadStateStore.ForkThreadStateStore;
       const slackReplies = yield* SlackReplyService.SlackReplyService;
+      const incidents = yield* IncidentService.IncidentService;
       const standup = yield* StandupService.StandupService;
       const todos = yield* TodoStore.TodoStore;
       const agentInstructions = yield* AgentInstructionsService.AgentInstructionsService;
@@ -2668,6 +2670,12 @@ export const layerWsRpc = (
         [WS_METHODS.forkThreadSetSlackThread]: (input) =>
           forkThreadState.setSlackThread(input.threadId, input.slackThread),
         [WS_METHODS.forkReplyInSlackThread]: (input) => slackReplies.replyInThread(input),
+        [WS_METHODS.forkThreadSetIncident]: (input) =>
+          forkThreadState.setIncident(input.threadId, input.incident),
+        [WS_METHODS.incidentSubscribe]: () => incidents.subscribe,
+        [WS_METHODS.incidentRefresh]: () => incidents.refresh(),
+        [WS_METHODS.incidentAcknowledge]: (input) => incidents.acknowledge(input.escalationId),
+        [WS_METHODS.incidentAssignLead]: (input) => incidents.assignLead(input.incidentId),
         [WS_METHODS.serverGetStandupState]: (input) => standup.getState(input),
         [WS_METHODS.serverGenerateStandupSummary]: (input) => standup.generate(input),
         [WS_METHODS.serverUpdateStandupItems]: (input) => standup.updateItems(input),

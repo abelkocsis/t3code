@@ -6364,6 +6364,7 @@
   "1e1535f46876d4ad": "Agent instructions",
   "763b27589d26bafb": "The CLAUDE.md or AGENTS.md this thread's agent reads",
   "96253050f8c68b61": "Open factory",
+  "77ba0b48e325fac5": "オープンなインシデント",
   "059a5732022d3b0f": "Open reviewing",
   "b746ff89419e03ef": "New folder",
   "114d75ce048d819d": "Group threads in the sidebar under one heading.",
@@ -12562,6 +12563,90 @@
   "c82c2e3732669c2f": "添付ファイルの合計はメッセージあたり 10 MB までです。",
   "b8fa79bd3694a4d5": "このファイルは添付できません。画像は PNG、JPEG、GIF、WebP のいずれかである必要があります。",
   "4ac4425e9c5460e8": "この項目を読み込めませんでした。",
+  "fce4871c990ce4b2": "ページが確認待ちです",
+  "21cd463ca32b229b": "インシデントのパンくずリスト",
+  "551c7a2e98124f2a": "ページ",
+  "3f6f449f9ad9f6ac": "確認待ちのページはありません。",
+  "46479030e9d67335": "静かです。オープンなインシデントはありません。",
+  "60727cc4abab7288": "オープンなインシデントはありません。",
+  "7680087426e678d9": "過去のインシデント",
+  "06c411e9b2f1f059": "過去のインシデントはまだありません。",
+  "4b9f81720a7f6df0": [
+    "最終読み取り: ",
+    ["when"],
+    "。何かがオープンな間、サーバーは毎分再読み取りし、それ以外は5分ごとに読み取ります。"
+  ],
+  "f51daa1d452d7293": "ページを確認できませんでした",
+  "a32906aadc5e476b": "誰か",
+  "9fc9a5d2173db609": "あなたをIncident Leadに割り当てられませんでした",
+  "ea77242e31554640": "Slack",
+  "ec964e9996832a33": "インシデント",
+  "13211a895f1dd607": "Claudeアカウント経由でincident.ioを読み取っています…",
+  "4e99e97a516cba1f": "incident.ioが接続されていません",
+  "5b14566357a85612": "incident.ioを読み取れませんでした",
+  "c7a39698c5f8b9f5": "T3 Codeは、このサーバーがサインインしているClaudeアカウントのincident.ioコネクタを通じてincident.ioを読み取ります。一度有効にしてから、このページを更新してください。",
+  "bb56e0bc51770eaa": [
+    "このサーバーのClaude Codeが使用するアカウントで",
+    " ",
+    {
+      "t": "a",
+      "i": 1,
+      "c": "claude.ai → 設定 → コネクタ"
+    },
+    " ",
+    "を開きます。"
+  ],
+  "5225cccaf20c7df8": "incident.ioコネクタを追加し、読み取りと書き込みのアクセス権でBitSafeにサインインします。",
+  "43324ab90d44520a": "インシデントスレッドが更新を投稿できるように、Slackコネクタも追加します。",
+  "2adb6622db480e30": "ここに戻って「更新」を押します。",
+  "ae42418932b73acd": [
+    "ページ送信: ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    "。まだ誰も確認していません。"
+  ],
+  "61245d72894834f3": [
+    "確認者: ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    "。"
+  ],
+  "8ea2d314b2c1fe83": "確認中…",
+  "7953acfaf61eba46": "確認",
+  "5b67f043eddf5cd0": [
+    "宣言: ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
+  "960c52b8d97eea57": [
+    "更新: ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
+  "ca60ca846e900115": [
+    "リード: ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
+  "2f03df7f7602d69e": "リードはまだいません",
+  "165b1e80e7911320": "開いています…",
+  "ff6c392262a3629b": "スレッドを開始",
+  "1f103d043f7de0cd": "割り当て中…",
+  "b6556d9df80289c2": "自分をIncident Leadに割り当てる",
+  "a6b908fff2224832": "インシデントスレッドを開けませんでした",
+  "5ab1051442b7314d": "先にモデルを選択してください",
+  "1d105d31a3905e04": "モデルを確認してください。",
+  "4eada4c1271fbad7": "スレッドは開きましたが、インシデントにリンクされていません",
   "bbb158c9f8808458": "コメントを投稿できませんでした",
   "c0a2d58ea50122a3": "トラッカーが拒否しました。",
   "687d9e0b04e5d23e": "コメントを追加",
@@ -15790,6 +15875,7 @@
   "cc310b2ec0179edf": "バックグラウンドアクティビティを構成",
   "77c0f975e83753fb": "Issue",
   "3859db6da9308af9": "Factory",
+  "6c9c687b6901b65c": "インシデント",
   "223d457d39df58a1": "Off, I post from the page",
   "bff6732f4826c043": "Blocking findings",
   "c0f5295791c08436": "Blocking and should-fix findings",
@@ -15828,6 +15914,9 @@
   "f2f19975e0adfe4e": "The first message of a factory task. {{input}} stands for the task input.",
   "cae2b4b64b20e090": "Reset factory prompt template",
   "9f19962f419ddec8": "Factory prompt template",
+  "50dca4d6b144daeb": "インシデントページから開いたインシデントスレッドの最初のメッセージです。{{incident}}はインシデントの事実、{{slack}}はそのSlackチャンネルを表します。",
+  "92a79c838707d0e5": "インシデントプロンプトテンプレートをリセット",
+  "75e261ec9e505ef3": "インシデントプロンプトテンプレート",
   "519325c17381cc8e": "The first message of a peer review on the Reviewing page. {{input}} stands for the pull request or Slack link. The page adds the level rule.",
   "43169b0f111b79e9": "Reset PR review prompt template",
   "5688cc5c66fa2ea8": "PR review prompt template",
@@ -21067,7 +21156,7 @@
   "97159b8f9c3349a4": "使用量 クォータ レート制限 リセット 復旧 続行 usage limit",
   "f5dd6842b42fea18": "limits weekly window marker pace weekday weekend saturday sunday quota",
   "dbebd6c8105d91da": "composer usage quota limits button",
-  "903928287024e732": "sidebar bottom footer icons hide pull requests issues usage factory reviewing",
+  "e5f996fc9033006d": "サイドバー 下部 フッター アイコン 非表示 プルリクエスト イシュー 使用量 factory reviewing インシデント",
   "c460e2b262090936": "limits bar fill used spent remaining left direction quota",
   "cac7d70a0cd22347": "非表示 折りたたみ 実行中 監視中 スレッド 受信トレイ サイドバー 棚 作業中 working",
   "743dda5e37bdd614": "ベータ フォルダー プロジェクト ツリー クラシック サイドバー beta folders",
@@ -21124,6 +21213,7 @@
   "3d6868c98d7d9bc1": "折りたたみ 展開 ファイル プルリクエスト PR コード タブ collapsed expanded",
   "569646fa8c570d95": "縦並び 分割 左右 統合 インライン 表示 stacked split unified",
   "f957fb389b9cdf77": "code factory task first message prompt template input",
+  "b0bb10cd5a2e8303": "incident.io インシデント スレッド 最初のメッセージ プロンプト テンプレート オンコール on-call",
   "26ce36ad6dd0c8c8": "reviewing pull request review first message prompt template",
   "59933da4d476ea57": "reviewing quick review first message prompt template",
   "5eb5def9297c69b4": "reviewing auto post findings severity blocking should fix nit",
@@ -21324,6 +21414,8 @@
   "ab13a59afb6fc665": ["Factory. ", ["count"], " tasks wait on you"],
   "65e85eee514bdb04": "Reviewing. 1 review waits on you",
   "40d6b89dd19d3dd8": ["Reviewing. ", ["count"], " reviews wait on you"],
+  "bbc5ce998ea5c4fe": "インシデント。ページが確認待ちです",
+  "8010ca18431cd399": "インシデント。インシデントがオープンです",
   "927c330513855884": ["Settings. Upstream ", ["tag"], " is out"],
   "aba2fe3ecdb4e1ed": [
     [

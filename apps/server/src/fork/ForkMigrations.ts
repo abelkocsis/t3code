@@ -86,6 +86,12 @@ const ImportLegacySlackThread = Effect.gen(function* () {
   `;
 });
 
+/** The incident.io incident a thread responds to, as JSON (see `ThreadIncident` in contracts). */
+const ForkThreadStateIncident = Effect.gen(function* () {
+  const sql = yield* SqlClient.SqlClient;
+  yield* sql`ALTER TABLE fork_thread_state ADD COLUMN incident_json TEXT`;
+});
+
 const forkMigrationEntries: ReadonlyArray<
   readonly [
     id: number,
@@ -99,6 +105,7 @@ const forkMigrationEntries: ReadonlyArray<
   [4, "ImportLegacyThreadFactory", ImportLegacyThreadFactory],
   [5, "ForkThreadStateSlackThread", ForkThreadStateSlackThread],
   [6, "ImportLegacySlackThread", ImportLegacySlackThread],
+  [7, "ForkThreadStateIncident", ForkThreadStateIncident],
 ];
 
 const run = Migrator.make({});

@@ -577,7 +577,9 @@ export const SETTINGS_SEARCH_ITEMS = [
     title: msg("Sidebar footer entries"),
     to: "/settings/general",
     searchTerms: [
-      msg("sidebar bottom footer icons hide pull requests issues usage factory reviewing"),
+      msg(
+        "sidebar bottom footer icons hide pull requests issues usage factory reviewing incidents",
+      ),
     ],
   },
   {
@@ -953,6 +955,13 @@ export const SETTINGS_SEARCH_ITEMS = [
     to: "/settings/general",
     scope: "environment-defaults",
     searchTerms: [msg("code factory task first message prompt template input")],
+  },
+  {
+    id: "incident-prompt-template",
+    title: msg("Incident prompt template"),
+    to: "/settings/general",
+    scope: "environment-defaults",
+    searchTerms: [msg("incident.io incident thread first message prompt template on-call")],
   },
   {
     id: "review-prompt-template",

@@ -24,6 +24,7 @@ const SIDEBAR_FOOTER_ITEM_LABELS: ReadonlyArray<[keyof SidebarFooterItems, strin
   ["issues", msg("Issues")],
   ["usage", msg("Usage")],
   ["factory", msg("Factory")],
+  ["incidents", msg("Incidents")],
 ];
 
 /**
@@ -395,6 +396,32 @@ export function BitSafeGeneralSettings({
                 label={gt`Factory prompt template`}
                 value={settings.factoryPromptTemplate}
                 onCommit={(next) => updateSettings({ factoryPromptTemplate: next })}
+              />
+            }
+          />
+          <SettingsRow
+            serverScoped
+            settingKeys={["incidentPromptTemplate"]}
+            {...setting("incident-prompt-template")}
+            description={gt`The first message of an incident thread opened from the Incidents page. {{incident}} stands for the incident facts and {{slack}} for its Slack channel.`}
+            resetAction={
+              settings.incidentPromptTemplate !==
+              DEFAULT_UNIFIED_SETTINGS.incidentPromptTemplate ? (
+                <SettingResetButton
+                  ariaLabel={gt`Reset incident prompt template`}
+                  onClick={() =>
+                    updateSettings({
+                      incidentPromptTemplate: DEFAULT_UNIFIED_SETTINGS.incidentPromptTemplate,
+                    })
+                  }
+                />
+              ) : null
+            }
+            control={
+              <PromptTemplateField
+                label={gt`Incident prompt template`}
+                value={settings.incidentPromptTemplate}
+                onCommit={(next) => updateSettings({ incidentPromptTemplate: next })}
               />
             }
           />

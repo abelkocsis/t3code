@@ -5,6 +5,7 @@ import {
   EyeIcon,
   FactoryIcon,
   SettingsIcon,
+  SirenIcon,
 } from "lucide-react";
 import type { ReactNode } from "react";
 import { T, useGT } from "gt-react";
@@ -26,7 +27,9 @@ import { cn } from "../../lib/utils";
 import { useThreadShells } from "../../state/entities";
 import { useIssuesSupported, usePullRequestsSupported } from "../../state/environments";
 import { useForkThreadStates } from "../../state/fork";
+import { useIncidentSnapshot } from "../../state/incident";
 import { collectFactoryTasks, countFactoryTasksWaiting } from "../factory/factory.logic";
+import { incidentAttention } from "@t3tools/contracts";
 import { T3Wordmark } from "../T3Wordmark";
 import {
   resolveEnvironmentIdentificationPillLabel,
@@ -224,6 +227,7 @@ function SidebarUtilityItem({
   onClick,
   badge = false,
   badgeLabel,
+  badgeTone = "warning",
 }: {
   icon: ReactNode;
   label: string;
@@ -231,6 +235,8 @@ function SidebarUtilityItem({
   /** A dot on the icon, for something waiting behind this entry. */
   badge?: boolean;
   badgeLabel?: string;
+  /** Alarm is red and pulses a few times; the default orange dot stays still. */
+  badgeTone?: "warning" | "alarm";
 }) {
   return (
     <SidebarMenuItem className="shrink-0">
@@ -245,7 +251,10 @@ function SidebarUtilityItem({
             {badge ? (
               <span
                 aria-hidden
-                className="absolute end-1.5 top-1.5 size-1.5 rounded-full bg-warning"
+                className={cn(
+                  "absolute end-1.5 top-1.5 size-1.5 rounded-full",
+                  badgeTone === "alarm" ? "bg-destructive sidebar-alarm-dot" : "bg-warning",
+                )}
               />
             ) : null}
             {icon}
@@ -307,6 +316,26 @@ function SidebarReviewingItem({ onClick }: { onClick: () => void }) {
   );
 }
 
+// Its own component for the same reason as the Factory item.
+function SidebarIncidentsItem({ onClick }: { onClick: () => void }) {
+  const gt = useGT();
+  const attention = incidentAttention(useIncidentSnapshot());
+  return (
+    <SidebarUtilityItem
+      icon={<SirenIcon />}
+      label={gt`Incidents`}
+      onClick={onClick}
+      badge={attention !== "none"}
+      badgeTone={attention === "unacknowledged" ? "alarm" : "warning"}
+      {...(attention === "unacknowledged"
+        ? { badgeLabel: gt`Incidents. A page waits for an acknowledgement` }
+        : attention === "ongoing"
+          ? { badgeLabel: gt`Incidents. An incident is open` }
+          : {})}
+    />
+  );
+}
+
 const SidebarUtilityMenu = memo(function SidebarUtilityMenu() {
   const navigate = useNavigate();
   const navigateToMainApp = useNavigateToMainApp();
@@ -357,6 +386,10 @@ const SidebarUtilityMenu = memo(function SidebarUtilityMenu() {
     closeMobileSidebar();
     void navigate({ to: "/reviewing" });
   };
+  const handleIncidentsClick = () => {
+    closeMobileSidebar();
+    void navigate({ to: "/incidents" });
+  };
 
   const handleBackClick = () => {
     closeMobileSidebar();
@@ -405,6 +438,7 @@ const SidebarUtilityMenu = memo(function SidebarUtilityMenu() {
             />
           ) : null}
           {footerItems.factory ? <SidebarFactoryItem onClick={handleFactoryClick} /> : null}
+          {footerItems.incidents ? <SidebarIncidentsItem onClick={handleIncidentsClick} /> : null}
           {footerItems.usage && !hiddenEntries.includes("usage") ? (
             <SidebarUtilityItem
               icon={<ChartNoAxesColumnIcon />}

@@ -11,6 +11,7 @@ import * as StorageCleanup from "./storageCleanup.ts";
 import * as FactoryReviewReactor from "./fork/FactoryReviewReactor.ts";
 import * as ForkThreadStateStore from "./fork/ForkThreadStateStore.ts";
 import * as SlackReplyService from "./slack/SlackReplyService.ts";
+import * as IncidentService from "./incident/IncidentService.ts";
 import * as StandupService from "./standup/StandupService.ts";
 import * as StandupStore from "./standup/StandupStore.ts";
 import * as TodoStore from "./todos/TodoStore.ts";
@@ -736,6 +737,10 @@ const layerFactoryReviewWorker = Layer.effectDiscard(
   Layer.provide(ProjectionStoreV2.layer),
 );
 
+const layerIncidentWorker = Layer.effectDiscard(
+  IncidentService.IncidentService.pipe(Effect.flatMap((service) => service.start())),
+);
+
 const layerThreadPullRequestWorker = Layer.effectDiscard(
   ThreadPullRequestService.make.pipe(Effect.flatMap((service) => service.start())),
 ).pipe(Layer.provide(layerPullRequestService));
@@ -796,6 +801,7 @@ const layerRuntimeCoreDependenciesBase = Layer.mergeAll(
   ForkThreadStateStore.layer,
   AgentInstructionsService.layer,
   SlackReplyService.layer,
+  layerIncidentWorker.pipe(Layer.provideMerge(IncidentService.layer)),
   StandupService.layer.pipe(
     Layer.provide(StandupStore.layer),
     Layer.provide(layerPullRequestService),

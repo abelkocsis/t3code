@@ -2,6 +2,7 @@ import * as Schema from "effect/Schema";
 
 import { ThreadFolderId, ThreadId } from "./baseSchemas.ts";
 import { ThreadFactory } from "./factory.ts";
+import { ThreadIncident } from "./incident.ts";
 import { SlackThreadRef } from "./slack.ts";
 
 export const ForkThreadState = Schema.Struct({
@@ -12,6 +13,8 @@ export const ForkThreadState = Schema.Struct({
   factory: Schema.NullOr(ThreadFactory),
   /** The Slack thread where this thread's review requests live, told to the agent on every turn. */
   slackThread: Schema.NullOr(SlackThreadRef),
+  /** The incident.io incident this thread responds to. Null for a plain thread. */
+  incident: Schema.NullOr(ThreadIncident),
   updatedAt: Schema.String,
 });
 export type ForkThreadState = typeof ForkThreadState.Type;

@@ -1,4 +1,4 @@
-import type { EnvironmentId, ModelSelection } from "@t3tools/contracts";
+import type { EnvironmentId, ModelSelection, ProviderDriverKind } from "@t3tools/contracts";
 import type { EnvironmentProject } from "@t3tools/client-runtime/state/models";
 import { createModelSelection } from "@t3tools/shared/model";
 import { resolveProjectSettings } from "@t3tools/shared/projectSettings";
@@ -6,8 +6,10 @@ import { resolveProjectSettings } from "@t3tools/shared/projectSettings";
 import { useEnvironmentSettings } from "../../hooks/useSettings";
 import { getCustomModelOptionsByInstance, selectsPlanAgent } from "../../modelSelection";
 import {
+  getDefaultProviderInstanceModel,
   providerInstanceEntriesFor,
   resolveDefaultProviderModelSelection,
+  resolveSelectableProviderInstanceEntry,
 } from "../../providerInstances";
 import { useEnvironmentProviders } from "../../state/environments";
 import { EMPTY_SERVER_PROVIDERS } from "../../state/server";
@@ -23,12 +25,15 @@ export function TaskModelPicker({
   project,
   value,
   onChange,
+  lockedProvider = null,
 }: {
   environmentId: EnvironmentId;
   project: EnvironmentProject | null;
   /** The user's pick; null follows the project default. */
   value: ModelSelection | null;
   onChange: (selection: ModelSelection) => void;
+  /** Only this driver's instances are offered, and the default moves onto one of them. */
+  lockedProvider?: ProviderDriverKind | null;
 }) {
   const settings = useEnvironmentSettings(environmentId);
   const providers = useEnvironmentProviders().get(environmentId) ?? EMPTY_SERVER_PROVIDERS;
@@ -36,8 +41,14 @@ export function TaskModelPicker({
     ? (resolveProjectSettings(settings, project.id, project).settings.defaultModelSelection ??
       project.defaultModelSelection)
     : settings.defaultModelSelection;
-  const selection = resolveDefaultProviderModelSelection(providers, value ?? projectDefault);
-  const entries = providerInstanceEntriesFor(providers, settings, project?.id ?? null);
+  const entries = providerInstanceEntriesFor(providers, settings, project?.id ?? null).filter(
+    (entry) => lockedProvider === null || entry.driverKind === lockedProvider,
+  );
+  const resolved = resolveDefaultProviderModelSelection(providers, value ?? projectDefault);
+  const selection =
+    resolved && entries.some((entry) => entry.instanceId === resolved.instanceId)
+      ? resolved
+      : lockedEntrySelection(entries, providers);
   const activeEntry = entries.find((entry) => entry.instanceId === selection?.instanceId);
   if (!selection || !activeEntry) return null;
   const modelOptions = getCustomModelOptionsByInstance(
@@ -53,7 +64,7 @@ export function TaskModelPicker({
         environmentId={environmentId}
         activeInstanceId={selection.instanceId}
         model={selection.model}
-        lockedProvider={null}
+        lockedProvider={lockedProvider}
         instanceEntries={entries}
         modelOptionsByInstance={modelOptions}
         onInstanceModelChange={(instanceId, model) =>
@@ -74,4 +85,13 @@ export function TaskModelPicker({
       />
     </div>
   );
+}
+
+function lockedEntrySelection(
+  entries: ReadonlyArray<ReturnType<typeof providerInstanceEntriesFor>[number]>,
+  providers: Parameters<typeof getDefaultProviderInstanceModel>[0],
+): ModelSelection | null {
+  const entry = resolveSelectableProviderInstanceEntry(entries, undefined);
+  const model = entry ? getDefaultProviderInstanceModel(providers, entry.instanceId) : undefined;
+  return entry && model ? { instanceId: entry.instanceId, model } : null;
 }

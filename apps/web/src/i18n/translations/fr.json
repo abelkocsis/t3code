@@ -6760,6 +6760,7 @@
   "1e1535f46876d4ad": "Agent instructions",
   "763b27589d26bafb": "The CLAUDE.md or AGENTS.md this thread's agent reads",
   "96253050f8c68b61": "Open factory",
+  "77ba0b48e325fac5": "Incidents ouverts",
   "059a5732022d3b0f": "Open reviewing",
   "b746ff89419e03ef": "New folder",
   "114d75ce048d819d": "Group threads in the sidebar under one heading.",
@@ -13185,6 +13186,90 @@
   "c82c2e3732669c2f": "Les fichiers joints peuvent totaliser jusqu’à 10 Mo par message.",
   "b8fa79bd3694a4d5": "Ce fichier ne peut pas être joint. Les images doivent être au format PNG, JPEG, GIF ou WebP.",
   "4ac4425e9c5460e8": "Impossible de charger cet élément.",
+  "fce4871c990ce4b2": "Une alerte attend un accusé de réception",
+  "21cd463ca32b229b": "Fil d'Ariane des incidents",
+  "551c7a2e98124f2a": "Alertes",
+  "3f6f449f9ad9f6ac": "Aucune alerte n'attend d'accusé de réception.",
+  "46479030e9d67335": "Tout est calme. Aucun incident n'est ouvert.",
+  "60727cc4abab7288": "Aucun incident ouvert.",
+  "7680087426e678d9": "Incidents passés",
+  "06c411e9b2f1f059": "Aucun incident passé pour l'instant.",
+  "4b9f81720a7f6df0": [
+    "Dernière lecture ",
+    ["when"],
+    ". Le serveur relit chaque minute tant que quelque chose est ouvert, sinon toutes les cinq minutes."
+  ],
+  "f51daa1d452d7293": "Impossible d'accuser réception de l'alerte",
+  "a32906aadc5e476b": "quelqu'un",
+  "9fc9a5d2173db609": "Impossible de vous assigner comme Incident Lead",
+  "ea77242e31554640": "Slack",
+  "ec964e9996832a33": "Incidents",
+  "13211a895f1dd607": "Lecture d'incident.io via votre compte Claude…",
+  "4e99e97a516cba1f": "incident.io n'est pas connecté",
+  "5b14566357a85612": "Impossible de lire incident.io",
+  "c7a39698c5f8b9f5": "T3 Code lit incident.io via le connecteur incident.io du compte Claude avec lequel ce serveur est connecté. Activez-le une fois, puis actualisez cette page.",
+  "bb56e0bc51770eaa": [
+    "Ouvrez",
+    " ",
+    {
+      "t": "a",
+      "i": 1,
+      "c": "claude.ai → Paramètres → Connecteurs"
+    },
+    " ",
+    "avec le compte qu'utilise Claude Code sur ce serveur."
+  ],
+  "5225cccaf20c7df8": "Ajoutez le connecteur incident.io et connectez-vous à BitSafe avec un accès en lecture et en écriture.",
+  "43324ab90d44520a": "Ajoutez aussi le connecteur Slack, pour que les fils d'incident puissent publier des mises à jour.",
+  "2adb6622db480e30": "Revenez ici et appuyez sur Actualiser.",
+  "ae42418932b73acd": [
+    "Alerte envoyée ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    ". Personne n'en a encore accusé réception."
+  ],
+  "61245d72894834f3": [
+    "Accusé de réception par ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    "."
+  ],
+  "8ea2d314b2c1fe83": "Accusé de réception en cours…",
+  "7953acfaf61eba46": "Accuser réception",
+  "5b67f043eddf5cd0": [
+    "Déclaré ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
+  "960c52b8d97eea57": [
+    "Mis à jour ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
+  "ca60ca846e900115": [
+    "Responsable : ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
+  "2f03df7f7602d69e": "Pas encore de responsable",
+  "165b1e80e7911320": "Ouverture…",
+  "ff6c392262a3629b": "Démarrer un fil",
+  "1f103d043f7de0cd": "Assignation…",
+  "b6556d9df80289c2": "M'assigner comme Incident Lead",
+  "a6b908fff2224832": "Impossible d'ouvrir le fil de l'incident",
+  "5ab1051442b7314d": "Choisissez d'abord un modèle",
+  "1d105d31a3905e04": "Vérifiez le modèle.",
+  "4eada4c1271fbad7": "Le fil s'est ouvert mais n'est pas lié à l'incident",
   "bbb158c9f8808458": "Le commentaire n’a pas pu être publié",
   "c0a2d58ea50122a3": "Le gestionnaire de tickets l’a refusé.",
   "687d9e0b04e5d23e": "Ajouter un commentaire",
@@ -16681,6 +16766,7 @@
   "cc310b2ec0179edf": "Configurer l’activité en arrière-plan",
   "77c0f975e83753fb": "Tickets",
   "3859db6da9308af9": "Factory",
+  "6c9c687b6901b65c": "Incidents",
   "223d457d39df58a1": "Off, I post from the page",
   "bff6732f4826c043": "Blocking findings",
   "c0f5295791c08436": "Blocking and should-fix findings",
@@ -16719,6 +16805,9 @@
   "f2f19975e0adfe4e": "The first message of a factory task. {{input}} stands for the task input.",
   "cae2b4b64b20e090": "Reset factory prompt template",
   "9f19962f419ddec8": "Factory prompt template",
+  "50dca4d6b144daeb": "Le premier message d'un fil d'incident ouvert depuis la page Incidents. {{incident}} représente les faits de l'incident et {{slack}} son canal Slack.",
+  "92a79c838707d0e5": "Réinitialiser le modèle de prompt d'incident",
+  "75e261ec9e505ef3": "Modèle de prompt d'incident",
   "519325c17381cc8e": "The first message of a peer review on the Reviewing page. {{input}} stands for the pull request or Slack link. The page adds the level rule.",
   "43169b0f111b79e9": "Reset PR review prompt template",
   "5688cc5c66fa2ea8": "PR review prompt template",
@@ -22089,7 +22178,7 @@
   "97159b8f9c3349a4": "utilisation quota limite de débit réinitialisation récupérer continuer",
   "f5dd6842b42fea18": "limits weekly window marker pace weekday weekend saturday sunday quota",
   "dbebd6c8105d91da": "composer usage quota limits button",
-  "903928287024e732": "sidebar bottom footer icons hide pull requests issues usage factory reviewing",
+  "e5f996fc9033006d": "barre latérale bas pied de page icônes masquer pull requests issues utilisation factory reviewing incidents",
   "c460e2b262090936": "limits bar fill used spent remaining left direction quota",
   "cac7d70a0cd22347": "masquer regrouper en cours surveillance fils boîte de réception barre latérale étagère",
   "743dda5e37bdd614": "bêta dossiers arborescence de projets barre latérale classique",
@@ -22146,6 +22235,7 @@
   "3d6868c98d7d9bc1": "réduit développé réduire développer fichiers pull request pr onglet code",
   "569646fa8c570d95": "empilé scindé côte à côte unifié vue en ligne",
   "f957fb389b9cdf77": "code factory task first message prompt template input",
+  "b0bb10cd5a2e8303": "incident.io incident fil premier message prompt modèle astreinte on-call",
   "26ce36ad6dd0c8c8": "reviewing pull request review first message prompt template",
   "59933da4d476ea57": "reviewing quick review first message prompt template",
   "5eb5def9297c69b4": "reviewing auto post findings severity blocking should fix nit",
@@ -22343,6 +22433,8 @@
   "ab13a59afb6fc665": ["Factory. ", ["count"], " tasks wait on you"],
   "65e85eee514bdb04": "Reviewing. 1 review waits on you",
   "40d6b89dd19d3dd8": ["Reviewing. ", ["count"], " reviews wait on you"],
+  "bbc5ce998ea5c4fe": "Incidents. Une alerte attend un accusé de réception",
+  "8010ca18431cd399": "Incidents. Un incident est ouvert",
   "927c330513855884": ["Settings. Upstream ", ["tag"], " is out"],
   "aba2fe3ecdb4e1ed": [
     [

@@ -75,6 +75,11 @@ export const BITSAFE_SETTING_LOCATIONS: Readonly<
     label: msg("General"),
     hash: "factory-prompt-template",
   },
+  "incident-prompt-template": {
+    to: "/settings/general",
+    label: msg("General"),
+    hash: "incident-prompt-template",
+  },
   "review-prompt-template": {
     to: "/settings/general",
     label: msg("General"),

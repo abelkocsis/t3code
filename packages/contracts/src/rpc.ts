@@ -25,6 +25,15 @@ import {
   ForkThreadStateStreamEvent,
   ForkThreadStateSubscribeInput,
 } from "./fork.ts";
+import {
+  ForkThreadSetIncidentInput,
+  IncidentAcknowledgeInput,
+  IncidentAssignLeadInput,
+  IncidentError,
+  IncidentRefreshInput,
+  IncidentSnapshot,
+  IncidentSubscribeInput,
+} from "./incident.ts";
 import { SlackThreadReplyError, SlackThreadReplyInput, SlackThreadReplyResult } from "./slack.ts";
 import {
   McpAppCallToolInput,
@@ -681,6 +690,11 @@ export const WS_METHODS = {
   forkThreadSetFactory: "fork.threadState.setFactory",
   forkThreadSetSlackThread: "fork.threadState.setSlackThread",
   forkReplyInSlackThread: "fork.slack.replyInThread",
+  forkThreadSetIncident: "fork.threadState.setIncident",
+  incidentSubscribe: "fork.incident.subscribe",
+  incidentRefresh: "fork.incident.refresh",
+  incidentAcknowledge: "fork.incident.acknowledge",
+  incidentAssignLead: "fork.incident.assignLead",
   serverGetStorageCleanupReport: "server.getStorageCleanupReport",
   serverGetStandupState: "server.getStandupState",
   serverGenerateStandupSummary: "server.generateStandupSummary",
@@ -1114,6 +1128,34 @@ const WsForkReplyInSlackThreadRpc = Rpc.make(WS_METHODS.forkReplyInSlackThread, 
   payload: SlackThreadReplyInput,
   success: SlackThreadReplyResult,
   error: Schema.Union([SlackThreadReplyError, EnvironmentAuthorizationError]),
+});
+
+const WsForkThreadSetIncidentRpc = Rpc.make(WS_METHODS.forkThreadSetIncident, {
+  payload: ForkThreadSetIncidentInput,
+  success: ForkThreadState,
+  error: Schema.Union([ForkThreadStateError, EnvironmentAuthorizationError]),
+});
+const WsIncidentSubscribeRpc = Rpc.make(WS_METHODS.incidentSubscribe, {
+  payload: IncidentSubscribeInput,
+  success: IncidentSnapshot,
+  stream: true,
+  error: Schema.Union([IncidentError, EnvironmentAuthorizationError]),
+});
+const WsIncidentRefreshRpc = Rpc.make(WS_METHODS.incidentRefresh, {
+  payload: IncidentRefreshInput,
+  success: IncidentSnapshot,
+  error: Schema.Union([IncidentError, EnvironmentAuthorizationError]),
+});
+/** Acks a page as the user, through the incident.io connection of a provider account. */
+const WsIncidentAcknowledgeRpc = Rpc.make(WS_METHODS.incidentAcknowledge, {
+  payload: IncidentAcknowledgeInput,
+  success: IncidentSnapshot,
+  error: Schema.Union([IncidentError, EnvironmentAuthorizationError]),
+});
+const WsIncidentAssignLeadRpc = Rpc.make(WS_METHODS.incidentAssignLead, {
+  payload: IncidentAssignLeadInput,
+  success: IncidentSnapshot,
+  error: Schema.Union([IncidentError, EnvironmentAuthorizationError]),
 });
 
 const WsServerRunStorageCleanupRpc = Rpc.make(WS_METHODS.serverRunStorageCleanup, {
@@ -3191,6 +3233,11 @@ const ForkWsRpcGroup = RpcGroup.make(
   WsForkThreadSetFolderRpc,
   WsForkThreadSetSlackThreadRpc,
   WsForkReplyInSlackThreadRpc,
+  WsForkThreadSetIncidentRpc,
+  WsIncidentSubscribeRpc,
+  WsIncidentRefreshRpc,
+  WsIncidentAcknowledgeRpc,
+  WsIncidentAssignLeadRpc,
   WsServerGetStandupStateRpc,
   WsServerGenerateStandupSummaryRpc,
   WsServerUpdateStandupItemsRpc,
