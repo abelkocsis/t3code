@@ -402,7 +402,7 @@ export function BitSafeGeneralSettings({
             serverScoped
             settingKeys={["reviewPromptTemplate"]}
             {...setting("review-prompt-template")}
-            description={gt`The first message of a PR review on the Reviewing page. {{input}} stands for the pull request or Slack link.`}
+            description={gt`The first message of a peer review on the Reviewing page. {{input}} stands for the pull request or Slack link. The page adds the level rule.`}
             resetAction={
               settings.reviewPromptTemplate !== DEFAULT_UNIFIED_SETTINGS.reviewPromptTemplate ? (
                 <SettingResetButton
@@ -420,32 +420,6 @@ export function BitSafeGeneralSettings({
                 label={gt`PR review prompt template`}
                 value={settings.reviewPromptTemplate}
                 onCommit={(next) => updateSettings({ reviewPromptTemplate: next })}
-              />
-            }
-          />
-          <SettingsRow
-            serverScoped
-            settingKeys={["deepReviewPromptTemplate"]}
-            {...setting("deep-review-prompt-template")}
-            description={gt`The first message of a deep review on the Reviewing page: the standard review plus the blind code pass. {{input}} stands for the pull request or Slack link.`}
-            resetAction={
-              settings.deepReviewPromptTemplate !==
-              DEFAULT_UNIFIED_SETTINGS.deepReviewPromptTemplate ? (
-                <SettingResetButton
-                  ariaLabel={gt`Reset deep review prompt template`}
-                  onClick={() =>
-                    updateSettings({
-                      deepReviewPromptTemplate: DEFAULT_UNIFIED_SETTINGS.deepReviewPromptTemplate,
-                    })
-                  }
-                />
-              ) : null
-            }
-            control={
-              <PromptTemplateField
-                label={gt`Deep review prompt template`}
-                value={settings.deepReviewPromptTemplate}
-                onCommit={(next) => updateSettings({ deepReviewPromptTemplate: next })}
               />
             }
           />

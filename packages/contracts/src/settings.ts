@@ -65,7 +65,6 @@ import {
 } from "./providerInstance.ts";
 import {
   DEFAULT_FACTORY_PROMPT_TEMPLATE,
-  DEFAULT_DEEP_REVIEW_PROMPT_TEMPLATE,
   DEFAULT_QUICK_REVIEW_PROMPT_TEMPLATE,
   ReviewAutoPost,
   DEFAULT_REVIEW_PROMPT_TEMPLATE,
@@ -1695,13 +1694,9 @@ export const ServerSettings = Schema.Struct({
   reviewingFolders: Schema.Array(FactoryFolder).pipe(
     Schema.withDecodingDefault(Effect.succeed([])),
   ),
-  /** The first message of a full review. `{{input}}` stands for the link. */
+  /** The first message of a peer review. `{{input}}` stands for the link. */
   reviewPromptTemplate: TrimmedString.pipe(
     Schema.withDecodingDefault(Effect.succeed(DEFAULT_REVIEW_PROMPT_TEMPLATE)),
-  ),
-  /** The first message of a deep review. `{{input}}` stands for the link. */
-  deepReviewPromptTemplate: TrimmedString.pipe(
-    Schema.withDecodingDefault(Effect.succeed(DEFAULT_DEEP_REVIEW_PROMPT_TEMPLATE)),
   ),
   /** The first message of a quick review. `{{input}}` stands for the link. */
   quickReviewPromptTemplate: TrimmedString.pipe(
@@ -2439,7 +2434,6 @@ export const ServerSettingsPatch = Schema.Struct({
   factoryIgnoreCi: Schema.optionalKey(Schema.Boolean),
   reviewingFolders: Schema.optionalKey(Schema.Array(FactoryFolder)),
   reviewPromptTemplate: Schema.optionalKey(TrimmedString),
-  deepReviewPromptTemplate: Schema.optionalKey(TrimmedString),
   quickReviewPromptTemplate: Schema.optionalKey(TrimmedString),
   reviewAutoPost: Schema.optionalKey(ReviewAutoPost),
   dailySummaryInstructions: Schema.optionalKey(TrimmedString),

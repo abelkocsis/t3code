@@ -2,12 +2,12 @@ import { visibleThreadPullRequests } from "@t3tools/shared/threadPullRequests";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/models";
 import { squashAtomCommandFailure } from "@t3tools/client-runtime/state/runtime";
 import {
-  DEFAULT_DEEP_REVIEW_PROMPT_TEMPLATE,
   DEFAULT_QUICK_REVIEW_PROMPT_TEMPLATE,
   DEFAULT_REVIEW_PROMPT_TEMPLATE,
   renderReviewPrompt,
   type FactoryInput,
   type FactoryReviewKind,
+  type FactoryReviewLevel,
   type ReviewAutoPost,
 } from "@t3tools/contracts";
 import { msg } from "gt-react";
@@ -21,23 +21,30 @@ import { useAtomCommand } from "../../state/use-atom-command";
 import { readableFailure } from "../pullRequest/pullRequestDetail.logic";
 import { toastManager } from "../ui/toast";
 
-/** The first review message of a kind, from the server settings of the environment. */
+/**
+ * The first review message of a kind, from the server settings of the environment. A peer
+ * review without a level asks the agent to recommend one first.
+ */
 export function useReviewPrompt() {
   const configs = useServerConfigs();
   return (
     environmentId: EnvironmentThreadShell["environmentId"],
     kind: FactoryReviewKind,
     input: FactoryInput,
+    level?: FactoryReviewLevel,
   ) => {
     const settings = configs.get(environmentId)?.settings;
     const template =
-      kind === "pr-review"
-        ? (settings?.reviewPromptTemplate ?? DEFAULT_REVIEW_PROMPT_TEMPLATE)
-        : kind === "deep-review"
-          ? (settings?.deepReviewPromptTemplate ?? DEFAULT_DEEP_REVIEW_PROMPT_TEMPLATE)
-          : (settings?.quickReviewPromptTemplate ?? DEFAULT_QUICK_REVIEW_PROMPT_TEMPLATE);
+      kind === "quick-review"
+        ? (settings?.quickReviewPromptTemplate ?? DEFAULT_QUICK_REVIEW_PROMPT_TEMPLATE)
+        : (settings?.reviewPromptTemplate ?? DEFAULT_REVIEW_PROMPT_TEMPLATE);
     const autoPost: ReviewAutoPost = settings?.reviewAutoPost ?? "off";
-    return renderReviewPrompt(template, input, autoPost);
+    return renderReviewPrompt(
+      template,
+      input,
+      autoPost,
+      kind === "quick-review" ? {} : { level: level ?? "auto" },
+    );
   };
 }
 

@@ -362,9 +362,6 @@ export function useThreadActionMenu(input: {
         case "reviewing:add-pr-review":
           await addToReviewing(thread, "pr-review");
           return;
-        case "reviewing:add-deep-review":
-          await addToReviewing(thread, "deep-review");
-          return;
         case "reviewing:add-quick-review":
           await addToReviewing(thread, "quick-review");
           return;

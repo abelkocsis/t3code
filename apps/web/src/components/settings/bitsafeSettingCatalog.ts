@@ -80,11 +80,6 @@ export const BITSAFE_SETTING_LOCATIONS: Readonly<
     label: msg("General"),
     hash: "review-prompt-template",
   },
-  "deep-review-prompt-template": {
-    to: "/settings/general",
-    label: msg("General"),
-    hash: "deep-review-prompt-template",
-  },
   "quick-review-prompt-template": {
     to: "/settings/general",
     label: msg("General"),

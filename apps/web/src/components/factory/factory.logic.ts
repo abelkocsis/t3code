@@ -131,12 +131,13 @@ export function factoryTaskState(
   }
   if (FACTORY_COMPLETED_PHASES.includes(phase)) return "done";
   // A review at its gate waits on CI, not on the human, while the checks still run, unless
-  // it already has findings to send: those go out at once.
+  // it already has findings to send, or a level to pick: those are the human's at once.
   if (
     factory.reviewKind !== undefined &&
     phase === "human-gate" &&
     pullRequest?.snapshot?.checksState === "pending" &&
-    !(factory.findings ?? []).some(isReviewFindingOpen)
+    !(factory.findings ?? []).some(isReviewFindingOpen) &&
+    !(factory.reviewLevel === undefined && factory.levelAdvice !== undefined)
   ) {
     return "idle";
   }

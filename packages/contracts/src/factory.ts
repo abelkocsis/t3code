@@ -150,9 +150,26 @@ export function factoryHeldWorkMessage(pending: FactoryPendingWork, ignoreCi = f
   ].join("\n\n");
 }
 
-/** Which review flow a thread on the Reviewing page runs. */
+/**
+ * Which review flow a thread on the Reviewing page runs. "deep-review" is no longer offered:
+ * the full level of a peer review replaced it, and only old threads still carry it.
+ */
 export const FactoryReviewKind = Schema.Literals(["pr-review", "deep-review", "quick-review"]);
 export type FactoryReviewKind = typeof FactoryReviewKind.Type;
+
+/** The depth of a peer review, in the words of the code-review skill. */
+export const FactoryReviewLevel = Schema.Literals(["light", "medium", "full"]);
+export type FactoryReviewLevel = typeof FactoryReviewLevel.Type;
+export const FACTORY_REVIEW_LEVELS: ReadonlyArray<FactoryReviewLevel> = ["light", "medium", "full"];
+
+/** The level the agent recommends after its first look at the pull request, and why. */
+export const FactoryReviewLevelAdvice = Schema.Struct({
+  level: FactoryReviewLevel,
+  reason: Schema.optional(TrimmedString),
+  /** What the pull request does, its size and risk, and the quality of its self-review. */
+  summary: Schema.optional(TrimmedString),
+});
+export type FactoryReviewLevelAdvice = typeof FactoryReviewLevelAdvice.Type;
 
 export const FactoryReviewSeverity = Schema.Literals(["block", "should", "nit"]);
 export type FactoryReviewSeverity = typeof FactoryReviewSeverity.Type;
@@ -239,6 +256,13 @@ export const ThreadFactory = Schema.Struct({
    * page instead of the Factory page, and the server only watches its pull request for the end.
    */
   reviewKind: Schema.optional(FactoryReviewKind),
+  /**
+   * The level a peer review runs at. Absent while the human has not picked one: the agent then
+   * recommends one first and waits.
+   */
+  reviewLevel: Schema.optional(FactoryReviewLevel),
+  /** The agent's recommended level, from its first look. Cleared once the level is picked. */
+  levelAdvice: Schema.optional(FactoryReviewLevelAdvice),
   /** The findings from the last review report, in order. */
   findings: Schema.optional(Schema.Array(FactoryReviewFinding)),
   /** The last review report the agent printed. */
@@ -310,6 +334,34 @@ export function parseReviewReport(text: string): ReviewReportBlock | null {
     if (decoded._tag === "Some") found = decoded.value;
   }
   return found;
+}
+
+/** The fence label of the JSON block a review agent prints with its level recommendation. */
+const REVIEW_LEVEL_FENCE = "review-level";
+
+const decodeReviewLevelAdvice = Schema.decodeUnknownOption(FactoryReviewLevelAdvice);
+
+const LEVEL_BLOCK = /```review-level[^\n]*\n([\s\S]*?)```/gi;
+
+/** Reads the last level recommendation block in an assistant message, or null. */
+export function parseReviewLevelAdvice(text: string): FactoryReviewLevelAdvice | null {
+  let found: FactoryReviewLevelAdvice | null = null;
+  for (const match of text.matchAll(LEVEL_BLOCK)) {
+    let json: unknown;
+    try {
+      json = JSON.parse(match[1] ?? "");
+    } catch {
+      continue;
+    }
+    const decoded = decodeReviewLevelAdvice(json);
+    if (decoded._tag === "Some") found = decoded.value;
+  }
+  return found;
+}
+
+/** The message that picks the level of a peer review the agent recommended one for. */
+export function buildReviewLevelMessage(level: FactoryReviewLevel): string {
+  return `I pick the ${level} level. Run the peer review at that level now, with the reviewers the skill names for it, and ask no more about the level. Then follow the rules of my first message: end with the ${REVIEW_REPORT_FENCE} block and print "${FACTORY_PHASE_MARKER} human-gate".`;
 }
 
 /** The new list, keeping the marks of every finding whose text did not change. */
@@ -418,16 +470,41 @@ function reviewAutoPostRule(mode: ReviewAutoPost): string | null {
   return `- Auto-post rule: right after you print the report block, post every finding with severity ${severities.map((s) => `"${s}"`).join(" or ")} as a review comment on the pull request without asking me, and do the Slack step for posted findings. Print the report block once more with "posted": true on each finding you posted, then print "${FACTORY_PHASE_MARKER} under-review" instead of human-gate. Leave the other findings unposted. If nothing matched, post nothing and print human-gate as usual.`;
 }
 
-/** The first message of a review: the template with the input, plus the auto-post rule when on. */
+/**
+ * The rule that settles the level of a peer review. Without a chosen level the agent does only
+ * the skill's first step, recommends one, and stops for the human.
+ */
+function reviewLevelRule(level: FactoryReviewLevel | undefined): string {
+  if (level !== undefined) {
+    return `- Level rule: run the peer review at the ${level} level. I chose it, so skip the level question and launch the reviewers the skill names for that level.`;
+  }
+  return `- Level rule: before any reviewer starts, do only the skill's "Pick the level" step: what the pull request does, its size and risk, the quality of its self-review, and the level you recommend. Print it as one fenced code block labelled ${REVIEW_LEVEL_FENCE} that holds one JSON object: {"level": "light" | "medium" | "full", "reason": one sentence, "summary": that summary as short markdown}. Then print "${FACTORY_PHASE_MARKER} human-gate" on its own line and stop. I pick the level on the page and tell you; run the review at that level then.`;
+}
+
+/**
+ * The first message of a review: the template with the input, the level rule for a peer
+ * review, plus the auto-post rule when on.
+ */
 export function renderReviewPrompt(
   template: string,
   input: FactoryInput,
   autoPost: ReviewAutoPost,
-  slackOrigin?: string,
+  options: {
+    readonly slackOrigin?: string;
+    /** Only a peer review has a level; a quick review passes nothing. */
+    readonly level?: FactoryReviewLevel | "auto";
+  } = {},
 ): string {
   const rule = reviewAutoPostRule(autoPost);
   const rendered = renderFactoryPrompt(template, input);
-  return [rendered, rule, slackOrigin === undefined ? null : reviewSiblingNote(slackOrigin)]
+  return [
+    rendered,
+    options.level === undefined
+      ? null
+      : reviewLevelRule(options.level === "auto" ? undefined : options.level),
+    rule,
+    options.slackOrigin === undefined ? null : reviewSiblingNote(options.slackOrigin),
+  ]
     .filter((part) => part !== null)
     .join("\n");
 }
@@ -549,23 +626,13 @@ const REVIEW_COMMON_RULES = `Rules:
 - When I tell you to approve, approve the pull request. If the input was a Slack link, reply in that Slack thread with only "<@author> Approved <pull request URL|PR#XY>", same syntax. Do not react on the original message yet: I tell you when every pull request in it is approved. Then print "${FACTORY_PHASE_MARKER} done".
 - Once you know the pull request, link it to this thread with the link_pull_request tool, and regenerate the title of this thread. The link is how the page follows the pull request.`;
 
-/** The first message of a full review. `{{input}}` is the pull request or Slack link. */
+/** The first message of a peer review. `{{input}}` is the pull request or Slack link. */
 export const DEFAULT_REVIEW_PROMPT_TEMPLATE = `Review the pull request below for me. Print "${FACTORY_PHASE_MARKER} review" first.
 
 Input:
 {{input}}
 
-Load the bitsafe code-review skill and run its peer review flow, the Factory Review, on the pull request. If the pull request description shows that no self-review ran, say so in the report. Apart from the skill, answer this question too: does this change have a business rationale, such as a Notion task, or a strong technical gain? Take a step back: does this change make sense to do at all? Include the answer in the review.
-
-${REVIEW_COMMON_RULES}`;
-
-/** The first message of a deep review: the full review plus the blind code pass. */
-export const DEFAULT_DEEP_REVIEW_PROMPT_TEMPLATE = `Review the pull request below for me in depth. Print "${FACTORY_PHASE_MARKER} review" first.
-
-Input:
-{{input}}
-
-Load the bitsafe code-review skill and run its peer review flow, the Factory Review, on the pull request, and run its deep blind code pass too: the pr-review-artifact flow, with several agents and one lens each. Do not build the HTML page; put every code finding into the report block instead. If the pull request description shows that no self-review ran, say so in the report. Apart from the skill, answer this question too: does this change have a business rationale, such as a Notion task, or a strong technical gain? Take a step back: does this change make sense to do at all? Include the answer in the review.
+Load the bitsafe code-review skill and run its peer review flow, the Factory Review, on the pull request, at the level the rules below settle. Do not build an HTML page; put every code finding into the report block instead. If the pull request description shows that no self-review ran, say so in the report. Apart from the skill, answer this question too: does this change have a business rationale, such as a Notion task, or a strong technical gain? Take a step back: does this change make sense to do at all? Include the answer in the review. In the report block, put the goal score in "categories" as {"name": "Goal", "score", "max": 10} next to the five factory categories, and keep "score" the overall factory score.
 
 ${REVIEW_COMMON_RULES}`;
 

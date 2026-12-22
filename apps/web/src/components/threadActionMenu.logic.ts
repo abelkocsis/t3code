@@ -44,7 +44,6 @@ export type ThreadActionMenuId =
   | "factory:remove"
   | "reviewing:add"
   | "reviewing:add-pr-review"
-  | "reviewing:add-deep-review"
   | "reviewing:add-quick-review"
   | "reviewing:remove"
   | "slack-thread"
@@ -440,11 +439,7 @@ export function buildThreadActionMenuItems(
             children: [
               {
                 id: "reviewing:add-pr-review" as const,
-                label: resolve(msg("Standard")),
-              },
-              {
-                id: "reviewing:add-deep-review" as const,
-                label: resolve(msg("Deep")),
+                label: resolve(msg("Peer review")),
               },
               {
                 id: "reviewing:add-quick-review" as const,

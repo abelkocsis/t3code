@@ -2,14 +2,16 @@ import { scopeThreadRef } from "@t3tools/client-runtime/environment";
 import { squashAtomCommandFailure } from "@t3tools/client-runtime/state/runtime";
 import { sourceControlClients } from "@t3tools/client-runtime/source-control-clients";
 import {
+  FACTORY_REVIEW_LEVELS,
   buildReviewAcceptMessage,
+  buildReviewLevelMessage,
   buildReviewRecheckMessage,
   classifyFactoryInput,
   isReviewFindingOpen,
   isReviewFindingWithAuthor,
   reviewPhaseAfterFindings,
   type FactoryReviewFinding,
-  type FactoryReviewKind,
+  type FactoryReviewLevel,
   type FactoryReviewReport,
   type ModelSelection,
   type ThreadFactory,
@@ -147,21 +149,52 @@ const STATE_BADGE: Record<
   done: "success",
 };
 
-/** In the order the toggle shows them. */
-const KIND_LABELS: Record<FactoryReviewKind, string> = {
-  "deep-review": msg("Deep"),
-  "pr-review": msg("Standard"),
-  "quick-review": msg("Quick"),
+const LEVEL_LABELS: Record<FactoryReviewLevel, string> = {
+  light: msg("Light"),
+  medium: msg("Medium"),
+  full: msg("Full"),
 };
-const KIND_KEY = "t3code:reviewing-kind:v1";
-const KindSchema = Schema.Literals(["pr-review", "deep-review", "quick-review"]);
 
-function readKind(): FactoryReviewKind {
+/**
+ * What the start form offers: a peer review at a level, one where the agent recommends the
+ * level first, or a quick review without the skill. In the order the toggle shows them.
+ */
+type ReviewStart = "auto" | FactoryReviewLevel | "quick";
+const START_LABELS: Record<ReviewStart, string> = {
+  auto: msg("Auto"),
+  light: msg("Light"),
+  medium: msg("Medium"),
+  full: msg("Full"),
+  quick: msg("Quick"),
+};
+const START_KEY = "t3code:reviewing-start:v1";
+const StartSchema = Schema.Literals(["auto", "light", "medium", "full", "quick"]);
+const isReviewStart = Schema.is(StartSchema);
+
+function readStart(): ReviewStart {
   try {
-    return getLocalStorageItem(KIND_KEY, KindSchema) ?? "pr-review";
+    return getLocalStorageItem(START_KEY, StartSchema) ?? "auto";
   } catch {
-    return "pr-review";
+    return "auto";
   }
+}
+
+/** The first word of a row: the level of a peer review, or the kind when it has none. */
+function reviewDepthLabel(factory: ThreadFactory): string {
+  const kind = factory.reviewKind ?? "pr-review";
+  if (kind === "quick-review") return msg("Quick");
+  if (kind === "deep-review") return msg("Deep");
+  return factory.reviewLevel === undefined ? msg("Auto") : LEVEL_LABELS[factory.reviewLevel];
+}
+
+/** A peer review whose level the human still has to pick, with the agent's recommendation in. */
+function awaitsLevel(factory: ThreadFactory): boolean {
+  return (
+    factory.reviewKind === "pr-review" &&
+    factory.reviewLevel === undefined &&
+    factory.levelAdvice !== undefined &&
+    factory.phase === "human-gate"
+  );
 }
 
 /** Pending or failing checks: approving is allowed but asks once more and is not recommended. */
@@ -709,7 +742,6 @@ function ReviewRow({
   const gt = useGT();
   const m = useMessages();
   const opensInBrowser = useClientSettings((s) => s.factoryPullRequestOpensInBrowser);
-  const kind = task.factory.reviewKind ?? "pr-review";
   const findings = task.factory.findings ?? [];
   const open = findings.filter(
     (finding) => isReviewFindingOpen(finding) || isReviewFindingWithAuthor(finding),
@@ -729,7 +761,7 @@ function ReviewRow({
   });
   const checks = checksBlockApproval(task);
   const details = [
-    m(KIND_LABELS[kind]),
+    m(reviewDepthLabel(task.factory)),
     project && project.isScratch !== true ? project.title : null,
     task.pullRequest ? `#${task.pullRequest.number}` : null,
     author ? gt`by ${{ author }}` : null,
@@ -792,7 +824,11 @@ function ReviewRow({
       </button>
       <div className="flex min-w-36 flex-1 flex-col">
         <span className="truncate text-sm text-foreground">{task.thread.title}</span>
-        <span className="truncate text-xs text-muted-foreground">{details.join(" · ")}</span>
+        {awaitsLevel(task.factory) ? (
+          <LevelPicker task={task} compact />
+        ) : (
+          <span className="truncate text-xs text-muted-foreground">{details.join(" · ")}</span>
+        )}
       </div>
       {isReviewReadyToMerge(task) ? (
         <Badge variant="success">
@@ -1010,6 +1046,112 @@ function ReviewMenu({
  * Each finding has a box to post it and a button to dismiss it. Post sends the ticked ones to
  * the agent to put on the pull request; Approve has the agent approve. A reply box covers the rest.
  */
+/**
+ * The three levels of a peer review, the recommended one marked. Picking one tells the agent
+ * and records the level, so the row shows it from then on.
+ */
+function LevelPicker({ task, compact }: { task: FactoryTask; compact?: boolean }) {
+  const gt = useGT();
+  const m = useMessages();
+  const startTurn = useAtomCommand(threadEnvironment.startTurn, { reportFailure: false });
+  const setFactory = useSetThreadFactory();
+  const [busy, setBusy] = useState(false);
+  const recommended = task.factory.levelAdvice?.level ?? null;
+  const pick = async (level: FactoryReviewLevel) => {
+    if (busy) return;
+    setBusy(true);
+    const sent = await startTurn({
+      environmentId: task.thread.environmentId,
+      input: {
+        threadId: task.thread.id,
+        message: {
+          messageId: newMessageId(),
+          role: "user",
+          text: buildReviewLevelMessage(level),
+          attachments: [],
+        },
+        runtimeMode: task.thread.runtimeMode,
+        interactionMode: task.thread.interactionMode,
+      },
+    });
+    if (sent._tag === "Failure") {
+      setBusy(false);
+      toastManager.add({
+        type: "error",
+        title: gt`Could not send the level`,
+        description: readableFailure(
+          squashAtomCommandFailure(sent),
+          gt`Try again from the thread.`,
+        ),
+      });
+      return;
+    }
+    const { levelAdvice: _advice, ...rest } = task.factory;
+    const stored = await setFactory(task.thread.environmentId, task.thread.id, {
+      ...rest,
+      reviewLevel: level,
+      phase: "review",
+      updatedAt: new Date().toISOString(),
+    });
+    setBusy(false);
+    if (stored._tag === "Failure") {
+      toastManager.add({ type: "error", title: gt`Could not record the level` });
+    }
+  };
+  return (
+    <div
+      className={cn("flex items-center gap-1", compact ? "mt-0.5" : "")}
+      onClick={(event) => event.stopPropagation()}
+      onKeyDown={(event) => event.stopPropagation()}
+    >
+      {compact ? null : (
+        <span className="me-1 text-xs text-muted-foreground">
+          <T>Level</T>
+        </span>
+      )}
+      {FACTORY_REVIEW_LEVELS.map((level) => (
+        <Button
+          key={level}
+          size="xs"
+          variant={level === recommended ? "default" : "outline"}
+          disabled={busy}
+          aria-label={
+            level === recommended
+              ? gt`${{ level: m(LEVEL_LABELS[level]) }}, recommended`
+              : m(LEVEL_LABELS[level])
+          }
+          onClick={() => void pick(level)}
+        >
+          {m(LEVEL_LABELS[level])}
+        </Button>
+      ))}
+    </div>
+  );
+}
+
+/** The agent's first look at the pull request, and the level it recommends. */
+function LevelAdvice({ task }: { task: FactoryTask }) {
+  const m = useMessages();
+  const advice = task.factory.levelAdvice;
+  if (advice === undefined) return null;
+  return (
+    <div className="flex flex-col gap-2">
+      <div className="flex flex-wrap items-center gap-2">
+        <Badge variant="info">
+          <T>
+            Recommended: <Var>{m(LEVEL_LABELS[advice.level])}</Var>
+          </T>
+        </Badge>
+        {advice.reason ? <span className="text-sm font-medium">{advice.reason}</span> : null}
+      </div>
+      {advice.summary ? (
+        <p className="whitespace-pre-wrap text-sm text-muted-foreground">{advice.summary}</p>
+      ) : null}
+      {awaitsLevel(task.factory) ? <LevelPicker task={task} /> : null}
+    </div>
+  );
+}
+
 function FindingsPanel({ task }: { task: FactoryTask }) {
   const gt = useGT();
   const m = useMessages();
@@ -1187,6 +1329,8 @@ function FindingsPanel({ task }: { task: FactoryTask }) {
 
       {report ? (
         <ReportSummary report={report} />
+      ) : task.factory.levelAdvice !== undefined ? (
+        <LevelAdvice task={task} />
       ) : (
         <p className="text-sm text-muted-foreground">
           {working ? gt`The agent is reviewing.` : gt`No report yet.`}
@@ -1630,9 +1774,9 @@ function ReportSummary({ report }: { report: FactoryReviewReport }) {
 // The unsent form outlives navigation away from the page, but not a reload.
 let startReviewDraft: {
   text: string;
-  kind: FactoryReviewKind;
+  kind: ReviewStart;
   modelSelection: ModelSelection | null;
-} = { text: "", kind: readKind(), modelSelection: null };
+} = { text: "", kind: readStart(), modelSelection: null };
 
 /** One field for a pull request link or a Slack link, the review kind, and the model. */
 function StartReviewForm() {
@@ -1647,7 +1791,7 @@ function StartReviewForm() {
     useReviewPicks.getState().clear();
     return [startReviewDraft.text, ...picks].filter((line) => line.length > 0).join("\n");
   });
-  const [kind, setKind] = useState<FactoryReviewKind>(startReviewDraft.kind);
+  const [kind, setKind] = useState<ReviewStart>(startReviewDraft.kind);
   const [modelSelection, setModelSelection] = useState(startReviewDraft.modelSelection);
   const [starting, setStarting] = useState(false);
 
@@ -1668,7 +1812,15 @@ function StartReviewForm() {
     setStarting(true);
     let started = 0;
     for (const candidate of inputs) {
-      const result = await startReview(environmentId, candidate, kind, { modelSelection });
+      const result = await startReview(
+        environmentId,
+        candidate,
+        kind === "quick" ? "quick-review" : "pr-review",
+        {
+          modelSelection,
+          ...(kind === "quick" || kind === "auto" ? {} : { level: kind }),
+        },
+      );
       if (!result.ok) {
         toastManager.add({
           type: "error",
@@ -1705,23 +1857,23 @@ function StartReviewForm() {
       />
       <div className="flex flex-wrap items-center gap-2">
         <ToggleGroup
-          aria-label={gt`Review kind`}
+          aria-label={gt`Review level`}
           value={[kind]}
           onValueChange={(next) => {
             const value = next[0];
-            if (value === "pr-review" || value === "deep-review" || value === "quick-review") {
+            if (isReviewStart(value)) {
               setKind(value);
               try {
-                setLocalStorageItem(KIND_KEY, value, KindSchema);
+                setLocalStorageItem(START_KEY, value, StartSchema);
               } catch {
-                // A blocked storage only loses the remembered kind.
+                // A blocked storage only loses the remembered level.
               }
             }
           }}
         >
-          {(Object.keys(KIND_LABELS) as FactoryReviewKind[]).map((candidate) => (
+          {(Object.keys(START_LABELS) as ReviewStart[]).map((candidate) => (
             <Toggle key={candidate} value={candidate}>
-              {m(KIND_LABELS[candidate])}
+              {m(START_LABELS[candidate])}
             </Toggle>
           ))}
         </ToggleGroup>

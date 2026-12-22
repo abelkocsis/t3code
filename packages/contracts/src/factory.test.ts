@@ -6,6 +6,7 @@ import {
   mergeReviewFindings,
   parseFactoryPhaseMarker,
   parseReviewPullRequests,
+  parseReviewLevelAdvice,
   parseReviewReport,
   renderFactoryPrompt,
   renderReviewPrompt,
@@ -55,12 +56,33 @@ describe("parseReviewReport", () => {
 });
 
 describe("renderReviewPrompt", () => {
-  it("adds the auto-post rule only when the setting is on", () => {
-    const input = { kind: "free-text", value: "X" } as const;
+  const input = { kind: "pull-request", value: "X" } as const;
+  it("renders the input and the auto-post rule only when on", () => {
     expect(renderReviewPrompt("Review {{input}}", input, "off")).toBe("Review X");
     expect(renderReviewPrompt("Review {{input}}", input, "should")).toContain(
       'severity "block" or "should"',
     );
+  });
+  it("asks for a level recommendation without a level, and fixes a chosen one", () => {
+    const auto = renderReviewPrompt("Review {{input}}", input, "off", { level: "auto" });
+    expect(auto).toContain("review-level");
+    const fixed = renderReviewPrompt("Review {{input}}", input, "off", { level: "full" });
+    expect(fixed).toContain("at the full level");
+    expect(fixed).not.toContain("review-level");
+  });
+});
+
+describe("parseReviewLevelAdvice", () => {
+  it("reads the last level block and ignores other text", () => {
+    const text =
+      'Summary.\n```review-level\n{"level":"medium","reason":"Several areas.","summary":"Does X."}\n```\nFACTORY PHASE: human-gate';
+    expect(parseReviewLevelAdvice(text)).toEqual({
+      level: "medium",
+      reason: "Several areas.",
+      summary: "Does X.",
+    });
+    expect(parseReviewLevelAdvice("no block")).toBeNull();
+    expect(parseReviewLevelAdvice('```review-level\n{"level":"huge"}\n```')).toBeNull();
   });
 });
 

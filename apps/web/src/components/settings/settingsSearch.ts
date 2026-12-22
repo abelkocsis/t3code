@@ -962,13 +962,6 @@ export const SETTINGS_SEARCH_ITEMS = [
     searchTerms: [msg("reviewing pull request review first message prompt template")],
   },
   {
-    id: "deep-review-prompt-template",
-    title: msg("Deep review prompt template"),
-    to: "/settings/general",
-    scope: "environment-defaults",
-    searchTerms: [msg("reviewing deep review blind code pass first message prompt template")],
-  },
-  {
     id: "quick-review-prompt-template",
     title: msg("Quick review prompt template"),
     to: "/settings/general",

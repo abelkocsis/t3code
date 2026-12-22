@@ -5,6 +5,7 @@ import {
   type EnvironmentId,
   type FactoryInput,
   type FactoryReviewKind,
+  type FactoryReviewLevel,
   type ModelSelection,
 } from "@t3tools/contracts";
 import { resolveProjectSettings } from "@t3tools/shared/projectSettings";
@@ -34,7 +35,11 @@ export function useStartReview(): (
   environmentId: EnvironmentId,
   input: FactoryInput,
   kind: FactoryReviewKind,
-  options?: { readonly modelSelection?: ModelSelection | null },
+  options?: {
+    readonly modelSelection?: ModelSelection | null;
+    /** A peer review level chosen up front; without one the agent recommends a level first. */
+    readonly level?: FactoryReviewLevel;
+  },
 ) => Promise<StartReviewResult> {
   const configs = useServerConfigs();
   const projects = useProjects();
@@ -77,7 +82,7 @@ export function useStartReview(): (
         message: {
           messageId: newMessageId(),
           role: "user",
-          text: prompt(project.environmentId, kind, input),
+          text: prompt(project.environmentId, kind, input, options?.level),
           attachments: [],
         },
         modelSelection,
@@ -106,6 +111,7 @@ export function useStartReview(): (
         startedAt: createdAt,
         updatedAt: createdAt,
         reviewKind: kind,
+        ...(options?.level === undefined ? {} : { reviewLevel: options.level }),
       });
     if (result._tag === "Failure") {
       const detail = readableFailure(

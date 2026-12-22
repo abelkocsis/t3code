@@ -1,7 +1,6 @@
 import * as FactoryTargetStorage from "./FactoryTargetStorage.ts";
 import {
   CommandId,
-  DEFAULT_DEEP_REVIEW_PROMPT_TEMPLATE,
   DEFAULT_QUICK_REVIEW_PROMPT_TEMPLATE,
   DEFAULT_REVIEW_PROMPT_TEMPLATE,
   FACTORY_COMPLETED_PHASES,
@@ -13,6 +12,7 @@ import {
   mergeReviewFindings,
   hasFactoryIgnoreCiMarker,
   parseFactoryPhaseMarker,
+  parseReviewLevelAdvice,
   parseReviewPullRequests,
   parseReviewReport,
   renderReviewPrompt,
@@ -434,11 +434,16 @@ const make = Effect.gen(function* () {
     if (thread === null) return;
     const settings = yield* settingsService.getSettings;
     const template =
-      kind === "pr-review"
-        ? settings.reviewPromptTemplate || DEFAULT_REVIEW_PROMPT_TEMPLATE
+      kind === "quick-review"
+        ? settings.quickReviewPromptTemplate || DEFAULT_QUICK_REVIEW_PROMPT_TEMPLATE
+        : settings.reviewPromptTemplate || DEFAULT_REVIEW_PROMPT_TEMPLATE;
+    // A deep review from before the levels runs as a full peer review.
+    const level =
+      kind === "quick-review"
+        ? undefined
         : kind === "deep-review"
-          ? settings.deepReviewPromptTemplate || DEFAULT_DEEP_REVIEW_PROMPT_TEMPLATE
-          : settings.quickReviewPromptTemplate || DEFAULT_QUICK_REVIEW_PROMPT_TEMPLATE;
+          ? "full"
+          : (factory.reviewLevel ?? "auto");
     const folderId = (yield* store.get(threadId))?.folderId ?? null;
     const startedAt = yield* nowIso;
     for (const url of urls.slice(1)) {
@@ -466,6 +471,7 @@ const make = Effect.gen(function* () {
         startedAt,
         updatedAt: startedAt,
         reviewKind: kind,
+        ...(level === undefined || level === "auto" ? {} : { reviewLevel: level }),
         slackOrigin: origin,
         // A sibling reads the same Slack message and lists the same pull requests; only the
         // first thread fans out, or every round would spawn the set again.
@@ -476,7 +482,10 @@ const make = Effect.gen(function* () {
         commandId: CommandId.make(`server:factory-review-sibling-start:${siblingId}:${startedAt}`),
         threadId: siblingId,
         messageId: MessageId.make(`factory-review-start:${siblingId}`),
-        text: renderReviewPrompt(template, input, settings.reviewAutoPost, origin),
+        text: renderReviewPrompt(template, input, settings.reviewAutoPost, {
+          slackOrigin: origin,
+          ...(level === undefined ? {} : { level }),
+        }),
         attachments: [],
         mode: "queue",
         createdBy: "agent",
@@ -519,11 +528,17 @@ const make = Effect.gen(function* () {
     const printed = stored.reviewKind === undefined ? null : parseReviewReport(text);
     const listed = stored.reviewKind === undefined ? null : parseReviewPullRequests(text);
     const fanOut = listed !== null && listed.length > 1 && stored.siblingsStarted !== true;
+    // The recommendation only matters while the level is open; a picked level ends it.
+    const advised =
+      stored.reviewKind === undefined || stored.reviewLevel !== undefined
+        ? null
+        : parseReviewLevelAdvice(text);
+    const leveled = advised === null ? stored : { ...stored, levelAdvice: advised };
     const reported =
       printed === null
-        ? stored
+        ? leveled
         : {
-            ...stored,
+            ...leveled,
             report: {
               verdict: printed.verdict,
               ...(printed.score === undefined ? {} : { score: printed.score }),
