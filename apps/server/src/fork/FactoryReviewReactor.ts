@@ -216,7 +216,12 @@ const make = Effect.gen(function* () {
       number: link.number,
       allowStale: true,
     };
-    const detail = yield* pullRequests.detail(reference).pipe(Effect.option);
+    // A stale read serves the last held copy, which can predate the change the snapshot
+    // reports; a moved snapshot reads the host itself.
+    const moved = cached === undefined || cached.fingerprint !== fingerprint;
+    const detail = yield* pullRequests
+      .detail(moved ? { ...reference, allowStale: false } : reference)
+      .pipe(Effect.option);
     if (detail._tag === "None") return viewFromSnapshot(link.snapshot);
     const activity = yield* pullRequests.activity(reference).pipe(Effect.orElseSucceed(() => null));
     const view = factoryPullRequestView(link.snapshot, detail.value, activity);
