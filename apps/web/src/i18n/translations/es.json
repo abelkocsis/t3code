@@ -16052,7 +16052,6 @@
   "1cb0e68cea26dd84": "Could not change the review stage",
   "93e3958e1b037f01": "Could not send the level",
   "d83b2fecc6f86a24": "Could not record the level",
-  "ca876250b353edc2": [["level"], ", recommended"],
   "074cdb2a5c83a59e": "Could not send the findings",
   "215abe4e45884dd1": "Could not mark the findings as posted",
   "961d8ee8b1bf929e": "Could not change the finding",
@@ -16116,7 +16115,8 @@
   "313340d5181a1f01": "Mark your turn",
   "5244b98b8f73ccff": "Remove from Reviewing, keep thread",
   "342cb37bffe01bff": "Archive review",
-  "536fa3ca6eb2c9cb": "Nivel",
+  "417b8d6fe89cfcd4": "Pick the level:",
+  "2901e2de068612af": "recommended",
   "89cca988c1410cae": [
     "Recommended: ",
     {
@@ -17533,6 +17533,7 @@
   ],
   "42765186ac32bfb7": "Abrir carpeta de registros",
   "45fadeb3f2729fc2": "Hora",
+  "536fa3ca6eb2c9cb": "Nivel",
   "90bdd3b254b5264a": "Span",
   "6b3e8bc1f3ded083": "Mensaje",
   "e638ba944fde98c2": "Traza",

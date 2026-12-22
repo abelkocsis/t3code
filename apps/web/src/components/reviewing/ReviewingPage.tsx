@@ -162,10 +162,10 @@ const LEVEL_LABELS: Record<FactoryReviewLevel, string> = {
 type ReviewStart = "auto" | FactoryReviewLevel | "quick";
 const START_LABELS: Record<ReviewStart, string> = {
   auto: msg("Auto"),
+  quick: msg("Quick"),
   light: msg("Light"),
   medium: msg("Medium"),
   full: msg("Full"),
-  quick: msg("Quick"),
 };
 const START_KEY = "t3code:reviewing-start:v1";
 const StartSchema = Schema.Literals(["auto", "light", "medium", "full", "quick"]);
@@ -1100,29 +1100,28 @@ function LevelPicker({ task, compact }: { task: FactoryTask; compact?: boolean }
   };
   return (
     <div
-      className={cn("flex items-center gap-1", compact ? "mt-0.5" : "")}
+      className={cn("flex flex-wrap items-center gap-1", compact ? "mt-0.5" : "")}
       onClick={(event) => event.stopPropagation()}
       onKeyDown={(event) => event.stopPropagation()}
     >
-      {compact ? null : (
-        <span className="me-1 text-xs text-muted-foreground">
-          <T>Level</T>
-        </span>
-      )}
+      <span className="me-1 text-xs font-medium text-warning-foreground">
+        <T>Pick the level:</T>
+      </span>
       {FACTORY_REVIEW_LEVELS.map((level) => (
         <Button
           key={level}
           size="xs"
-          variant={level === recommended ? "default" : "outline"}
+          variant="outline"
           disabled={busy}
-          aria-label={
-            level === recommended
-              ? gt`${{ level: m(LEVEL_LABELS[level]) }}, recommended`
-              : m(LEVEL_LABELS[level])
-          }
           onClick={() => void pick(level)}
         >
           {m(LEVEL_LABELS[level])}
+          {level === recommended ? (
+            <span className="text-muted-foreground">
+              {" · "}
+              <T>recommended</T>
+            </span>
+          ) : null}
         </Button>
       ))}
     </div>
