@@ -58,6 +58,8 @@ export const IncidentSnapshot = Schema.Struct({
   fetchedAt: Schema.NullOr(Schema.String),
   escalations: Schema.Array(IncidentEscalation),
   incidents: Schema.Array(IncidentRecord),
+  /** Incidents the user muted in T3 Code: listed, but never highlighted or announced. */
+  mutedIncidentIds: Schema.Array(Schema.String),
 });
 export type IncidentSnapshot = typeof IncidentSnapshot.Type;
 
@@ -67,6 +69,7 @@ export const EMPTY_INCIDENT_SNAPSHOT: IncidentSnapshot = {
   fetchedAt: null,
   escalations: [],
   incidents: [],
+  mutedIncidentIds: [],
 };
 
 export const IncidentSubscribeInput = Schema.Struct({});
@@ -75,6 +78,11 @@ export const IncidentAcknowledgeInput = Schema.Struct({ escalationId: Schema.Str
 export type IncidentAcknowledgeInput = typeof IncidentAcknowledgeInput.Type;
 export const IncidentAssignLeadInput = Schema.Struct({ incidentId: Schema.String });
 export type IncidentAssignLeadInput = typeof IncidentAssignLeadInput.Type;
+export const IncidentSetMutedInput = Schema.Struct({
+  incidentId: Schema.String,
+  muted: Schema.Boolean,
+});
+export type IncidentSetMutedInput = typeof IncidentSetMutedInput.Type;
 
 export class IncidentError extends Schema.TaggedError<IncidentError>()("IncidentError", {
   reason: Schema.Literals(["unavailable", "not_connected", "failed"]),
@@ -112,14 +120,39 @@ export function isOpenIncident(incident: IncidentRecord): boolean {
   return OPEN_INCIDENT_CATEGORIES.includes(incident.statusCategory);
 }
 
+export function isMutedIncident(snapshot: IncidentSnapshot, incident: IncidentRecord): boolean {
+  return snapshot.mutedIncidentIds.includes(incident.id);
+}
+
+/** The pages that still deserve attention: a page of a muted incident does not. */
+export function attentionEscalations(
+  snapshot: IncidentSnapshot,
+): ReadonlyArray<IncidentEscalation> {
+  const mutedReferences = new Set(
+    snapshot.incidents
+      .filter((incident) => isMutedIncident(snapshot, incident))
+      .map((incident) => incident.reference),
+  );
+  return snapshot.escalations.filter(
+    (escalation) =>
+      escalation.incidentReference === null || !mutedReferences.has(escalation.incidentReference),
+  );
+}
+
 export type IncidentAttention = "none" | "ongoing" | "unacknowledged";
 
 /** Red for a page nobody acked, orange for anything still open, none otherwise. */
 export function incidentAttention(snapshot: IncidentSnapshot): IncidentAttention {
-  if (snapshot.escalations.some((escalation) => escalation.status !== "acked")) {
+  const escalations = attentionEscalations(snapshot);
+  if (escalations.some((escalation) => escalation.status !== "acked")) {
     return "unacknowledged";
   }
-  if (snapshot.escalations.length > 0 || snapshot.incidents.some(isOpenIncident)) {
+  if (
+    escalations.length > 0 ||
+    snapshot.incidents.some(
+      (incident) => isOpenIncident(incident) && !isMutedIncident(snapshot, incident),
+    )
+  ) {
     return "ongoing";
   }
   return "none";

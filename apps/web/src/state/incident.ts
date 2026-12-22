@@ -30,11 +30,14 @@ export function useIncidentCommands() {
   const refresh = useAtomCommand(incidentEnvironment.refresh, { reportFailure: false });
   const acknowledge = useAtomCommand(incidentEnvironment.acknowledge, { reportFailure: false });
   const assignLead = useAtomCommand(incidentEnvironment.assignLead, { reportFailure: false });
+  const setMuted = useAtomCommand(incidentEnvironment.setMuted, { reportFailure: false });
   return {
     refresh: (environmentId: EnvironmentId) => refresh({ environmentId, input: {} }),
     acknowledge: (environmentId: EnvironmentId, escalationId: string) =>
       acknowledge({ environmentId, input: { escalationId } }),
     assignLead: (environmentId: EnvironmentId, incidentId: string) =>
       assignLead({ environmentId, input: { incidentId } }),
+    setMuted: (environmentId: EnvironmentId, incidentId: string, muted: boolean) =>
+      setMuted({ environmentId, input: { incidentId, muted } }),
   };
 }

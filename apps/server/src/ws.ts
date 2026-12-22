@@ -2676,6 +2676,7 @@ export const layerWsRpc = (
         [WS_METHODS.incidentRefresh]: () => incidents.refresh(),
         [WS_METHODS.incidentAcknowledge]: (input) => incidents.acknowledge(input.escalationId),
         [WS_METHODS.incidentAssignLead]: (input) => incidents.assignLead(input.incidentId),
+        [WS_METHODS.incidentSetMuted]: (input) => incidents.setMuted(input.incidentId, input.muted),
         [WS_METHODS.serverGetStandupState]: (input) => standup.getState(input),
         [WS_METHODS.serverGenerateStandupSummary]: (input) => standup.generate(input),
         [WS_METHODS.serverUpdateStandupItems]: (input) => standup.updateItems(input),

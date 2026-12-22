@@ -14,6 +14,7 @@ import * as Ref from "effect/Ref";
 import * as Schema from "effect/Schema";
 import * as Semaphore from "effect/Semaphore";
 import type * as Scope from "effect/Scope";
+import * as SqlClient from "effect/sql/SqlClient";
 import * as Stream from "effect/Stream";
 
 import {
@@ -123,6 +124,9 @@ const READ_PROMPT = [
   "Copy values exactly. Do not invent entries. Do not call any other tool.",
 ].join("\n");
 
+const MuteRow = Schema.Struct({ incident_id: Schema.String });
+const decodeMuteRows = Schema.decodeUnknownEffect(Schema.Array(MuteRow));
+
 const WriteAnswer = Schema.Struct({
   done: Schema.Boolean,
   error: Schema.NullOr(Schema.String),
@@ -143,13 +147,27 @@ export class IncidentService extends Context.Service<
     readonly refresh: () => Effect.Effect<IncidentSnapshot, IncidentError>;
     readonly acknowledge: (escalationId: string) => Effect.Effect<IncidentSnapshot, IncidentError>;
     readonly assignLead: (incidentId: string) => Effect.Effect<IncidentSnapshot, IncidentError>;
+    /** Mutes or unmutes one incident in T3 Code only; incident.io is not told. */
+    readonly setMuted: (
+      incidentId: string,
+      muted: boolean,
+    ) => Effect.Effect<IncidentSnapshot, IncidentError>;
     readonly start: () => Effect.Effect<void, never, Scope.Scope>;
   }
 >()("t3/incident/IncidentService") {}
 
 const make = Effect.gen(function* () {
   const registry = yield* ProviderInstanceRegistry.ProviderInstanceRegistry;
-  const state = yield* Ref.make<IncidentSnapshot>(EMPTY_INCIDENT_SNAPSHOT);
+  const sql = yield* SqlClient.SqlClient;
+  const mutedIncidentIds = yield* sql`SELECT incident_id FROM fork_incident_mute`.pipe(
+    Effect.flatMap(decodeMuteRows),
+    Effect.map((rows) => rows.map((row) => row.incident_id)),
+    Effect.orDie,
+  );
+  const state = yield* Ref.make<IncidentSnapshot>({
+    ...EMPTY_INCIDENT_SNAPSHOT,
+    mutedIncidentIds,
+  });
   const changes = yield* PubSub.unbounded<IncidentSnapshot>();
   // One Claude run at a time: a refresh during a refresh waits and then reads the fresh state.
   const gate = yield* Semaphore.make(1);
@@ -188,12 +206,14 @@ const make = Effect.gen(function* () {
       ),
     );
     const fetchedAt = DateTime.formatIso(yield* DateTime.now);
+    const previous = yield* Ref.get(state);
     if (!answer.connected) {
       return {
         ...EMPTY_INCIDENT_SNAPSHOT,
         status: "not_connected" as const,
         detail: answer.error,
         fetchedAt,
+        mutedIncidentIds: previous.mutedIncidentIds,
       };
     }
     return {
@@ -205,6 +225,7 @@ const make = Effect.gen(function* () {
         (escalation) => escalation.urgency === INCIDENT_PAGE_URGENCY,
       ),
       incidents: answer.incidents,
+      mutedIncidentIds: previous.mutedIncidentIds,
     } satisfies IncidentSnapshot;
   });
 
@@ -284,6 +305,27 @@ const make = Effect.gen(function* () {
     return yield* refresh();
   });
 
+  const setMuted: IncidentService["Service"]["setMuted"] = Effect.fn("IncidentService.setMuted")(
+    function* (incidentId, muted) {
+      const mutedAt = DateTime.formatIso(yield* DateTime.now);
+      yield* (
+        muted
+          ? sql`INSERT OR IGNORE INTO fork_incident_mute (incident_id, muted_at) VALUES (${incidentId}, ${mutedAt})`
+          : sql`DELETE FROM fork_incident_mute WHERE incident_id = ${incidentId}`
+      ).pipe(
+        Effect.mapError((cause) => new IncidentError({ reason: "failed", detail: cause.message })),
+      );
+      const previous = yield* Ref.get(state);
+      const rest = previous.mutedIncidentIds.filter((id) => id !== incidentId);
+      const snapshot: IncidentSnapshot = {
+        ...previous,
+        mutedIncidentIds: muted ? [...rest, incidentId] : rest,
+      };
+      yield* publish(snapshot);
+      return snapshot;
+    },
+  );
+
   // Subscribe before reading the state so a refresh between the two still arrives.
   const subscribe = Stream.unwrap(
     PubSub.subscribe(changes).pipe(
@@ -313,7 +355,7 @@ const make = Effect.gen(function* () {
     },
   );
 
-  return IncidentService.of({ subscribe, refresh, acknowledge, assignLead, start });
+  return IncidentService.of({ subscribe, refresh, acknowledge, assignLead, setMuted, start });
 });
 
 export const layer = Layer.effect(IncidentService, make);

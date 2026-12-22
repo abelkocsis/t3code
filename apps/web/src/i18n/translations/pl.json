@@ -14202,6 +14202,8 @@
   "f51daa1d452d7293": "Nie udało się potwierdzić wezwania",
   "a32906aadc5e476b": "ktoś",
   "9fc9a5d2173db609": "Nie udało się przypisać Cię jako Incident Lead",
+  "688258328e1283e1": "Nie udało się wyłączyć wyciszenia incydentu",
+  "8018b8cc64ba0737": "Nie udało się wyciszyć incydentu",
   "ea77242e31554640": "Slack",
   "ec964e9996832a33": "Incydenty",
   "13211a895f1dd607": "Odczytywanie incident.io przez Twoje konto Claude…",
@@ -14240,6 +14242,7 @@
   ],
   "8ea2d314b2c1fe83": "Potwierdzanie…",
   "7953acfaf61eba46": "Potwierdź",
+  "3c63626c1a5b8564": "Wyciszony",
   "5b67f043eddf5cd0": [
     "Zgłoszono ",
     {
@@ -14266,6 +14269,8 @@
   "ff6c392262a3629b": "Rozpocznij wątek",
   "1f103d043f7de0cd": "Przypisywanie…",
   "b6556d9df80289c2": "Przypisz mnie jako Incident Lead",
+  "6c8397d987f7219d": "Wyłącz wyciszenie",
+  "37f2d4fa6c2d16fa": "Wycisz",
   "a6b908fff2224832": "Nie udało się otworzyć wątku incydentu",
   "5ab1051442b7314d": "Najpierw wybierz model",
   "1d105d31a3905e04": "Sprawdź model.",

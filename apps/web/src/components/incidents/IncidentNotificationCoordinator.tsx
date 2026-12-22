@@ -1,3 +1,4 @@
+import { attentionEscalations } from "@t3tools/contracts";
 import { msg } from "gt-react";
 import type { AnyRouter } from "@tanstack/react-router";
 import { SirenIcon } from "lucide-react";
@@ -34,7 +35,7 @@ export function startIncidentNotifications(
     unsubscribeSnapshot = registry.subscribe(
       incidentSnapshotAtom(environmentId),
       (snapshot) => {
-        for (const escalation of snapshot.escalations) {
+        for (const escalation of attentionEscalations(snapshot)) {
           if (escalation.status === "acked" || announced.has(escalation.id)) continue;
           announced.add(escalation.id);
           announce(router, escalation.title, escalation.incidentReference);

@@ -12930,6 +12930,8 @@
   "f51daa1d452d7293": "Could not acknowledge the page",
   "a32906aadc5e476b": "someone",
   "9fc9a5d2173db609": "Could not assign you as Incident Lead",
+  "688258328e1283e1": "Could not unmute the incident",
+  "8018b8cc64ba0737": "Could not mute the incident",
   "ea77242e31554640": "Slack",
   "ec964e9996832a33": "Incidents",
   "13211a895f1dd607": "Reading incident.io through your Claude account…",
@@ -12968,6 +12970,7 @@
   ],
   "8ea2d314b2c1fe83": "Acknowledging…",
   "7953acfaf61eba46": "Acknowledge",
+  "3c63626c1a5b8564": "Muted",
   "5b67f043eddf5cd0": [
     "Declared ",
     {
@@ -12994,6 +12997,8 @@
   "ff6c392262a3629b": "Start thread",
   "1f103d043f7de0cd": "Assigning…",
   "b6556d9df80289c2": "Assign me as Incident Lead",
+  "6c8397d987f7219d": "Unmute",
+  "37f2d4fa6c2d16fa": "Mute",
   "a6b908fff2224832": "Could not open the incident thread",
   "5ab1051442b7314d": "Pick a model first",
   "1d105d31a3905e04": "Check the model.",

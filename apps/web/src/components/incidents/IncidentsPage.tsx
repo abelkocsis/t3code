@@ -3,6 +3,7 @@ import { squashAtomCommandFailure } from "@t3tools/client-runtime/state/runtime"
 import {
   ProviderDriverKind,
   incidentAttention,
+  isMutedIncident,
   isOpenIncident,
   type EnvironmentId,
   type IncidentEscalation,
@@ -12,6 +13,8 @@ import {
 import { useNavigate } from "@tanstack/react-router";
 import { T, useGT, Var } from "gt-react";
 import {
+  BellIcon,
+  BellOffIcon,
   CircleAlertIcon,
   ExternalLinkIcon,
   MessageSquareIcon,
@@ -29,7 +32,7 @@ import { useForkThreadStates } from "../../state/fork";
 import { useIncidentCommands, useIncidentSnapshot } from "../../state/incident";
 import { buildThreadRouteParams } from "../../threadRoutes";
 import { formatRelativeTimeLabel } from "../../timestampFormat";
-import { TaskModelPicker } from "../factory/TaskModelPicker";
+import { TaskModelPicker, useTaskModelSelection } from "../factory/TaskModelPicker";
 import { readableFailure } from "../pullRequest/pullRequestDetail.logic";
 import { Badge } from "../ui/badge";
 import { Button } from "../ui/button";
@@ -140,6 +143,7 @@ export function IncidentsPage() {
                           key={incident.id}
                           environmentId={environmentId}
                           incident={incident}
+                          muted={isMutedIncident(snapshot, incident)}
                           modelSelection={modelSelection}
                         />
                       ))}
@@ -154,6 +158,7 @@ export function IncidentsPage() {
                           key={incident.id}
                           environmentId={environmentId}
                           incident={incident}
+                          muted={isMutedIncident(snapshot, incident)}
                           modelSelection={modelSelection}
                         />
                       ))}
@@ -353,19 +358,28 @@ function EscalationRow({
 function IncidentRow({
   environmentId,
   incident,
+  muted,
   modelSelection,
 }: {
   environmentId: EnvironmentId;
   incident: IncidentRecord;
+  muted: boolean;
   modelSelection: ModelSelection | null;
 }) {
   const gt = useGT();
   const navigate = useNavigate();
-  const { assignLead } = useIncidentCommands();
+  const { assignLead, setMuted } = useIncidentCommands();
   const startThread = useStartIncidentThread();
   const threads = useThreadShells();
   const states = useForkThreadStates();
-  const [busy, setBusy] = useState<"thread" | "lead" | null>(null);
+  // The same answer the header picker shows, so an untouched picker still starts a thread.
+  const { selection } = useTaskModelSelection({
+    environmentId,
+    project: null,
+    value: modelSelection,
+    lockedProvider: CLAUDE_DRIVER,
+  });
+  const [busy, setBusy] = useState<"thread" | "lead" | "mute" | null>(null);
   const linked = threads.find((thread) => {
     const state = states.get(scopedThreadKey(scopeThreadRef(thread.environmentId, thread.id)));
     return state?.incident?.incidentId === incident.id;
@@ -381,7 +395,7 @@ function IncidentRow({
       return;
     }
     setBusy("thread");
-    const result = await startThread(environmentId, incident, modelSelection);
+    const result = await startThread(environmentId, incident, selection);
     setBusy(null);
     if (!result.ok) {
       toastManager.add({
@@ -410,11 +424,25 @@ function IncidentRow({
     }
   };
 
+  const toggleMute = async () => {
+    setBusy("mute");
+    const result = await setMuted(environmentId, incident.id, !muted);
+    setBusy(null);
+    if (result._tag === "Failure") {
+      toastManager.add({
+        type: "error",
+        title: muted ? gt`Could not unmute the incident` : gt`Could not mute the incident`,
+        description: readableFailure(squashAtomCommandFailure(result), gt`Try again.`),
+      });
+    }
+  };
+
+  const highlighted = open && !muted;
   return (
     <li
       className={cn(
         "flex flex-col gap-2 rounded-lg border p-3",
-        open ? "border-warning/40 bg-warning/5" : "border-border bg-card",
+        highlighted ? "border-warning/40 bg-warning/5" : "border-border bg-card",
       )}
     >
       <div className="flex flex-wrap items-center gap-2">
@@ -422,12 +450,18 @@ function IncidentRow({
           {incident.reference}
         </Badge>
         <span className="min-w-0 flex-1 truncate text-sm font-medium">{incident.name}</span>
+        {muted ? (
+          <Badge size="sm" variant="secondary">
+            <BellOffIcon aria-hidden className="size-3" />
+            <T>Muted</T>
+          </Badge>
+        ) : null}
         {incident.severity ? (
-          <Badge size="sm" variant={open ? "error" : "secondary"}>
+          <Badge size="sm" variant={highlighted ? "error" : "secondary"}>
             {incident.severity}
           </Badge>
         ) : null}
-        <Badge size="sm" variant={open ? "warning" : "secondary"}>
+        <Badge size="sm" variant={highlighted ? "warning" : "secondary"}>
           {incident.statusName}
         </Badge>
       </div>
@@ -495,6 +529,21 @@ function IncidentRow({
           >
             <UserRoundCheckIcon aria-hidden className="size-3.5" />
             {busy === "lead" ? <T>Assigning…</T> : <T>Assign me as Incident Lead</T>}
+          </Button>
+        ) : null}
+        {open || muted ? (
+          <Button
+            size="sm"
+            variant="ghost"
+            disabled={busy !== null}
+            onClick={() => void toggleMute()}
+          >
+            {muted ? (
+              <BellIcon aria-hidden className="size-3.5" />
+            ) : (
+              <BellOffIcon aria-hidden className="size-3.5" />
+            )}
+            {muted ? <T>Unmute</T> : <T>Mute</T>}
           </Button>
         ) : null}
       </div>

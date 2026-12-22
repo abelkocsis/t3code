@@ -13164,6 +13164,8 @@
   "f51daa1d452d7293": "Não foi possível confirmar o chamado",
   "a32906aadc5e476b": "alguém",
   "9fc9a5d2173db609": "Não foi possível atribuir você como Incident Lead",
+  "688258328e1283e1": "Não foi possível reativar o incidente",
+  "8018b8cc64ba0737": "Não foi possível silenciar o incidente",
   "ea77242e31554640": "Slack",
   "ec964e9996832a33": "Incidentes",
   "13211a895f1dd607": "Lendo o incident.io pela sua conta Claude…",
@@ -13202,6 +13204,7 @@
   ],
   "8ea2d314b2c1fe83": "Confirmando…",
   "7953acfaf61eba46": "Confirmar",
+  "3c63626c1a5b8564": "Silenciado",
   "5b67f043eddf5cd0": [
     "Declarado ",
     {
@@ -13228,6 +13231,8 @@
   "ff6c392262a3629b": "Iniciar thread",
   "1f103d043f7de0cd": "Atribuindo…",
   "b6556d9df80289c2": "Atribuir-me como Incident Lead",
+  "6c8397d987f7219d": "Reativar",
+  "37f2d4fa6c2d16fa": "Silenciar",
   "a6b908fff2224832": "Não foi possível abrir a thread do incidente",
   "5ab1051442b7314d": "Escolha um modelo primeiro",
   "1d105d31a3905e04": "Verifique o modelo.",

@@ -42,5 +42,13 @@ export function createIncidentEnvironmentAtoms<R, E>(
         key: ({ environmentId, input }) => `${environmentId}:${input.incidentId}`,
       },
     }),
+    setMuted: createEnvironmentRpcCommand(runtime, {
+      label: "incident:set-muted",
+      tag: WS_METHODS.incidentSetMuted,
+      concurrency: {
+        mode: "singleFlight",
+        key: ({ environmentId, input }) => `${environmentId}:${input.incidentId}`,
+      },
+    }),
   };
 }

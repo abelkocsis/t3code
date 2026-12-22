@@ -13202,6 +13202,8 @@
   "f51daa1d452d7293": "Impossible d'accuser réception de l'alerte",
   "a32906aadc5e476b": "quelqu'un",
   "9fc9a5d2173db609": "Impossible de vous assigner comme Incident Lead",
+  "688258328e1283e1": "Impossible de réactiver l'incident",
+  "8018b8cc64ba0737": "Impossible de mettre l'incident en sourdine",
   "ea77242e31554640": "Slack",
   "ec964e9996832a33": "Incidents",
   "13211a895f1dd607": "Lecture d'incident.io via votre compte Claude…",
@@ -13240,6 +13242,7 @@
   ],
   "8ea2d314b2c1fe83": "Accusé de réception en cours…",
   "7953acfaf61eba46": "Accuser réception",
+  "3c63626c1a5b8564": "En sourdine",
   "5b67f043eddf5cd0": [
     "Déclaré ",
     {
@@ -13266,6 +13269,8 @@
   "ff6c392262a3629b": "Démarrer un fil",
   "1f103d043f7de0cd": "Assignation…",
   "b6556d9df80289c2": "M'assigner comme Incident Lead",
+  "6c8397d987f7219d": "Réactiver",
+  "37f2d4fa6c2d16fa": "Mettre en sourdine",
   "a6b908fff2224832": "Impossible d'ouvrir le fil de l'incident",
   "5ab1051442b7314d": "Choisissez d'abord un modèle",
   "1d105d31a3905e04": "Vérifiez le modèle.",

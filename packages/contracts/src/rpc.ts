@@ -31,6 +31,7 @@ import {
   IncidentAssignLeadInput,
   IncidentError,
   IncidentRefreshInput,
+  IncidentSetMutedInput,
   IncidentSnapshot,
   IncidentSubscribeInput,
 } from "./incident.ts";
@@ -695,6 +696,7 @@ export const WS_METHODS = {
   incidentRefresh: "fork.incident.refresh",
   incidentAcknowledge: "fork.incident.acknowledge",
   incidentAssignLead: "fork.incident.assignLead",
+  incidentSetMuted: "fork.incident.setMuted",
   serverGetStorageCleanupReport: "server.getStorageCleanupReport",
   serverGetStandupState: "server.getStandupState",
   serverGenerateStandupSummary: "server.generateStandupSummary",
@@ -1154,6 +1156,12 @@ const WsIncidentAcknowledgeRpc = Rpc.make(WS_METHODS.incidentAcknowledge, {
 });
 const WsIncidentAssignLeadRpc = Rpc.make(WS_METHODS.incidentAssignLead, {
   payload: IncidentAssignLeadInput,
+  success: IncidentSnapshot,
+  error: Schema.Union([IncidentError, EnvironmentAuthorizationError]),
+});
+/** Local to T3 Code: a muted incident stays listed but stops the alarm. */
+const WsIncidentSetMutedRpc = Rpc.make(WS_METHODS.incidentSetMuted, {
+  payload: IncidentSetMutedInput,
   success: IncidentSnapshot,
   error: Schema.Union([IncidentError, EnvironmentAuthorizationError]),
 });
@@ -3238,6 +3246,7 @@ const ForkWsRpcGroup = RpcGroup.make(
   WsIncidentRefreshRpc,
   WsIncidentAcknowledgeRpc,
   WsIncidentAssignLeadRpc,
+  WsIncidentSetMutedRpc,
   WsServerGetStandupStateRpc,
   WsServerGenerateStandupSummaryRpc,
   WsServerUpdateStandupItemsRpc,

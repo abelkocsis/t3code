@@ -112,6 +112,7 @@ export const RPC_REQUIRED_SCOPES = {
   [WS_METHODS.incidentRefresh]: AuthOrchestrationOperateScope,
   [WS_METHODS.incidentAcknowledge]: AuthOrchestrationOperateScope,
   [WS_METHODS.incidentAssignLead]: AuthOrchestrationOperateScope,
+  [WS_METHODS.incidentSetMuted]: AuthOrchestrationOperateScope,
   [WS_METHODS.serverGetStandupState]: AuthOrchestrationReadScope,
   // Generating spends provider tokens, and the rest write the stored summary.
   [WS_METHODS.serverGenerateStandupSummary]: AuthOrchestrationOperateScope,

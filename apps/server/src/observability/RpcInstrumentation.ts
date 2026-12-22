@@ -81,6 +81,7 @@ const RPC_AGGREGATES = {
   [WS_METHODS.incidentRefresh]: "server",
   [WS_METHODS.incidentAcknowledge]: "server",
   [WS_METHODS.incidentAssignLead]: "server",
+  [WS_METHODS.incidentSetMuted]: "server",
   [WS_METHODS.serverGetStandupState]: "server",
   [WS_METHODS.serverGenerateStandupSummary]: "server",
   [WS_METHODS.serverUpdateStandupItems]: "server",

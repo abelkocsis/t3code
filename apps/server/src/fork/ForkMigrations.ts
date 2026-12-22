@@ -92,6 +92,17 @@ const ForkThreadStateIncident = Effect.gen(function* () {
   yield* sql`ALTER TABLE fork_thread_state ADD COLUMN incident_json TEXT`;
 });
 
+/** Incidents the user muted in T3 Code; the rows outlive the incident.io poll. */
+const ForkIncidentMute = Effect.gen(function* () {
+  const sql = yield* SqlClient.SqlClient;
+  yield* sql`
+    CREATE TABLE IF NOT EXISTS fork_incident_mute (
+      incident_id TEXT PRIMARY KEY,
+      muted_at TEXT NOT NULL
+    )
+  `;
+});
+
 const forkMigrationEntries: ReadonlyArray<
   readonly [
     id: number,
@@ -106,6 +117,7 @@ const forkMigrationEntries: ReadonlyArray<
   [5, "ForkThreadStateSlackThread", ForkThreadStateSlackThread],
   [6, "ImportLegacySlackThread", ImportLegacySlackThread],
   [7, "ForkThreadStateIncident", ForkThreadStateIncident],
+  [8, "ForkIncidentMute", ForkIncidentMute],
 ];
 
 const run = Migrator.make({});

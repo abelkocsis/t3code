@@ -13076,6 +13076,8 @@
   "f51daa1d452d7293": "Kunde inte bekräfta utlarmningen",
   "a32906aadc5e476b": "någon",
   "9fc9a5d2173db609": "Kunde inte tilldela dig som Incident Lead",
+  "688258328e1283e1": "Kunde inte slå på ljudet för incidenten",
+  "8018b8cc64ba0737": "Kunde inte tysta incidenten",
   "ea77242e31554640": "Slack",
   "ec964e9996832a33": "Incidenter",
   "13211a895f1dd607": "Läser incident.io via ditt Claude-konto…",
@@ -13114,6 +13116,7 @@
   ],
   "8ea2d314b2c1fe83": "Bekräftar…",
   "7953acfaf61eba46": "Bekräfta",
+  "3c63626c1a5b8564": "Tystad",
   "5b67f043eddf5cd0": [
     "Deklarerad ",
     {
@@ -13140,6 +13143,8 @@
   "ff6c392262a3629b": "Starta tråd",
   "1f103d043f7de0cd": "Tilldelar…",
   "b6556d9df80289c2": "Tilldela mig som Incident Lead",
+  "6c8397d987f7219d": "Slå på ljudet",
+  "37f2d4fa6c2d16fa": "Tysta",
   "a6b908fff2224832": "Kunde inte öppna incidenttråden",
   "5ab1051442b7314d": "Välj en modell först",
   "1d105d31a3905e04": "Kontrollera modellen.",
