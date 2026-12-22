@@ -15,7 +15,6 @@ import { Link, useLocation, useNavigate } from "@tanstack/react-router";
 import { useAtomValue } from "@effect/atom-react";
 import { useEnvironmentIdentificationMode, usePrimarySettings } from "../../hooks/useSettings";
 import { useHiddenNavigationEntries } from "../../hooks/useHiddenNavigationEntries";
-import { useUpstreamRelease } from "../../hooks/useUpstreamRelease";
 import { shortcutLabelForCommand } from "../../keybindings";
 import {
   navigateHistory,
@@ -348,7 +347,6 @@ const SidebarUtilityMenu = memo(function SidebarUtilityMenu() {
   const pullRequestsSupported = usePullRequestsSupported();
   const issuesSupported = useIssuesSupported();
   const [hiddenEntries] = useHiddenNavigationEntries();
-  const upstreamRelease = useUpstreamRelease();
   const footerItems = usePrimarySettings((settings) => settings.sidebarFooterItems);
   const closeMobileSidebar = () => {
     if (isMobile) {
@@ -413,12 +411,6 @@ const SidebarUtilityMenu = memo(function SidebarUtilityMenu() {
             icon={<SettingsIcon />}
             label={gt`Settings`}
             onClick={handleSettingsClick}
-            badge={upstreamRelease?.isBehind === true}
-            {...(upstreamRelease?.isBehind === true
-              ? {
-                  badgeLabel: gt`Settings. Upstream ${{ tag: upstreamRelease.latest.tag }} is out`,
-                }
-              : {})}
           />
           {pullRequestsSupported &&
           footerItems.pullRequests &&
