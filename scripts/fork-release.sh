@@ -79,10 +79,11 @@ say "Releasing ${TAG} from ${BRANCH} (upstream base ${BASE_TAG})"
 
 # ── Prove it ─────────────────────────────────────────────────────────────────
 say "Typechecking…"
-for project in apps/server apps/web apps/desktop packages/client-runtime packages/contracts packages/shared; do
-  vp exec effect-tsgo tsrs --noEmit -p "${project}/tsconfig.json" \
-    || die "Typecheck failed for ${project}. Nothing was built or published."
-done
+# Upstream checks with effect-tsgo over vp check; a bare tsrs per project misses
+# the ambient type augmentations the packages rely on.
+vp exec effect-tsgo vp check --no-fmt --no-error-on-unmatched-pattern \
+  apps/server apps/web apps/desktop packages/client-runtime packages/contracts packages/shared \
+  || die "Typecheck failed. Nothing was built or published."
 
 say "Running the tests that cover this fork's changes…"
 vp test run \
