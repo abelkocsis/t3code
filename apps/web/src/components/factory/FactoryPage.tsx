@@ -105,7 +105,7 @@ import {
   useProjects,
   useServerConfigs,
   useThreadProjection,
-  useThreadShells,
+  useVisibleThreadShells,
 } from "../../state/entities";
 import { usePrimaryEnvironmentId } from "../../state/environments";
 import { useForkThreadStates, useSetThreadFactory } from "../../state/fork";
@@ -288,7 +288,7 @@ export function FactoryPage() {
   const [sidePane, setSidePane] = useState<FactorySidePane | null>(null);
   const toggleSidePane = (pane: FactorySidePane) =>
     setSidePane((current) => (current === pane ? null : pane));
-  const threads = useThreadShells();
+  const threads = useVisibleThreadShells();
   const states = useForkThreadStates();
   const folders = useFactoryFolders();
   const setFactory = useSetThreadFactory();

@@ -9,9 +9,8 @@ import {
   type ModelSelection,
 } from "@t3tools/contracts";
 import { resolveProjectSettings } from "@t3tools/shared/projectSettings";
-import { msg } from "gt-react";
+import { msg, useMessages } from "gt-react";
 
-import { m } from "../../i18n/messages";
 import { usePullRequestLinking } from "../../hooks/usePullRequestLinking";
 import { useScratchProject } from "../../hooks/useScratchProject";
 import { newMessageId, newThreadId } from "../../lib/utils";
@@ -41,6 +40,7 @@ export function useStartReview(): (
     readonly level?: FactoryReviewLevel;
   },
 ) => Promise<StartReviewResult> {
+  const m = useMessages();
   const configs = useServerConfigs();
   const projects = useProjects();
   const startTurn = useAtomCommand(threadEnvironment.startTurn, { reportFailure: false });

@@ -1,5 +1,5 @@
-// @effect-diagnostics globalDate:off -- Compares a client-local hide deadline against the current time.
-import { mFallback, msg } from "gt-i18n";
+// oxlint-disable effecttsgo/global-date -- Compares a client-local hide deadline against the current time.
+import { mSource, msg } from "gt-i18n";
 import type { M } from "gt-i18n";
 
 import type { AttentionPhase } from "./threadAttention.ts";
@@ -129,7 +129,7 @@ export function resolveOverlayHideUntil(duration: OverlayHideDuration, now: Date
 /** The overlay menu's hide choices, worded like the app's snooze menu. */
 export function resolveOverlayHideChoices(
   now: Date,
-  resolve: M = mFallback,
+  resolve: M = mSource,
 ): readonly OverlayHideChoice[] {
   const inAnHour = new Date(now.getTime() + HOUR_MS);
   const tomorrow = new Date(now);

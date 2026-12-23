@@ -1,7 +1,7 @@
 import type { ServerProviderUsageWindow } from "@t3tools/contracts";
 import { remainingPercent } from "@t3tools/shared/usageLimits";
 import { useGT } from "gt-react";
-import { usePrimarySettings } from "../../hooks/useSettings";
+import { useClientSettings, usePrimarySettings } from "../../hooks/useSettings";
 import { Button } from "../ui/button";
 
 /** The window the ring shows: the session window, else the most-used one. */
@@ -27,7 +27,7 @@ export function ComposerLimitsButton({
 }) {
   const gt = useGT();
   const enabled = usePrimarySettings((settings) => settings.composerUsageLimitsButton);
-  const fillUsed = usePrimarySettings((settings) => settings.usageBarsFillUsed);
+  const fillUsed = useClientSettings((settings) => settings.usageLimitsShowUsed);
   if (!enabled || !onOpen || window === null) return null;
   const remaining = remainingPercent(window);
   const shown = fillUsed ? 100 - remaining : remaining;

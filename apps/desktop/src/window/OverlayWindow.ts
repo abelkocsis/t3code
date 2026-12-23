@@ -1,4 +1,4 @@
-// @effect-diagnostics globalTimers:off -- Electron emits "moved" outside any Effect runtime; the drag settles on a plain timer.
+// oxlint-disable effecttsgo/global-timers -- Electron emits "moved" outside any Effect runtime; the drag settles on a plain timer.
 import type { DesktopOverlayState } from "@t3tools/contracts";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";

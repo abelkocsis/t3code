@@ -1,11 +1,10 @@
 import { attentionEscalations } from "@t3tools/contracts";
-import { msg } from "gt-react";
+import { msg, mSource as m } from "gt-react";
 import type { AnyRouter } from "@tanstack/react-router";
 import { SirenIcon } from "lucide-react";
 import type { AtomRegistry } from "effect/reactivity";
 
 import { getClientSettings } from "~/hooks/useSettings";
-import { m } from "~/i18n/messages";
 import { primaryEnvironmentIdAtom } from "~/state/primaryEnvironment";
 import { incidentSnapshotAtom } from "~/state/incident";
 import {

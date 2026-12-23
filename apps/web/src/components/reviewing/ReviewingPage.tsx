@@ -66,7 +66,7 @@ import { useThreadActions } from "../../hooks/useThreadActions";
 import { cn, newMessageId } from "../../lib/utils";
 import { REVIEWING_PANEL_REF, useRightPanelStore } from "../../rightPanelStore";
 import { WorkspacePullRequestPanel } from "../pullRequest/WorkspacePullRequestPanel";
-import { useProjects, useThreadProjection, useThreadShells } from "../../state/entities";
+import { useProjects, useThreadProjection, useVisibleThreadShells } from "../../state/entities";
 import { usePrimaryEnvironmentId } from "../../state/environments";
 import { useForkThreadStates, useSetThreadFactory } from "../../state/fork";
 import { useUiStateStore } from "../../uiStateStore";
@@ -240,7 +240,7 @@ export function ReviewingPage() {
   useEscapeToGoBack();
   const gt = useGT();
   const navigate = useNavigate();
-  const threads = useThreadShells();
+  const threads = useVisibleThreadShells();
   const states = useForkThreadStates();
   const folders = useFactoryFolders("reviewingFolders");
   const [now, setNow] = useState(() => Date.now());

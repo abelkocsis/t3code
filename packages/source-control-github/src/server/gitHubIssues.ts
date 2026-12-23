@@ -106,7 +106,7 @@ function normalizeState(value: string | null | undefined): SourceControlIssueSta
 }
 
 function normalizeLabels(
-  raw: Schema.Schema.Type<typeof GitHubIssueSharedFields.labels> | undefined,
+  raw: typeof GitHubIssueSharedFields.labels.Type | undefined,
 ): SourceControlIssueSummary["labels"] {
   return (raw ?? []).flatMap((label) => {
     const name = trimmedOrNull(label?.name);
@@ -116,7 +116,7 @@ function normalizeLabels(
 }
 
 function normalizeAssignees(
-  raw: Schema.Schema.Type<typeof GitHubIssueSharedFields.assignees> | undefined,
+  raw: typeof GitHubIssueSharedFields.assignees.Type | undefined,
 ): ReadonlyArray<string> {
   return (raw ?? []).flatMap((assignee) => {
     const login = trimmedOrNull(assignee?.login);
@@ -149,7 +149,7 @@ const decodeSearchRow = Schema.decodeUnknownExit(GitHubIssueSearchRowSchema);
 const decodeDetailRow = decodeJsonResult(GitHubIssueDetailRowSchema);
 
 function toSummary(
-  row: Schema.Schema.Type<typeof GitHubIssueDetailRowSchema>,
+  row: typeof GitHubIssueDetailRowSchema.Type,
   repository: string,
 ): SourceControlIssueSummary {
   return {

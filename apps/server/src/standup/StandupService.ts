@@ -217,7 +217,7 @@ const make = Effect.gen(function* () {
         .pipe(Effect.catchCause(() => Effect.succeed(false)));
       const root = nestedExists ? nested : path.join(claudeHome, "projects");
 
-      const { files } = yield* Effect.promise(() => listTranscriptFiles(root, window.startMs));
+      const { files } = yield* Effect.promise(() => listTranscriptFiles([root], window.startMs));
       const prompts = yield* Effect.forEach(
         files,
         (file) =>

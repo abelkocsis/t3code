@@ -26,7 +26,7 @@ import { useState, type ReactNode } from "react";
 import { isElectron } from "../../env";
 import { useEscapeToGoBack } from "../../hooks/useNavigateBack";
 import { cn } from "../../lib/utils";
-import { useThreadShells } from "../../state/entities";
+import { useVisibleThreadShells } from "../../state/entities";
 import { usePrimaryEnvironmentId } from "../../state/environments";
 import { useForkThreadStates } from "../../state/fork";
 import { useIncidentCommands, useIncidentSnapshot } from "../../state/incident";
@@ -370,7 +370,7 @@ function IncidentRow({
   const navigate = useNavigate();
   const { assignLead, setMuted } = useIncidentCommands();
   const startThread = useStartIncidentThread();
-  const threads = useThreadShells();
+  const threads = useVisibleThreadShells();
   const states = useForkThreadStates();
   // The same answer the header picker shows, so an untouched picker still starts a thread.
   const { selection } = useTaskModelSelection({

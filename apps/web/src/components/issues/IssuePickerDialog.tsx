@@ -20,12 +20,11 @@ import { SourceControlProviderKind } from "@t3tools/contracts";
 import { createModelSelection } from "@t3tools/shared/model";
 import { resolveProjectSettings } from "@t3tools/shared/projectSettings";
 import { CircleDotIcon, LoaderCircleIcon, SearchIcon } from "lucide-react";
-import { msg, T, useGT, Var } from "gt-react";
+import { msg, T, useGT, useMessages, Var, type M } from "gt-react";
 import { useEffect, useRef, useState } from "react";
 
 import { useComposerDraftStore } from "../../composerDraftStore";
 import { useNewThreadHandler } from "../../hooks/useHandleNewThread";
-import { m } from "../../i18n/messages";
 import { useEnvironmentSettings } from "../../hooks/useSettings";
 import { newProjectId } from "../../lib/utils";
 import { getCustomModelOptionsByInstance, selectsPlanAgent } from "../../modelSelection";
@@ -71,7 +70,7 @@ import {
   toggleIssueSelection,
 } from "./issuePicker.logic";
 
-function errorMessage(error: unknown): string {
+function errorMessage(error: unknown, m: M): string {
   return error instanceof Error ? error.message : m(msg("An error occurred."));
 }
 
@@ -104,6 +103,7 @@ export function IssuePickerDialog({
   readonly onPick?: ((issue: SourceControlIssueSummary) => void) | undefined;
 }) {
   const gt = useGT();
+  const m = useMessages();
   const { environments } = useEnvironments();
   const projects = useProjects();
   const handleNewThread = useNewThreadHandler();
@@ -213,7 +213,7 @@ export function IssuePickerDialog({
     if (result._tag === "Failure") {
       setIssues([]);
       setTruncated(false);
-      setFailure(errorMessage(squashAtomCommandFailure(result)));
+      setFailure(errorMessage(squashAtomCommandFailure(result), m));
       return;
     }
     setFailure(null);
@@ -279,7 +279,7 @@ export function IssuePickerDialog({
       },
     });
     if (result._tag === "Failure") {
-      fail("Could not read the issues", errorMessage(squashAtomCommandFailure(result)));
+      fail("Could not read the issues", errorMessage(squashAtomCommandFailure(result), m));
       return;
     }
     setPhase("idle");
@@ -302,7 +302,7 @@ export function IssuePickerDialog({
       input: { provider: GITHUB, repository },
     });
     if (lookup._tag === "Failure") {
-      fail("Repository lookup failed", errorMessage(squashAtomCommandFailure(lookup)));
+      fail("Repository lookup failed", errorMessage(squashAtomCommandFailure(lookup), m));
       return null;
     }
     const remoteUrl = getDefaultCloneUrl(lookup.value);
@@ -320,7 +320,7 @@ export function IssuePickerDialog({
       },
     });
     if (started._tag === "Failure") {
-      fail("Clone failed", errorMessage(squashAtomCommandFailure(started)));
+      fail("Clone failed", errorMessage(squashAtomCommandFailure(started), m));
       return null;
     }
     await waitForProject(scopeProjectRef(environmentId, projectId), 3_000).catch(() => null);

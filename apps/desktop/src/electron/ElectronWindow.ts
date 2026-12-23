@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off -- This desktop-only service resolves its bundled helper beside the Electron entrypoint.
+// oxlint-disable effecttsgo/node-builtin-import -- This desktop-only service resolves its bundled helper beside the Electron entrypoint.
 
 import * as NodePath from "node:path";
 
@@ -120,9 +120,6 @@ export class ElectronWindow extends Context.Service<
     readonly focusedMainOrFirst: Effect.Effect<Option.Option<Electron.BrowserWindow>>;
     readonly setMain: (window: Electron.BrowserWindow) => Effect.Effect<void>;
     readonly clearMain: (window: Option.Option<Electron.BrowserWindow>) => Effect.Effect<void>;
-    /** App windows besides main that desktop IPC answers; a thread window is one, a preview guest is not. */
-    readonly ipcWindows: Effect.Effect<readonly Electron.BrowserWindow[]>;
-    readonly addIpcWindow: (window: Electron.BrowserWindow) => Effect.Effect<void>;
     readonly prepareReveal: (window: Electron.BrowserWindow) => Effect.Effect<boolean>;
     readonly reveal: (window: Electron.BrowserWindow) => Effect.Effect<void>;
     readonly sendAll: (channel: string, ...args: readonly unknown[]) => Effect.Effect<void>;
@@ -151,7 +148,6 @@ export const make = Effect.gen(function* () {
   yield* Effect.addFinalizer(() => Effect.sync(() => windowsForegroundFocus?.close()));
   const mainWindowRef = yield* Ref.make<Option.Option<Electron.BrowserWindow>>(Option.none());
   const auxiliaryWindows = new WeakSet<Electron.BrowserWindow>();
-  const ipcWindows = new Set<Electron.BrowserWindow>();
   const titleBarOverlayWindows = new WeakSet<Electron.BrowserWindow>();
 
   const listWindows = Effect.try({
@@ -272,13 +268,6 @@ export const make = Effect.gen(function* () {
           return current;
         }
         return Option.none();
-      });
-    }),
-    ipcWindows: Effect.sync(() => Array.from(ipcWindows).filter((window) => !window.isDestroyed())),
-    addIpcWindow: Effect.fn("ElectronWindow.addIpcWindow")(function (window) {
-      return Effect.sync(() => {
-        ipcWindows.add(window);
-        window.once("closed", () => ipcWindows.delete(window));
       });
     }),
     prepareReveal: Effect.fn("ElectronWindow.prepareReveal")(function (window) {

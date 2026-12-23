@@ -63,5 +63,6 @@ export class ForkThreadStateError extends Schema.TaggedError<ForkThreadStateErro
   {
     operation: Schema.String,
     message: Schema.String,
+    cause: Schema.optional(Schema.Defect()),
   },
 ) {}

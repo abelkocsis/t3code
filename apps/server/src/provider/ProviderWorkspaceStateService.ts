@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off -- Node's typed junction API links a directory on Windows without symlink privileges.
+// oxlint-disable effecttsgo/node-builtin-import -- Node's typed junction API links a directory on Windows without symlink privileges.
 import * as NodeFSP from "node:fs/promises";
 
 import {

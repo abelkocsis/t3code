@@ -3,7 +3,6 @@ import type {
   DesktopPreviewAnnotationVoiceEvent,
   DesktopPreviewFindResultEvent,
   DesktopOverlayAction,
-  DesktopThreadWindowTarget,
   DesktopPreviewOpenLinkEvent,
   DesktopPreviewPointerEvent,
   DesktopPreviewRecordingInputEvent,
@@ -15,6 +14,8 @@ import { contextBridge, ipcRenderer, webFrame, webUtils } from "electron";
 
 import * as IpcChannels from "./ipc/channels.ts";
 import { mergeLegacyLocalStorage } from "./legacyLocalStorageMerge.ts";
+
+declare const __T3CODE_BUILD_CONNECT_CONFIG__: NonNullable<DesktopBridge["connectConfig"]> | null;
 
 const SNAP_SHOT_EVENT_TYPES = new Set([
   "requested",
@@ -89,35 +90,6 @@ if (!primaryPasteEnabled) {
   );
 }
 
-// A thread window gets its thread as a launch argument, so a reload keeps it.
-function readThreadWindowTarget(): DesktopThreadWindowTarget | null {
-  const argument = process.argv.find((value) =>
-    value.startsWith(IpcChannels.THREAD_WINDOW_ARGUMENT_PREFIX),
-  );
-  if (argument === undefined) return null;
-  // The argument is the thread route: `/<environmentId>/<threadId>`, each part URI-encoded.
-  const [leading, environmentId, threadId, ...rest] = argument
-    .slice(IpcChannels.THREAD_WINDOW_ARGUMENT_PREFIX.length)
-    .split("/");
-  if (leading !== "" || !environmentId || !threadId || rest.length > 0) return null;
-  try {
-    return {
-      environmentId: decodeURIComponent(environmentId),
-      threadId: decodeURIComponent(threadId),
-    };
-  } catch {
-    return null;
-  }
-}
-
-function isThreadWindowTarget(value: unknown): value is DesktopThreadWindowTarget {
-  if (typeof value !== "object" || value === null) return false;
-  const { environmentId, threadId } = value as { environmentId?: unknown; threadId?: unknown };
-  return typeof environmentId === "string" && typeof threadId === "string";
-}
-
-const threadWindowTarget = readThreadWindowTarget();
-
 function unwrapEnsureSshEnvironmentResult(result: unknown) {
   if (
     typeof result === "object" &&
@@ -137,7 +109,11 @@ function unwrapEnsureSshEnvironmentResult(result: unknown) {
 // Toggling this setting relaunches the app; cache per window to avoid repeated sync IPC.
 let cachedLocalEnvironmentEnabled: boolean | undefined;
 
-const desktopBridge = {
+contextBridge.exposeInMainWorld("desktopBridge", {
+  connectConfig: __T3CODE_BUILD_CONNECT_CONFIG__,
+  isCustomFrontend: () => ipcRenderer.sendSync(IpcChannels.IS_CUSTOM_FRONTEND_CHANNEL) === true,
+  restoreBundledFrontend: () => ipcRenderer.invoke(IpcChannels.RESTORE_BUNDLED_FRONTEND_CHANNEL),
+  chooseCustomFrontend: () => ipcRenderer.invoke(IpcChannels.CHOOSE_CUSTOM_FRONTEND_CHANNEL),
   getDatabaseMigrationProgress: () =>
     ipcRenderer.invoke(IpcChannels.GET_DATABASE_MIGRATION_PROGRESS_CHANNEL),
   getAppBranding: () => {
@@ -181,6 +157,11 @@ const desktopBridge = {
     ipcRenderer.on(IpcChannels.SET_NOTIFICATION_BADGE_CHANNEL, handler);
     return () => ipcRenderer.removeListener(IpcChannels.SET_NOTIFICATION_BADGE_CHANNEL, handler);
   },
+  onSystemResume: (listener) => {
+    const handler = () => listener();
+    ipcRenderer.on(IpcChannels.SYSTEM_RESUME_CHANNEL, handler);
+    return () => ipcRenderer.removeListener(IpcChannels.SYSTEM_RESUME_CHANNEL, handler);
+  },
   onTrackpadScrollBegin: (listener) => {
     const handler = () => listener();
     ipcRenderer.on(IpcChannels.TRACKPAD_SCROLL_BEGIN_CHANNEL, handler);
@@ -192,6 +173,8 @@ const desktopBridge = {
     return () => ipcRenderer.removeListener(IpcChannels.TRACKPAD_SCROLL_END_CHANNEL, handler);
   },
   revealWindow: () => ipcRenderer.invoke(IpcChannels.REVEAL_WINDOW_CHANNEL),
+  allowThreadPopout: (name) => ipcRenderer.invoke(IpcChannels.ALLOW_THREAD_POPOUT_CHANNEL, name),
+  revealThreadPopout: (name) => ipcRenderer.invoke(IpcChannels.REVEAL_THREAD_POPOUT_CHANNEL, name),
   getPrimaryPasteEnabled: () => primaryPasteEnabled,
   getSystemLocale: () => {
     const result = ipcRenderer.sendSync(IpcChannels.GET_SYSTEM_LOCALE_CHANNEL);
@@ -341,7 +324,8 @@ const desktopBridge = {
   openSystemSettings: (pane: string) =>
     ipcRenderer.invoke(IpcChannels.OPEN_SYSTEM_SETTINGS_CHANNEL, pane),
   probeRemoteEditors: () => ipcRenderer.invoke(IpcChannels.PROBE_REMOTE_EDITORS_CHANNEL, undefined),
-  pasteAsText: () => ipcRenderer.invoke(IpcChannels.PASTE_AS_TEXT_CHANNEL, undefined),
+  pasteAsText: (threadPopoutName) =>
+    ipcRenderer.invoke(IpcChannels.PASTE_AS_TEXT_CHANNEL, threadPopoutName),
   onMenuAction: (listener) => {
     const wrappedListener = (_event: Electron.IpcRendererEvent, action: unknown) => {
       if (typeof action !== "string") return;
@@ -388,9 +372,13 @@ const desktopBridge = {
   getWindowFullscreenState: () =>
     ipcRenderer.sendSync(IpcChannels.GET_WINDOW_FULLSCREEN_STATE_CHANNEL) === true,
   getWindowZoomFactor: () => webFrame.getZoomFactor(),
-  onWindowFullscreenStateChange: (listener) => {
-    const wrappedListener = (_event: Electron.IpcRendererEvent, fullscreen: unknown) => {
-      if (typeof fullscreen !== "boolean") return;
+  onWindowFullscreenStateChange: (listener, threadPopoutName) => {
+    const wrappedListener = (
+      _event: Electron.IpcRendererEvent,
+      fullscreen: unknown,
+      frameName: unknown,
+    ) => {
+      if (typeof fullscreen !== "boolean" || frameName !== threadPopoutName) return;
       listener(fullscreen);
     };
 
@@ -432,36 +420,6 @@ const desktopBridge = {
       ipcRenderer.on(IpcChannels.WEB_LINK_OPEN_CHANNEL, wrappedListener);
       return () => {
         ipcRenderer.removeListener(IpcChannels.WEB_LINK_OPEN_CHANNEL, wrappedListener);
-      };
-    },
-  },
-  threadWindows: {
-    current: () => threadWindowTarget,
-    list: () => {
-      const result: unknown = ipcRenderer.sendSync(IpcChannels.THREAD_WINDOW_LIST_CHANNEL);
-      return Array.isArray(result) ? result.filter(isThreadWindowTarget) : [];
-    },
-    onChange: (listener) => {
-      const wrappedListener = (_event: Electron.IpcRendererEvent, targets: unknown) => {
-        if (!Array.isArray(targets)) return;
-        listener(targets.filter(isThreadWindowTarget));
-      };
-      ipcRenderer.on(IpcChannels.THREAD_WINDOWS_CHANGED_CHANNEL, wrappedListener);
-      return () => {
-        ipcRenderer.removeListener(IpcChannels.THREAD_WINDOWS_CHANGED_CHANNEL, wrappedListener);
-      };
-    },
-    open: (target) => ipcRenderer.invoke(IpcChannels.THREAD_WINDOW_OPEN_CHANNEL, target),
-    popBack: () => ipcRenderer.invoke(IpcChannels.THREAD_WINDOW_POP_BACK_CHANNEL),
-    showInMain: (href) => ipcRenderer.invoke(IpcChannels.SHOW_IN_MAIN_WINDOW_CHANNEL, href),
-    onShowInMain: (listener) => {
-      const wrappedListener = (_event: Electron.IpcRendererEvent, href: unknown) => {
-        if (typeof href !== "string") return;
-        listener(href);
-      };
-      ipcRenderer.on(IpcChannels.MAIN_WINDOW_SHOW_ROUTE_CHANNEL, wrappedListener);
-      return () => {
-        ipcRenderer.removeListener(IpcChannels.MAIN_WINDOW_SHOW_ROUTE_CHANNEL, wrappedListener);
       };
     },
   },
@@ -670,13 +628,4 @@ const desktopBridge = {
         ipcRenderer.removeListener(IpcChannels.PREVIEW_FIND_RESULT_CHANNEL, wrappedListener);
     },
   },
-} satisfies DesktopBridge;
-
-if (threadWindowTarget === null) {
-  contextBridge.exposeInMainWorld("desktopBridge", desktopBridge);
-} else {
-  // A thread window has no browser preview. Without the bridge, the renderer
-  // hides the preview the same way it does on the web.
-  const { preview: _preview, ...threadWindowBridge } = desktopBridge;
-  contextBridge.exposeInMainWorld("desktopBridge", threadWindowBridge);
-}
+} satisfies DesktopBridge);

@@ -13,11 +13,9 @@ import {
   factoryOf,
   isFactoryGateUnseen,
 } from "../components/factory/factory.logic";
-import {
-  resolveSidebarThreadStatus,
-  resolveThreadLastVisitedAt,
-} from "../components/Sidebar.logic";
-import { useProjects, useThreadShells } from "../state/entities";
+import { resolveThreadListStatus } from "@t3tools/client-runtime/state/thread-status";
+import { resolveThreadLastVisitedAt } from "../components/Sidebar.logic";
+import { useProjects, useVisibleThreadShells } from "../state/entities";
 import { useForkThreadStates } from "../state/fork";
 import { useUiStateStore } from "../uiStateStore";
 
@@ -31,12 +29,12 @@ export interface AttentionThreads {
 }
 
 /**
- * Reads `resolveSidebarThreadStatus` rather than walking the shells itself, so the
+ * Reads `resolveThreadListStatus` rather than walking the shells itself, so the
  * overlay and the sidebar can never disagree about what is waiting. A thread the user
  * dismissed from the overlay drops out here only; the sidebar reads visits alone.
  */
 export function useAttentionThreads(): AttentionThreads {
-  const threads = useThreadShells();
+  const threads = useVisibleThreadShells();
   const projects = useProjects();
   const forkThreadStates = useForkThreadStates();
   const threadLastVisitedAtById = useUiStateStore((state) => state.threadLastVisitedAtById);
@@ -55,7 +53,7 @@ export function useAttentionThreads(): AttentionThreads {
     // asks for attention only at a gate, on a question, or on a failure.
     const factory = factoryOf(thread, forkThreadStates);
     const fromFactory = factory ? factoryAttention(thread, factory) : null;
-    let status = fromFactory?.status ?? resolveSidebarThreadStatus(thread);
+    let status = fromFactory?.status ?? resolveThreadListStatus(thread);
     if (status === "ready" && thread.latestRun?.status === "failed") status = "failed";
     if (status === "working" || status === "waiting" || status === "preparing") {
       // A factory task reads "waiting" only when idle or snoozed: no agent runs for it.
@@ -63,6 +61,7 @@ export function useAttentionThreads(): AttentionThreads {
       if (thread.archivedAt === null && !isIdleFactoryTask) workingCount += 1;
       continue;
     }
+    if (status === "connecting" || status === "reconnecting" || status === "offline") continue;
     const key = scopedThreadKey(scopeThreadRef(thread.environmentId, thread.id));
     const lastVisitedAt = resolveThreadLastVisitedAt(
       thread.lastVisitedAt,
@@ -79,7 +78,7 @@ export function useAttentionThreads(): AttentionThreads {
       // A subagent's request waits on the user the same way a question does.
       const resolved = resolveThreadAttention({
         ...thread,
-        status: status === "request" ? "input" : status,
+        status,
       });
       if (resolved === null) continue;
       if (!isThreadAttentionUnseen({ attention: resolved, lastVisitedAt })) continue;

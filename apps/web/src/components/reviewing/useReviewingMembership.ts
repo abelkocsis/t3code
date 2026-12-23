@@ -10,9 +10,8 @@ import {
   type FactoryReviewLevel,
   type ReviewAutoPost,
 } from "@t3tools/contracts";
-import { msg } from "gt-react";
+import { msg, useMessages } from "gt-react";
 
-import { m } from "../../i18n/messages";
 import { newMessageId } from "../../lib/utils";
 import { useServerConfigs } from "../../state/entities";
 import { useSetThreadFactory } from "../../state/fork";
@@ -59,6 +58,7 @@ export function useReviewingMembership(): {
   ) => Promise<void>;
   readonly removeFromReviewing: (thread: EnvironmentThreadShell) => Promise<void>;
 } {
+  const m = useMessages();
   const setFactory = useSetThreadFactory();
   const startTurn = useAtomCommand(threadEnvironment.startTurn, { reportFailure: false });
   const prompt = useReviewPrompt();

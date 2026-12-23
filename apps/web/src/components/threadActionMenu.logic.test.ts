@@ -1,12 +1,16 @@
 import { describe, expect, it } from "vite-plus/test";
 
-import { buildThreadActionMenuItems, type ThreadActionMenuState } from "./threadActionMenu.logic";
+import type { ContextMenuItem } from "@t3tools/contracts";
+
+import {
+  buildSidebarThreadMenuItems,
+  buildThreadActionMenuItems,
+  type ThreadActionMenuState,
+} from "./threadActionMenu.logic";
 
 const baseState: ThreadActionMenuState = {
   canOperate: true,
   branch: null,
-  projectFilter: null,
-  threadWindowAction: null,
   isPinned: false,
   folderId: null,
   folders: [],
@@ -34,23 +38,7 @@ const baseState: ThreadActionMenuState = {
   ],
 };
 
-function ids(state: ThreadActionMenuState) {
-  return buildThreadActionMenuItems(state).map((item) => item.id);
-}
-
 describe("buildThreadActionMenuItems", () => {
-  it("offers a new window in the main window and the way back in a thread window", () => {
-    const branchState = { ...baseState, branch: "feature/x" };
-    expect(ids({ ...branchState, threadWindowAction: "open" }).slice(0, 2)).toEqual([
-      "new-thread-on-branch",
-      "open-in-window",
-    ]);
-    // A thread window starts no threads, so the branch item goes with it.
-    expect(ids({ ...branchState, threadWindowAction: "pop-back" })[0]).toBe("pop-back");
-    expect(ids(branchState)).not.toContain("open-in-window");
-    expect(ids(branchState)).not.toContain("pop-back");
-  });
-
   it.each([false, true])(
     "disables both lifecycle directions without permission (reversed: %s)",
     (reversed) => {
@@ -106,5 +94,37 @@ describe("buildThreadActionMenuItems", () => {
     expect(items.find((item) => item.id === "archive")?.disabled).toBe(true);
     expect(items.find((item) => item.id === "turn-into-project")?.disabled).toBe(true);
     expect(items.find((item) => item.id === "continue-elsewhere")?.disabled).toBe(true);
+  });
+});
+
+describe("buildSidebarThreadMenuItems", () => {
+  it("keeps guest sharing, copying and triage open to read-only clients", () => {
+    const items = buildSidebarThreadMenuItems({
+      ...baseState,
+      canOperate: false,
+      canTriage: true,
+      grouped: false,
+      branch: "main",
+      canShareWithGuest: true,
+      canContinueElsewhere: true,
+      canMoveWorkspace: true,
+      confirmsDelete: true,
+    });
+    const disabled = (list: ReadonlyArray<ContextMenuItem>): string[] =>
+      list.flatMap((item) => [
+        ...(item.disabled ? [item.id] : []),
+        ...disabled(item.children ?? []),
+      ]);
+    expect(disabled(items)).toEqual([
+      "pin",
+      "rename",
+      "regenerate-title",
+      "organize",
+      "group",
+      "move-workspace",
+      "continue-elsewhere",
+      "archive",
+      "delete",
+    ]);
   });
 });

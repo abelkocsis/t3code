@@ -9,10 +9,9 @@ vi.mock("electron", () => ({}));
 import * as ElectronWindow from "../electron/ElectronWindow.ts";
 import * as DesktopIpc from "./DesktopIpc.ts";
 
-it.effect("answers only the top frame of the main window and of thread windows", () =>
+it.effect("answers only the main window's top frame", () =>
   Effect.gen(function* () {
     const mainFrame = {};
-    const threadFrame = {};
     const invoke = new Map<string, DesktopIpc.DesktopIpcHandleListener>();
     const sync = new Map<string, DesktopIpc.DesktopIpcSyncListener>();
     const ipc = yield* DesktopIpc.DesktopIpc.pipe(
@@ -28,11 +27,6 @@ it.effect("answers only the top frame of the main window and of thread windows",
               main: Effect.succeedSome({
                 webContents: { id: 1, mainFrame },
               } as unknown as Electron.BrowserWindow),
-              ipcWindows: Effect.succeed([
-                {
-                  webContents: { id: 3, mainFrame: threadFrame },
-                } as unknown as Electron.BrowserWindow,
-              ]),
             }),
           ),
         ),
@@ -51,8 +45,6 @@ it.effect("answers only the top frame of the main window and of thread windows",
     const senders = {
       app: { sender: { id: 1 }, senderFrame: mainFrame },
       appSubframe: { sender: { id: 1 }, senderFrame: {} },
-      threadWindow: { sender: { id: 3 }, senderFrame: threadFrame },
-      threadWindowSubframe: { sender: { id: 3 }, senderFrame: {} },
       previewGuest: { sender: { id: 2 }, senderFrame: {} },
     };
     const results: Record<string, unknown> = {};
@@ -69,8 +61,6 @@ it.effect("answers only the top frame of the main window and of thread windows",
     assert.deepEqual(results, {
       app: ["secret", "secret"],
       appSubframe: ["rejected", undefined],
-      threadWindow: ["secret", "secret"],
-      threadWindowSubframe: ["rejected", undefined],
       previewGuest: ["rejected", undefined],
     });
   }),

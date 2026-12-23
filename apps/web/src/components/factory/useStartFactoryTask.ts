@@ -11,10 +11,9 @@ import { resolveProjectSettings } from "@t3tools/shared/projectSettings";
 import { RegistryContext } from "@effect/atom-react";
 import * as Option from "effect/Option";
 import { AsyncResult } from "effect/reactivity";
-import { msg } from "gt-react";
+import { msg, useMessages } from "gt-react";
 import { useContext } from "react";
 
-import { m } from "../../i18n/messages";
 import { newMessageId, newThreadId } from "../../lib/utils";
 import { useServerConfigs } from "../../state/entities";
 import { useSetThreadFactory } from "../../state/fork";
@@ -41,6 +40,7 @@ export function useStartFactoryTask(): (
     readonly modelSelection?: ModelSelection | null;
   },
 ) => Promise<StartFactoryTaskResult> {
+  const m = useMessages();
   const configs = useServerConfigs();
   const startTurn = useAtomCommand(threadEnvironment.startTurn, { reportFailure: false });
   const setFactory = useSetThreadFactory();

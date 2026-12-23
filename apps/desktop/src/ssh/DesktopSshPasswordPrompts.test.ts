@@ -99,8 +99,6 @@ function layerElectronWindow(window: ReturnType<typeof makeTestWindow>["window"]
       focusedMainOrFirst: Effect.succeedSome(window as Electron.BrowserWindow),
       setMain: () => Effect.void,
       clearMain: () => Effect.void,
-      ipcWindows: Effect.succeed([]),
-      addIpcWindow: () => Effect.void,
       prepareReveal: () => Effect.succeed(false),
       reveal: () => Effect.void,
       sendAll: () => Effect.void,

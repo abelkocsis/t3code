@@ -87,10 +87,11 @@ const make = Effect.gen(function* () {
       return { bytes, folders };
     },
     Effect.mapError(
-      () =>
+      (cause) =>
         new ForkThreadStateError({
           operation: "target-storage",
           message: "Could not inspect or clean factory build outputs.",
+          cause,
         }),
     ),
   );

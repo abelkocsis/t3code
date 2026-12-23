@@ -1,6 +1,6 @@
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/models";
 import { squashAtomCommandFailure } from "@t3tools/client-runtime/state/runtime";
-import { msg } from "gt-react";
+import { msg, useMessages } from "gt-react";
 
 import { stackedThreadToast, toastManager } from "../components/ui/toast";
 import {
@@ -9,7 +9,6 @@ import {
   threadExportFilename,
   type ThreadExportKind,
 } from "../lib/threadExport";
-import { m } from "../i18n/messages";
 import { downloadPlanAsTextFile } from "../proposedPlan";
 import { useProjects } from "../state/entities";
 import { orchestrationEnvironment } from "../state/orchestration";
@@ -17,6 +16,7 @@ import { useAtomCommand } from "../state/use-atom-command";
 
 /** Reads the whole stored history from the server, because the client holds only loaded pages. */
 export function useExportThread() {
+  const m = useMessages();
   const projects = useProjects();
   const loadThreadTranscript = useAtomCommand(orchestrationEnvironment.threadTranscript, {
     reportFailure: false,

@@ -1,4 +1,4 @@
-// @effect-diagnostics globalDate:off -- Hide choices land on local calendar boundaries.
+// oxlint-disable effecttsgo/global-date -- Hide choices land on local calendar boundaries.
 import { describe, expect, it } from "vite-plus/test";
 
 import {

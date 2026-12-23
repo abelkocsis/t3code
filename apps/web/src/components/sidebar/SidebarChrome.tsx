@@ -21,9 +21,10 @@ import {
   useCanNavigateHistory,
   type HistoryDirection,
 } from "../../navigationHistory";
+import { hasMcpFailuresAtom } from "../../state/presentation";
 import { primaryServerKeybindingsAtom } from "../../state/server";
 import { cn } from "../../lib/utils";
-import { useThreadShells } from "../../state/entities";
+import { useVisibleThreadShells } from "../../state/entities";
 import { useIssuesSupported, usePullRequestsSupported } from "../../state/environments";
 import { useForkThreadStates } from "../../state/fork";
 import { useIncidentSnapshot } from "../../state/incident";
@@ -268,7 +269,7 @@ function SidebarUtilityItem({
 // Its own component so thread updates re-render this icon only, not the whole footer menu.
 function SidebarFactoryItem({ onClick }: { onClick: () => void }) {
   const gt = useGT();
-  const threads = useThreadShells();
+  const threads = useVisibleThreadShells();
   const states = useForkThreadStates();
   const waiting = countFactoryTasksWaiting(collectFactoryTasks(threads, states));
   return (
@@ -292,7 +293,7 @@ function SidebarFactoryItem({ onClick }: { onClick: () => void }) {
 // Its own component for the same reason as the Factory item.
 function SidebarReviewingItem({ onClick }: { onClick: () => void }) {
   const gt = useGT();
-  const threads = useThreadShells();
+  const threads = useVisibleThreadShells();
   const states = useForkThreadStates();
   const waiting = countFactoryTasksWaiting(
     collectFactoryTasks(threads, states, undefined, "reviewing"),
@@ -344,6 +345,7 @@ const SidebarUtilityMenu = memo(function SidebarUtilityMenu() {
     select: (location) => isSidebarUtilityPage(location.pathname),
   });
   const hasMainAppLocation = useHasMainAppLocation();
+  const hasMcpFailures = useAtomValue(hasMcpFailuresAtom);
   const pullRequestsSupported = usePullRequestsSupported();
   const issuesSupported = useIssuesSupported();
   const [hiddenEntries] = useHiddenNavigationEntries();
@@ -395,7 +397,8 @@ const SidebarUtilityMenu = memo(function SidebarUtilityMenu() {
   };
 
   return (
-    <SidebarMenu className="flex-row items-center">
+    // Keep room for undo and updates at the minimum sidebar width.
+    <SidebarMenu className="flex-row items-center @max-[14.5rem]:has-[[data-host-pressure]]:[&_[data-size=icon]]:max-w-6">
       {isOnUtilityPage && hasMainAppLocation ? (
         <SidebarMenuItem className="min-w-0 flex-1">
           <SidebarMenuButton onClick={handleBackClick}>
@@ -408,7 +411,17 @@ const SidebarUtilityMenu = memo(function SidebarUtilityMenu() {
       ) : (
         <>
           <SidebarUtilityItem
-            icon={<SettingsIcon />}
+            icon={
+              <>
+                <SettingsIcon />
+                {hasMcpFailures ? (
+                  <span
+                    aria-hidden
+                    className="absolute right-1 top-1 size-2 rounded-full bg-warning ring-2 ring-sidebar"
+                  />
+                ) : null}
+              </>
+            }
             label={gt`Settings`}
             onClick={handleSettingsClick}
           />
@@ -442,20 +455,26 @@ const SidebarUtilityMenu = memo(function SidebarUtilityMenu() {
       )}
       <SidebarThreadUndoNotice />
       <SidebarUpdatePill />
+      <SidebarHostPressureWarning />
     </SidebarMenu>
   );
 });
 
-export const SidebarChromeFooter = memo(function SidebarChromeFooter() {
+export const SidebarChromeFooter = memo(function SidebarChromeFooter({
+  isElectron,
+}: {
+  isElectron: boolean;
+}) {
   return (
-    <SidebarFooter>
+    <SidebarFooter className="@container">
       {/* Half the footer's gap: the icon buttons below already have space above their icons. */}
       <div className="-mb-1 flex flex-col gap-2 empty:hidden">
-        <SidebarHostPressureWarning />
         <SidebarProviderUpdatePill />
         <SidebarUpdateArchitectureWarning />
       </div>
-      <SidebarUtilityMenu />
+      <div className={cn(isElectron && "drag-region")}>
+        <SidebarUtilityMenu />
+      </div>
     </SidebarFooter>
   );
 });

@@ -1,5 +1,5 @@
-// @effect-diagnostics globalDate:off -- Compares wall-clock stamps from the shell against the visit watermark.
-import { mFallback, msg } from "gt-i18n";
+// oxlint-disable effecttsgo/global-date -- Compares wall-clock stamps from the shell against the visit watermark.
+import { mSource, msg } from "gt-i18n";
 import type { M } from "gt-i18n";
 
 const ATTENTION_PHASES = [
@@ -14,6 +14,9 @@ export type AttentionPhase = (typeof ATTENTION_PHASES)[number];
 export type AttentionSourceStatus =
   | "approval"
   | "input"
+  | "action"
+  | "request"
+  | "preparing"
   | "working"
   | "waiting"
   | "failed"
@@ -58,6 +61,8 @@ export function resolveThreadAttention(
     case "approval":
       return { phase: "waiting_for_approval", at: thread.updatedAt };
     case "input":
+    case "action":
+    case "request":
       return { phase: "waiting_for_input", at: thread.updatedAt };
     case "failed":
     case "limited":
@@ -67,6 +72,7 @@ export function resolveThreadAttention(
         return null;
       }
       return { phase: "completed", at: thread.latestRun.completedAt };
+    case "preparing":
     case "working":
     case "waiting":
       return null;
@@ -98,7 +104,7 @@ export function isThreadAttentionDismissed(input: {
 }
 
 /** Compact phase label for narrow surfaces such as the overlay rows. */
-export function shortAttentionLabel(phase: AttentionPhase, resolve: M = mFallback): string {
+export function shortAttentionLabel(phase: AttentionPhase, resolve: M = mSource): string {
   switch (phase) {
     case "waiting_for_approval":
       return resolve(msg("Approval"));

@@ -84,6 +84,7 @@ export type DesktopUpdateStatus =
   | "checking"
   | "up-to-date"
   | "available"
+  | "manual"
   | "downloading"
   | "downloaded"
   | "error";
@@ -99,18 +100,12 @@ export const DesktopUpdateStatusSchema = Schema.Literals([
   "checking",
   "up-to-date",
   "available",
+  "manual",
   "downloading",
   "downloaded",
   "error",
 ]);
 export const DesktopRuntimeArchSchema = Schema.Literals(["arm64", "x64", "other"]);
-/** A thread shown in its own desktop window, apart from the main window. */
-export const DesktopThreadWindowTargetSchema = Schema.Struct({
-  environmentId: Schema.String,
-  threadId: Schema.String,
-});
-export type DesktopThreadWindowTarget = typeof DesktopThreadWindowTargetSchema.Type;
-
 export const DesktopThemeSchema = Schema.Literals(["light", "dark", "system"]);
 export const DesktopUpdateChannelSchema = Schema.Literals(["latest", "nightly"]);
 export const DesktopAppStageLabelSchema = Schema.Literals(["Alpha", "Beta", "Dev", "Nightly"]);
@@ -345,6 +340,7 @@ export interface DesktopRuntimeInfo {
 }
 
 export interface DesktopUpdateState {
+  /** In-app installation is enabled. Only status "disabled" rules out release checks too. */
   enabled: boolean;
   status: DesktopUpdateStatus;
   channel: DesktopUpdateChannel;
@@ -422,6 +418,8 @@ export const DesktopCliCommandStateSchema = Schema.Struct({
   pathSetup: Schema.optionalKey(Schema.Struct({ file: Schema.String, added: Schema.Boolean })),
   /** The app's bundled `t3` launcher, which runs without Node or a PATH entry. */
   launcherPath: Schema.NullOr(Schema.String),
+  /** In WSL-only mode the command is installed in this distro, where the app's server runs. */
+  wslDistro: Schema.optionalKey(Schema.String),
 });
 export type DesktopCliCommandState = typeof DesktopCliCommandStateSchema.Type;
 
@@ -1183,7 +1181,7 @@ export type DesktopAppleSpeechResult = typeof DesktopAppleSpeechResultSchema.Typ
 
 export const DesktopAppleSpeechTranscribeInputSchema = Schema.Struct({
   locale: Schema.String.check(Schema.isMaxLength(64)),
-  // 16 kHz mono Float32 PCM, at most five minutes.
+  // 16 kHz mono Float32 PCM.
   pcm: Schema.Uint8Array,
 });
 
@@ -1191,6 +1189,14 @@ export const SystemSettingsPaneSchema = Schema.Literals(["full-disk-access"]);
 export type SystemSettingsPane = typeof SystemSettingsPaneSchema.Type;
 
 export interface DesktopBridge {
+  isCustomFrontend?: () => boolean;
+  restoreBundledFrontend?: () => Promise<void>;
+  chooseCustomFrontend?: () => Promise<void>;
+  readonly connectConfig?: {
+    readonly clerkPublishableKey: string;
+    readonly clerkJwtTemplate: string;
+    readonly relayUrl: string;
+  } | null;
   getAppBranding: () => DesktopAppBranding | null;
   getDatabaseMigrationProgress?: () => Promise<DatabaseMigrationProgress | null>;
   /** `null` until the desktop host has read the login shell's environment; ask again later. */
@@ -1200,6 +1206,7 @@ export interface DesktopBridge {
   restartAudioService?: () => Promise<boolean>;
   setNotificationBadge: (badge: { count: number; image: string | null }) => Promise<void>;
   onNotificationBadgeClear: (listener: () => void) => () => void;
+  onSystemResume: (listener: () => void) => () => void;
   onTrackpadScrollBegin: (listener: () => void) => () => void;
   onTrackpadScrollEnd: (listener: () => void) => () => void;
   /**
@@ -1216,6 +1223,12 @@ export interface DesktopBridge {
   onOverlayAction?: (listener: (action: DesktopOverlayAction) => void) => () => void;
   /** Remembers where the user dragged the overlay. Returns an unsubscribe. */
   onOverlayMoved?: (listener: (position: { x: number; y: number }) => void) => () => void;
+  /**
+   * A thread pop-out is an empty window this page draws into. The main process refuses
+   * `window.open`, so this lets the next `window.open("about:blank", name)` through.
+   */
+  allowThreadPopout: (name: string) => Promise<void>;
+  revealThreadPopout: (name: string) => Promise<void>;
   /**
    * The OS locale as a BCP-47 tag, which the renderer cannot read for itself:
    * the packaged app ships only the `en-US` Chromium locale pak, so
@@ -1306,12 +1319,20 @@ export interface DesktopBridge {
   openSystemSettings: (pane: SystemSettingsPane) => Promise<boolean>;
   checkSystemPermission: (pane: SystemSettingsPane) => Promise<boolean>;
   probeRemoteEditors: () => Promise<readonly EditorId[]>;
-  pasteAsText: () => Promise<void>;
+  /**
+   * Pastes the clipboard in the focused page of the main window, or of the thread pop-out
+   * `threadPopoutName`. Does nothing when another window has the keyboard by then.
+   */
+  pasteAsText: (threadPopoutName?: string) => Promise<void>;
   onMenuAction: (listener: (action: string) => void) => () => void;
   onSnapShotEvent: (listener: (event: DesktopSnapShotEvent) => void) => () => void;
   onQuitShortcut: (listener: (event: QuitShortcutHintEvent) => void) => () => void;
   getWindowFullscreenState: () => boolean;
-  onWindowFullscreenStateChange: (listener: (fullscreen: boolean) => void) => () => void;
+  /** Hears the main window, or only the thread pop-out `threadPopoutName`. */
+  onWindowFullscreenStateChange: (
+    listener: (fullscreen: boolean) => void,
+    threadPopoutName?: string,
+  ) => () => void;
   getWindowZoomFactor: () => number;
   getUpdateState: () => Promise<DesktopUpdateState>;
   /** `minimumVersion` is a track switch's checked release; nothing older is offered after. */
@@ -1339,27 +1360,7 @@ export interface DesktopBridge {
     complete: (response: DesktopAppActivationResponse) => Promise<void>;
     onRequest: (listener: (request: DesktopAppActivationRequest) => void) => () => void;
   };
-  /**
-   * Thread windows: one thread in its own window, without the sidebar. A
-   * thread shows in one window at a time. Optional so a newer web client
-   * keeps working inside an older desktop shell.
-   */
-  threadWindows?: {
-    /** The thread this window shows, or null in the main window. */
-    current: () => DesktopThreadWindowTarget | null;
-    /** Every thread that has its own window now. */
-    list: () => readonly DesktopThreadWindowTarget[];
-    onChange: (listener: (targets: readonly DesktopThreadWindowTarget[]) => void) => () => void;
-    /** Opens the thread in its own window, or focuses the window that already shows it. */
-    open: (target: DesktopThreadWindowTarget) => Promise<void>;
-    /** Closes this thread window, then shows its thread in the main window. */
-    popBack: () => Promise<void>;
-    /** Shows an app route in the main window and brings that window forward. */
-    showInMain: (href: string) => Promise<void>;
-    /** Fires in the main window when another window asks it to show a route. */
-    onShowInMain: (listener: (href: string) => void) => () => void;
-  };
-  preview?: DesktopPreviewBridge;
+  preview: DesktopPreviewBridge;
   /** On-device dictation through macOS 26 SpeechAnalyzer; absent in older desktop builds. */
   appleSpeech?: {
     supportedLocales: () => Promise<readonly string[]>;
@@ -1561,6 +1562,7 @@ export interface LocalApi {
       items: readonly ContextMenuItem<T>[],
       position?: { x: number; y: number },
       source?: ContextMenuSource,
+      options?: { minWidth: number },
     ) => Promise<T | null>;
     close: () => Promise<void>;
   };

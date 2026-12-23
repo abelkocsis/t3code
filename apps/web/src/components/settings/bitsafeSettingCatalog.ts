@@ -30,11 +30,6 @@ export const BITSAFE_SETTING_LOCATIONS: Readonly<
     label: msg("General"),
     hash: "sidebar-footer-items",
   },
-  "usage-bars-fill-used": {
-    to: "/settings/general",
-    label: msg("General"),
-    hash: "usage-bars-fill-used",
-  },
   "compact-thread-rows": {
     to: "/settings/general",
     label: msg("General"),

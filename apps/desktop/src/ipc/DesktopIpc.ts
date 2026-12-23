@@ -80,6 +80,7 @@ export interface DesktopIpcMethod<E, R> {
 
 export interface DesktopSyncIpcMethod<E, R> {
   readonly channel: string;
+  readonly trace?: boolean;
   readonly handler: () => Effect.Effect<unknown, E, R>;
 }
 
@@ -139,6 +140,7 @@ export const make = (
 
     handleSync: Effect.fn("desktop.ipc.registerSync")(function* <E, R>({
       channel,
+      trace = true,
       handler,
     }: DesktopSyncIpcMethod<E, R>) {
       yield* Effect.annotateCurrentSpan({ channel });
@@ -152,7 +154,6 @@ export const make = (
             ipcMain.on(channel, (event) => {
               event.returnValue = runSync(
                 Effect.gen(function* () {
-                  yield* Effect.annotateCurrentSpan({ channel });
                   // Throwing here would surface as an uncaught main-process exception.
                   if (!(yield* isTrustedSender(event))) {
                     yield* Effect.logWarning("Rejected sync IPC from an untrusted sender.");
@@ -161,7 +162,9 @@ export const make = (
                   return yield* handler();
                 }).pipe(
                   Effect.annotateLogs({ channel }),
-                  Effect.withSpan("desktop.ipc.invokeSync"),
+                  trace
+                    ? Effect.withSpan("desktop.ipc.invokeSync", { attributes: { channel } })
+                    : Effect.withTracerEnabled(false),
                 ),
               );
             });
@@ -184,17 +187,14 @@ export const layer = (ipcMain: DesktopIpcMain) =>
     DesktopIpc,
     Effect.gen(function* () {
       const electronWindow = yield* ElectronWindow.ElectronWindow;
-      return make(
-        ipcMain,
-        Effect.fnUntraced(function* (event) {
-          const main = yield* electronWindow.main;
-          const windows = [...Option.toArray(main), ...(yield* electronWindow.ipcWindows)];
-          return windows.some(
-            (window) =>
-              window.webContents.id === event.sender.id &&
-              window.webContents.mainFrame === event.senderFrame,
-          );
-        }),
+      return make(ipcMain, (event) =>
+        Effect.map(
+          electronWindow.main,
+          (main) =>
+            Option.isSome(main) &&
+            main.value.webContents.id === event.sender.id &&
+            main.value.webContents.mainFrame === event.senderFrame,
+        ),
       );
     }),
   );
@@ -284,6 +284,7 @@ export interface DesktopSyncIpcMethodRegistration<
   ResultEncodingServices = never,
 > {
   readonly channel: string;
+  readonly trace?: boolean;
   readonly result: Schema.Codec<
     Result,
     EncodedResult,
@@ -311,15 +312,18 @@ export const makeSyncIpcMethod = <
   >,
 ): DesktopSyncIpcMethod<E | Schema.SchemaError, R | ResultEncodingServices> => {
   const encode = Schema.encodeUnknownEffect(method.result);
+  const trace = method.trace ?? true;
 
   return {
     channel: method.channel,
-    handler: () =>
-      method
-        .handler()
-        .pipe(
-          Effect.flatMap(encode),
-          Effect.withSpan("desktop.ipc.method", { attributes: { channel: method.channel } }),
-        ),
+    trace,
+    handler: () => {
+      const encoded = Effect.flatMap(method.handler(), encode);
+      return trace
+        ? Effect.withSpan(encoded, "desktop.ipc.method", {
+            attributes: { channel: method.channel },
+          })
+        : encoded;
+    },
   };
 };

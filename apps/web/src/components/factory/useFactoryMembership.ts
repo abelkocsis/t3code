@@ -8,9 +8,8 @@ import {
   renderFactoryPrompt,
   type ThreadFactory,
 } from "@t3tools/contracts";
-import { msg } from "gt-react";
+import { msg, useMessages } from "gt-react";
 
-import { m } from "../../i18n/messages";
 import { useThreadActions } from "../../hooks/useThreadActions";
 import { newMessageId } from "../../lib/utils";
 import { useServerConfigs } from "../../state/entities";
@@ -32,6 +31,7 @@ export function useFactoryMembership(): {
     factory: ThreadFactory,
   ) => Promise<void>;
 } {
+  const m = useMessages();
   const configs = useServerConfigs();
   const setFactory = useSetThreadFactory();
   const startTurn = useAtomCommand(threadEnvironment.startTurn, { reportFailure: false });

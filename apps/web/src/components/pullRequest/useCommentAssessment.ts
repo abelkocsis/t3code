@@ -7,8 +7,7 @@ import type {
   PullRequestRef,
 } from "@t3tools/contracts";
 import { useAtomValue } from "@effect/atom-react";
-import { msg } from "gt-react";
-import { m } from "~/i18n/messages";
+import { msg, useMessages } from "gt-react";
 import { pullRequestEnvironment } from "~/state/pullRequests";
 import { useAtomCommand } from "~/state/use-atom-command";
 
@@ -28,6 +27,7 @@ export function useCommentAssessment(input: {
   reference: PullRequestRef;
   modelSelection: ModelSelection | null;
 }) {
+  const m = useMessages();
   const isVisible = useSyncExternalStore(subscribeVisibility, visible, () => false);
   const allowed = useAtomValue(
     pullRequestEnvironment.assessComments.permissionAtom(input.environmentId),
@@ -92,7 +92,7 @@ export function useCommentAssessment(input: {
     return () => {
       active = false;
     };
-  }, [enabled, input.reading, fingerprint]);
+  }, [enabled, input.reading, fingerprint, m]);
   return {
     result: enabled && state.key === fingerprint ? state.result : undefined,
     error: enabled && state.key === fingerprint ? state.error : undefined,

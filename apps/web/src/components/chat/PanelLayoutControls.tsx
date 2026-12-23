@@ -1,7 +1,6 @@
 import {
   CalendarDaysIcon,
   CoffeeIcon,
-  ExternalLinkIcon,
   ListChecksIcon,
   PanelBottomIcon,
   PanelRightIcon,
@@ -14,6 +13,7 @@ import { memo, type ReactNode, useLayoutEffect, useRef } from "react";
 import { useTitlebarControlsInset } from "../../hooks/useTitlebarControlsInset";
 
 import { cn } from "~/lib/utils";
+import { useOwnerWindow } from "~/lib/ownerWindow";
 import { requestWorkspaceContentFocus } from "~/lib/workspaceFocus";
 
 import { isElectron } from "../../env";
@@ -53,7 +53,6 @@ export interface PanelLayoutControlsProps {
   onOpenStandup?: (() => void) | undefined;
   standupOpen?: boolean;
   /** Opens the thread in its own window. Absent where a thread cannot have one. */
-  onOpenInWindow?: (() => void) | undefined;
   onToggleTerminal: () => void;
   onToggleThreadPanel: () => void;
   onToggleRightPanel: () => void;
@@ -78,12 +77,12 @@ export const PanelLayoutControls = memo(function PanelLayoutControls({
   todosOpen = false,
   onOpenStandup,
   standupOpen = false,
-  onOpenInWindow,
   onToggleTerminal,
   onToggleThreadPanel,
   onToggleRightPanel,
 }: PanelLayoutControlsProps) {
   const gt = useGT();
+  const ownerDocument = useOwnerWindow().document;
   const closeFromPanelByPointer = useRef(false);
   const threadPanelToggle = (
     <Toggle
@@ -124,7 +123,6 @@ export const PanelLayoutControls = memo(function PanelLayoutControls({
       {onOpenTodos ? <TodoToggle open={todosOpen} onOpen={onOpenTodos} /> : null}
       {onOpenStandup ? <StandupToggle open={standupOpen} onOpen={onOpenStandup} /> : null}
       {showThreadPanelControl ? threadPanelControl : null}
-      {onOpenInWindow ? <OpenInWindowControl onOpen={onOpenInWindow} /> : null}
       {showTerminalControl ? (
         <SharedTooltipTrigger
           render={<span className="flex shrink-0" />}
@@ -171,14 +169,16 @@ export const PanelLayoutControls = memo(function PanelLayoutControls({
               // The press moves focus onto this button, so read where it was first.
               closeFromPanelByPointer.current =
                 rightPanelOpen &&
-                document.activeElement?.closest('[data-workspace-area="panel"]') != null;
+                ownerDocument.activeElement?.closest('[data-workspace-area="panel"]') != null;
             }}
             onPressedChange={(_pressed, { event }) => {
-              const isPointerClick = event instanceof MouseEvent && event.detail > 0;
+              // Not `instanceof MouseEvent`: a click in a thread pop-out is that window's event.
+              const isPointerClick =
+                "detail" in event && typeof event.detail === "number" && event.detail > 0;
               const shouldFocusChat = isPointerClick && closeFromPanelByPointer.current;
               closeFromPanelByPointer.current = false;
               onToggleRightPanel();
-              if (shouldFocusChat) requestWorkspaceContentFocus();
+              if (shouldFocusChat) requestWorkspaceContentFocus(ownerDocument);
             }}
             aria-label={gt`Toggle right panel`}
             data-right-panel-toggle
@@ -277,32 +277,6 @@ function StandupToggle({ open, onOpen }: { open: boolean; onOpen: () => void }) 
         size="sm"
       >
         <CalendarDaysIcon className="size-4" />
-      </Toggle>
-    </SharedTooltipTrigger>
-  );
-}
-
-/**
- * Opens the thread in its own window, beside the main one. It is an action, but
- * it uses the row's toggle so that it looks like its neighbours.
- */
-function OpenInWindowControl({ onOpen }: { onOpen: () => void }) {
-  const gt = useGT();
-  return (
-    <SharedTooltipTrigger
-      render={<span className="flex shrink-0" />}
-      label={gt`Open in new window`}
-      side="bottom"
-    >
-      <Toggle
-        className="shrink-0 [-webkit-app-region:no-drag]"
-        pressed={false}
-        onPressedChange={onOpen}
-        aria-label={gt`Open in new window`}
-        variant="ghost"
-        size="sm"
-      >
-        <ExternalLinkIcon className="size-4" />
       </Toggle>
     </SharedTooltipTrigger>
   );

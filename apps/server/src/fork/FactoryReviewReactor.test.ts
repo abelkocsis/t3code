@@ -229,6 +229,7 @@ const makeHarness = Effect.fn("makeFactoryReviewHarness")(function* (options: Ha
     Layer.mock(PullRequestService.PullRequestService)({
       detail: () => Effect.succeed(options.detail ?? detail()),
       activity: () => Effect.succeed(options.activity ?? activity()),
+      pollsChecks: () => true,
     }),
     Layer.succeed(ServerSettings.ServerSettingsService, serverSettings),
     Layer.succeed(ServerActivation.ServerActivation, Deferred.await(activation)),

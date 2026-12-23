@@ -216,19 +216,6 @@ export function BitSafeGeneralSettings({
             }
           />
           <SettingsRow
-            {...setting("usage-bars-fill-used")}
-            description={gt`Usage limit bars fill with the quota you used. Off, they fill with what is left, as upstream does.`}
-            control={
-              <Switch
-                checked={settings.usageBarsFillUsed}
-                onCheckedChange={(checked) =>
-                  updateSettings({ usageBarsFillUsed: Boolean(checked) })
-                }
-                aria-label={gt`Usage bars show what is used`}
-              />
-            }
-          />
-          <SettingsRow
             {...setting("compact-thread-rows")}
             description={gt`Show every thread as a one-line row. Off, live threads keep the full card with branch and change counts.`}
             resetAction={

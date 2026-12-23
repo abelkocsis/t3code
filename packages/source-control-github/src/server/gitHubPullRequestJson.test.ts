@@ -21,14 +21,23 @@ import {
   toReviewThreadPage,
   toViewerPermissions,
 } from "./gitHubPullRequestJson.ts";
-import { PullRequestSummary, PullRequestWatchFingerprint } from "./pullRequestBatches.graphql.ts";
+import {
+  PullRequestSummary,
+  PullRequestSummaryWithStacks,
+  PullRequestWatchFingerprint,
+} from "./pullRequestBatches.graphql.ts";
 import {
   PullRequestActivity,
   PullRequestCore,
   ReviewerCandidates,
   ViewerPermissions,
 } from "./pullRequestReads.graphql.ts";
-import { ReviewThreadComments, ReviewThreads } from "./pullRequestReviews.graphql.ts";
+import {
+  ConversationThreadComments,
+  PullRequestConversation,
+  ReviewThreadComments,
+  ReviewThreads,
+} from "./pullRequestReviews.graphql.ts";
 
 const through =
   <S extends Schema.Codec<unknown, unknown>, A>(schema: S, map: (result: S["Type"]) => A | null) =>
@@ -48,6 +57,7 @@ const user = (login: string, fields: Record<string, unknown> = {}) => ({
 });
 
 const row = (fields: Record<string, unknown>) => ({
+  id: "PR_1",
   number: 1,
   title: "Add the pull requests page",
   url: "https://github.com/pingdotgg/t3code/pull/1",
@@ -383,6 +393,8 @@ describe("pull request detail decoding", () => {
             headRef: null,
             author: null,
             autoMergeRequest: null,
+            isInMergeQueue: false,
+            mergeQueueEntry: null,
             viewerCanUpdate: true,
             viewerDidAuthor: false,
             viewerCanUpdateBranch: false,
@@ -394,6 +406,7 @@ describe("pull request detail decoding", () => {
                 {
                   commit: {
                     statusCheckRollup: {
+                      state: "SUCCESS",
                       contexts: {
                         nodes: rollup,
                         pageInfo: { hasNextPage: false, endCursor: null },
@@ -747,54 +760,6 @@ describe("repository access decoding", () => {
       },
     });
 
-  it("keeps only the merge methods every base branch rule allows", () => {
-    const rules = (
-      ...allowed: ReadonlyArray<ReadonlyArray<"MERGE" | "SQUASH" | "REBASE"> | null>
-    ) => ({
-      rules: {
-        nodes: [
-          ...allowed.map((allowedMergeMethods) => ({
-            parameters: { __typename: "PullRequestParameters", allowedMergeMethods },
-          })),
-          { parameters: { __typename: "RequiredStatusChecksParameters" } },
-          { parameters: null },
-          null,
-        ],
-      },
-    });
-    const withRules = (baseRef: unknown) =>
-      expectSuccess(
-        decodeViewerPermissionsJson(
-          JSON.stringify({
-            data: {
-              repository: {
-                mergeCommitAllowed: true,
-                squashMergeAllowed: true,
-                rebaseMergeAllowed: true,
-                autoMergeAllowed: true,
-                viewerPermission: "WRITE",
-                pullRequest: {
-                  viewerCanUpdate: true,
-                  viewerDidAuthor: false,
-                  headRepository: null,
-                  baseRef,
-                },
-              },
-            },
-          }),
-        ),
-      ).mergeCapabilities;
-
-    expect(withRules(rules(["MERGE", "SQUASH", "REBASE"], null, ["SQUASH"]))).toEqual({
-      merge: false,
-      squash: true,
-      rebase: false,
-    });
-    // Rules that say nothing about merging, or no base ref at all, leave the settings alone.
-    expect(withRules(rules())).toEqual({ merge: true, squash: true, rebase: true });
-    expect(withRules(null)).toEqual({ merge: true, squash: true, rebase: true });
-  });
-
   it("fails rather than defaulting open when a setting is missing", () => {
     const decoded = decodeViewerPermissionsJson(
       JSON.stringify({ data: { repository: { pullRequest: null, mergeCommitAllowed: true } } }),
@@ -852,7 +817,6 @@ describe("viewer permission decoding", () => {
         ),
       ),
     ).toEqual({
-      mergeCapabilities: { merge: true, squash: false, rebase: true },
       autoMergeAllowed: true,
       canWrite: false,
       canTriage: false,
@@ -950,7 +914,10 @@ describe("review thread decoding", () => {
 });
 
 describe("ReviewThreads", () => {
-  it("caps the initial query after the 104-point rate-limit regression", () => {
+  it("bounds the nested comment cost of the initial review query", () => {
+    for (const query of [PullRequestConversation, ConversationThreadComments]) {
+      expect(query.document).not.toMatch(/reactors|reactionGroups|commits\(|reviewRequests/u);
+    }
     const match = ReviewThreads.document.match(
       /reviewThreads\(first:(\d+)[\s\S]*?\.\.\.ThreadComment[\s\S]*$/u,
     );
@@ -1053,7 +1020,7 @@ describe("review submission payload", () => {
     });
   });
 
-  it("sends a range from its first line, and a one-line range as one line", () => {
+  it("combines comments only at the same GitHub position after normalizing one-line ranges", () => {
     const payload = buildReviewSubmission({
       verdict: "comment",
       body: "",
@@ -1070,6 +1037,21 @@ describe("review submission payload", () => {
           position: { kind: "added", newLine: 2 },
           body: "this line",
         },
+        {
+          path: "src/a.ts",
+          position: { kind: "added", newLine: 9 },
+          body: "just the end",
+        },
+        {
+          path: "src/b.ts",
+          position: { kind: "added", newLine: 2 },
+          body: "another note",
+        },
+        {
+          path: "src/b.ts",
+          position: { kind: "deleted", oldLine: 2 },
+          body: "old line",
+        },
       ],
     });
     expect(payload.comments).toEqual([
@@ -1081,7 +1063,9 @@ describe("review submission payload", () => {
         side: "RIGHT",
         body: "this block",
       },
-      { path: "src/b.ts", line: 2, side: "RIGHT", body: "this line" },
+      { path: "src/b.ts", line: 2, side: "RIGHT", body: "this line\n\nanother note" },
+      { path: "src/a.ts", line: 9, side: "RIGHT", body: "just the end" },
+      { path: "src/b.ts", line: 2, side: "LEFT", body: "old line" },
     ]);
   });
 });
@@ -1218,6 +1202,9 @@ describe("host-native stack decoding", () => {
 const decodeSummaryResult = Schema.decodeUnknownSync(PullRequestSummary.result);
 const decodeSummary = (pullRequest: object) =>
   decodeSummaryResult({ repository: { pullRequest } }).repository!.pullRequest!;
+const decodeSummaryWithStacksResult = Schema.decodeUnknownSync(PullRequestSummaryWithStacks.result);
+const decodeSummaryWithStacks = (pullRequest: object) =>
+  decodeSummaryWithStacksResult({ repository: { pullRequest } }).repository!.pullRequest!;
 const decodeWatchedResult = Schema.decodeUnknownSync(PullRequestWatchFingerprint.result);
 const decodeWatched = (pullRequest: object) =>
   decodeWatchedResult({ repository: { pullRequest } }).repository!.pullRequest!;
@@ -1351,11 +1338,12 @@ describe("batched pull request summaries", () => {
 
   it("reads stack membership only where the read asked for it", () => {
     expect(
-      toPullRequestSummary(decodeSummary(summary({ stack: null, stackEntry: null }))).stack,
+      toPullRequestSummary(decodeSummaryWithStacks(summary({ stack: null, stackEntry: null })))
+        .stack,
     ).toBeNull();
     expect(
       toPullRequestSummary(
-        decodeSummary(
+        decodeSummaryWithStacks(
           summary({
             stack: { number: 3, size: 2, baseRefName: "main" },
             stackEntry: { position: 2 },

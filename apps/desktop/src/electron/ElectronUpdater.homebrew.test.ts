@@ -67,10 +67,10 @@ it.effect("checks and downloads through Homebrew without offering a GitHub-only 
     yield* updater.on("update-available", available);
     yield* updater.on("update-not-available", unavailable);
     yield* updater.on("update-downloaded", downloaded);
-    yield* updater.checkForUpdates;
+    yield* updater.checkForUpdates(false);
     expect(unavailable).toHaveBeenCalledOnce();
     expect(available).not.toHaveBeenCalled();
-    yield* updater.checkForUpdates;
+    yield* updater.checkForUpdates(false);
     expect(available).toHaveBeenCalledWith({ version: "0.1.7-bitsafe.4" });
     yield* updater.downloadUpdate;
     expect(downloaded).toHaveBeenCalledWith({ version: "0.1.7-bitsafe.4" });

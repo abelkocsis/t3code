@@ -1,4 +1,4 @@
-import { msg } from "gt-react";
+import { msg, mSource as m } from "gt-react";
 import type { AnyRouter } from "@tanstack/react-router";
 import { resolvePullRequestDetailChecks } from "@t3tools/client-runtime/pull-request-checks";
 import type { PullRequestChecks, PullRequestDetail } from "@t3tools/contracts";
@@ -6,7 +6,6 @@ import { CircleAlertIcon, CircleCheckIcon } from "lucide-react";
 import { AsyncResult, type AtomRegistry } from "effect/reactivity";
 
 import { getClientSettings } from "~/hooks/useSettings";
-import { m } from "~/i18n/messages";
 import { observedPullRequestTitle, pullRequestEnvironment } from "~/state/pullRequests";
 import { hasNotificationSound, playNotificationSound } from "~/threadNotifications";
 
